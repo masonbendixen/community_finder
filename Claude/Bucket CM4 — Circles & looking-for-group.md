@@ -357,8 +357,8 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 10. **Community bans: in the app, or account suspension in honuware?**
 	- **Background:** pin-down 11 bans someone from CM4 (and CM1/CM2 if they adopt it) without touching sign-in. honuware's `people` table has `locked_until` for login lockouts but no suspension.
 	- **Rec: the app-side `community_bans` table.** It's all CM4 needs, and a banned person can still read events and the guide, which is harmless.
-	- **Alternative:** honuware account suspension (proposed ledger item **H16**): a `suspended_us` column on `people`, checked at sign-in, with an admin action. It blocks the whole account and touches knottyyoga, so it costs a cross-repo bump.
-	- **What I need from you:** "app" or "H16". *(H16 is the next free number in the SUTP ledger as of 12/4; renumber at review if a parallel draft takes it.)*
+	- **Alternative:** honuware account suspension (proposed ledger item **H17**): a `suspended_us` column on `people`, checked at sign-in, with an admin action. It blocks the whole account and touches knottyyoga, so it costs a cross-repo bump.
+	- **What I need from you:** "app" or "H17". *(H16 went to EV5's optional service-account change, drafted the same day.)*
 11. **Email notifications beyond the essentials?**
 	- **Background:** pin-down 13 sends only join requests, decisions and removals. With no per-post email, members only see new posts when they visit.
 	- **Rec: no per-post email or digest at v1.** It keeps circle names and content out of inboxes, and it's one less thing to land in spam.
@@ -377,4 +377,4 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- **The shape:** §1 is the go/no-go (traction, counsel, moderation staffing, design review, prerequisites), and every build section waits on it.
 	- **The design:** seven tables (the brainstorm sketched four; reports belong to CM1's queue), server-side visibility with 404s for non-members, a code of conduct with an 18+ attestation, text-only posts, looking-for-group as a post kind, private member lists, generic email subjects, and an app-side community ban.
 	- **Carried, not decided:** the four Q7 sub-questions (OQ1–4). Twelve open questions in all.
-	- **honuware:** none needed. **H16** (account suspension) is proposed only if OQ10 picks it.
+	- **honuware:** none needed. **H17** (account suspension) is proposed only if OQ10 picks it.

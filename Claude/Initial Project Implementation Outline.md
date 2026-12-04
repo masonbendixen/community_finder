@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Active
 Authors: Mason Bendixen
-Last Updated: 11/4/2026
-Version: 0.5.2
+Last Updated: 12/4/2026
+Version: 0.6
 tags:
 ---
 # Overview
@@ -159,7 +159,7 @@ The heartbeat end-to-end: schema → endpoints → UI → intake → automation.
 - [ ] EV4 doc *(drafted 11/1 → [[Bucket EV4 — Scheduled jobs]]; approval pending)* · [ ] EV4 done — scheduled jobs
 - [ ] CM3 doc *(drafted 11/3 → [[Bucket CM3 — Event photos & video]]; OQs answered 11/4; moved here from Stream D by its OQ9; owner Levi or Mason)* · [ ] CM3 done — event photos & video *(server side built 11/4; the client is next)*
 - [ ] EV6 doc *(drafted 11/1 → [[Bucket EV6 — Structured feed import]]; approval pending)* · [ ] EV6 done — structured feed import *(before EV5)*
-- [ ] EV5 doc · [ ] EV5 done — scanner & verifier *(fine to start after M3; it's the post-launch labor relief)*
+- [ ] EV5 doc *(drafted 12/4 → [[Bucket EV5 — AI scanner & freshness verifier]]; approval pending; can't start until EV6 is built)* · [ ] EV5 done — scanner & verifier *(fine to start after M3; it's the post-launch labor relief)*
 
 ## Stream B — Guide & directory structure *(owner: Mason)*
 
@@ -184,10 +184,10 @@ Everything between "works locally" and "live, legal, findable."
 
 ## Stream D — Community features *(owner: Mason / John-Michael w/ delegation — starts once Stream B lands GD2/GD3; its owner opens in the Content Pool or pairs on Stream B)*
 
-- [ ] CM1 doc · [ ] CM1 done — feedback loops (flags / claims / tips)
-- [ ] CM2 doc · [ ] CM2 done — crowd recommendations (votes + suggestions; free-text reviews stay a separate go/no-go)
+- [ ] CM1 doc *(drafted 12/4 → [[Bucket CM1 — Feedback loops]]; approval pending)* · [ ] CM1 done — feedback loops (flags / claims / tips)
+- [ ] CM2 doc *(drafted 12/4 → [[Bucket CM2 — Crowd recommendations]]; approval pending; its §0 gates come before any code)* · [ ] CM2 done — crowd recommendations (votes + suggestions; free-text reviews stay a separate go/no-go)
 - CM3 — event photos & video: **moved to Stream A** (11/4, [[Bucket CM3 — Event photos & video]] OQ9), since nearly all its files are Stream A's.
-- [ ] CM4 go/no-go · [ ] CM4 doc · [ ] CM4 done — Circles (+LFG), counsel + traction gates
+- [ ] CM4 go/no-go · [ ] CM4 doc *(drafted 12/4 → [[Bucket CM4 — Circles & looking-for-group]]; approval pending; the go/no-go is its §1)* · [ ] CM4 done — Circles (+LFG), counsel + traction gates
 
 ## The Content Pool *(farmable to anyone, page-by-page- This will be a group effort)*
 
@@ -267,6 +267,20 @@ Naming: `Claude\Bucket <ID> — <Name>.md`. Standard structure (so you can revie
 
 # Change Log
 
+- **12/4/2026 (v0.6)** — **Four bucket docs drafted** (all awaiting review), so every bucket in Tracks EV and CM now has one:
+	- [[Bucket EV5 — AI scanner & freshness verifier]]: 10 open questions. **It can't start until EV6 is built**, since it reuses EV6's `scan_runs`, fetcher and RSS reader. It departs from earlier docs in five places, listed in its "Where this departs from earlier docs" section. The two biggest:
+		- a narrower `run_event_scan` permission for the scanner, instead of `manage_events`, which can approve events;
+		- AI-found changes to approved events wait for review, where EV1 publishes minor changes straight away.
+		- Its estimated cost is about $16 a month, capped at $50.
+	- [[Bucket CM1 — Feedback loops]]: 11 open questions. Report flags, claims and reader tips feed one admin queue at `/admin/feedback`. OQ2 asks whether CM3's photo-removal request becomes one kind of report. GD1 §8.5's promised report link on every page was never built, so CM1 builds it.
+	- [[Bucket CM2 — Crowd recommendations]]: 11 open questions. §0 holds the gates from OQ7 (Mason's design review, counsel, anti-gaming) before any code. It shares its table and permission names with CM1. OQ3 would change Stream B's service trade list, since every non-health trade is `everyday-service` today.
+	- [[Bucket CM4 — Circles & looking-for-group]]: 12 open questions, four of them the brainstorm's open Circles sub-questions. §1 is the go/no-go (traction, counsel, moderation staffing, design review), and every build section waits on it.
+
+	**Two optional honuware changes are proposed:**
+	- **H16** (EV5 §1, its OQ7): honuware can create any service account, not only the scheduler's;
+	- **H17** (CM4 OQ10): account suspension.
+
+	The bucket docs follow the code's `last_verified_at_us`, where GD1 says `last_verified_at`.
 - **11/4/2026 (v0.5.2)** — **CM3 moves to Stream A** (its OQ9, agreed), with Levi or Mason as owner. The Stream D row now points there.
 	- Mason answered its open questions. Submitters may add a video link and one flyer, so **H15** is in scope.
 	- Its server side is built (honuware H15 in the local tree, then CF's schema, helpers, endpoints and test_helper commands). The client is next.

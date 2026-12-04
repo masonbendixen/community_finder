@@ -326,7 +326,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 - [ ] 5.3 **`/tips`:** a page with the tip form and the "events go through the submit form" link. It's linked from the site footer (one line in Stream C's chrome). **Specs.**
 - [ ] 5.4 **Claims:**
 	- "Is this yours? Claim it" on the venue and organization pages and on each services card.
-	- It opens a short form: relationship, how to check, and Send. Signed out, it sends the visitor to sign in and back (`returnUrl`, which `@honuware/ui` 0.5.0 keeps through activation).
+	- It opens a short form: relationship, how to check, and Send. Signed out, it sends the visitor to sign in and back (`returnUrl`, as `/events/submit` does).
 
 	**Specs.**
 - [ ] 5.5 **`/account/contributions`** ("Your contributions"), with two tabs:

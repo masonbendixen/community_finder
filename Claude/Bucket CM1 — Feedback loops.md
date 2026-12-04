@@ -1,0 +1,421 @@
+---
+fileClass: Project
+Category: Claude
+Status: Draft
+Authors: Claude (draft) · Mason Bendixen
+Last Updated: 12/4/2026
+Version: 0.1
+tags:
+---
+
+# Bucket CM1 — Feedback loops
+
+**Track:** CM — Community · **Size:** S–M · **Stream:** D (owner: Mason or John-Michael)
+**Needs:**
+- GD2 and GD3 (done): the listing tables and the public pages the report link sits on.
+- EV2 and EV3 (done): the event and series pages, and the submit form that stays the only way in for new events.
+- EV4 (done): the scheduler, for the queue digest and the clean-up job (§4.6).
+- CM3 Phase 2 (done): the photo-removal form, its rate limiter, its spam trap and its CSRF exemption, which this bucket generalizes.
+- Accounts (done), for claims.
+
+**Feeds:**
+- **CM2:** it reads this bucket's claims (`listing_claims`) to stop a business recommending itself, and puts its own moderation into this bucket's queue page.
+- **CM4:** Circles' "report button → admin queue" can reuse the queue.
+- **EV5:** reports are the "tier-zero signal" the freshness architecture names. A report that a place closed is a verification lead.
+- **RT2:** GD1 §8.5's correction promise ("every page carries the report path") becomes true.
+- **RT3:** newsletter replies become tips (OQ10).
+- **M4:** "CM1 flags live".
+
+# Context
+
+Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale / closed / new info' flags on every listing → admin queue; org/venue self-service claim + edit-suggestion flow (admin-approved); reader-tips lane." It covers items 2–4 of the brainstorm's Pillar 5 and item 5 of its freshness architecture ("community flags as tier-zero signal"), all from Phase G. [[Brainstorming on the website]]
+
+**Why it matters:** the site's claim is freshness. Today a reader who spots a closed bar has no way to tell us.
+- GD1 §8.5 promised "the report path (a mailto at launch; CM1's flag button later)" on every page. **The mailto was never built:** no guide page has a report link today. CM1 supplies the real one.
+- CM3 OQ8 made photo removal a stand-in "until CM1's report flag". It became a server-sent form (CM3 Phase 2 §12). OQ2 decides whether it joins this queue.
+
+**What already exists to reuse:**
+- `business_logic/events/photo_removal_request_helper.{h,cpp}`: the checks, the HTML escaping, the on-site page link, the in-memory rate limiter (per visitor and site-wide), the recipient list and one email per recipient.
+- `endpoints/photo_removal_requests.cpp`: the `website` spam trap, `Auth::ResolveClientIp`, and honuware's `CsrfGuard::AllowWithoutToken(path)` for a public form.
+- `shared/components/photo-removal-form`: the inline form pattern, with a fallback address if sending fails.
+- The `curator` role, `manage_events` and `manage_guide`, `AdminAreaGuard`, and the dashboard's tile audiences (CM3 §12.5, OQ24).
+- `shared/components/freshness-footer`: every listing page ends with it, so one change reaches them all.
+- EV4's scheduler and its stamp-forward digest pattern (`notify_admin_alerts`).
+- EV1's reviewer quartet (`status`, `reviewed_by`, `reviewed_us`, `review_notes`).
+
+# Scope
+
+**In:**
+- reports on any listing, event or series page: closed, moved, out of date, something new (§1–§5);
+- tips about things we don't list yet, from a site-wide page;
+- claims for venues, organizations and service listings, approved by a curator;
+- owner updates and "everything's still right" confirmations from approved claimants;
+- one admin queue page for all of it, and a "Your contributions" page for the people who sent things;
+- an hourly digest to the people who work the queue, and a yearly clean-up (§4.6);
+- photo removal stored in the queue too, if OQ2 says so.
+
+**Out:**
+- **anything that changes a listing by itself.** A report never edits a listing or its status. A curator does, in the admin editor. A claimant never edits a listing directly either.
+- **new events.** Tips about an event point to `/events/submit` (EV3's single-intake rule).
+- **recommendations, suggestions of businesses, and moderated tips on listings** (CM2);
+- **Circles and their reports** (CM4);
+- **reading newsletter replies automatically** (RT3; OQ10);
+- **a public "claimed" badge** (OQ6);
+- **claims on places, guide pages and series** (OQ5).
+
+# Interface contracts this bucket must honor
+
+1. **Namespaces (outline Contract 5).** Stream D owns its routes:
+	- server: `/api/listing_reports*`, `/api/listing_claims*`, `/api/admin/feedback/*`, and two job routes (§4.6);
+	- client: `/tips`, `/account/contributions`, `/admin/feedback`.
+2. **Shared-file etiquette (Contract 4).** One-line additions to `create_app_tables.cpp`, `web_app.cpp`, the CMakeLists, `app.routes.ts`, `admin.routes.ts` and the scheduler's job catalog.
+	- **It also touches other streams' page templates,** one line each: the freshness footer gets the report link (§5.2), so each page passes its listing to the footer. The event page and the services cards get the link directly. GD3 planned for this ("CM1 flag buttons attach to these pages").
+3. **Freshness (Contract 3, GD1 §5).** `last_verified_at_us` changes only by a human verification act. A report never bumps it. A curator resolving a report may stamp it, and only by ticking "I checked the facts" (pin-down 9).
+4. **Privacy (brainstorm, MHMDA).** No address a person gives is ever public. No IP address is stored. Nothing about a health listing is tied to an account (pin-down 11).
+
+# Shared with CM2 (pinned identically in both docs)
+
+- **Tables:** CM1 creates `listing_reports` and `listing_claims`. CM2 creates `listing_recommendations` and `business_suggestions`.
+- **Targets:** a report, claim or recommendation names what it's about by `target_type` and `target_id` in the API, from one list: `venue`, `organization`, `place`, `service_listing`, `guide_page`, `series`, `event`.
+	- In the database, each target is its own nullable foreign-key column (`venue_id`, `organization_id` and so on), ON DELETE CASCADE, with a CHECK on how many may be set, as `guide_links` does.
+	- `Feedback::ListingTarget` (`business_logic/feedback/listing_target.h`) parses, checks and maps a target. CM2 uses it.
+- **The claim check CM2 calls:** `TableHelpers::ListingClaims::HasApprovedClaim(transaction, personId, target)`.
+- **Permissions: no new one** (OQ1). Each item goes to whoever can edit what it's about:
+	- `manage_events` for events and series;
+	- `manage_guide` for organizations, places, service listings and guide pages;
+	- **either** for venues, since both permissions reach `venues`;
+	- **either** for tips, which aren't about a listing yet;
+	- CM2's items are about service listings, so they're `manage_guide`'s.
+
+	If OQ1 goes the other way, both docs switch to one new permission named **`manage_community`**.
+- **Pages:**
+	- `/admin/feedback`, with tabs. CM1 has "Reports & tips" and "Claims"; CM2 adds "Recommendation tips" and "Suggestions".
+	- `/account/contributions` ("Your contributions"), with tabs. CM1 has "Reports & tips" and "Listings you manage"; CM2 adds "Recommendations" and "Suggestions".
+- **The client seam:** `core/feedback-access/` (CM1) and `core/recommendations-access/` (CM2). Each is an abstract class with HTTP and mock versions, wired in `app-access-providers.ts` and its `.mock.ts`.
+- **The rate limiter:** `Feedback::VisitorRateLimiter` (`business_logic/feedback/visitor_rate_limiter.{h,cpp}`), moved out of the photo-removal helper (§3.1). CM2 uses it too.
+
+# Design pin-downs
+
+1. **A report is a lead, not an edit.** It lands in the queue as `new`. A curator checks it, fixes the listing in the admin editor if it's right, then resolves or dismisses the report. Nothing on the public site changes because someone reported it.
+2. **Report kinds.** The visitor picks one:
+	- `closed`: "It's closed";
+	- `moved`: "It moved";
+	- `out_of_date`: "Something here is wrong or out of date";
+	- `new_info`: "There's something new" (a new night, new hours, a new name).
+
+	Three more kinds come from elsewhere:
+	- `tip`: from `/tips`, about something we don't list (pin-down 7);
+	- `owner_update` and `owner_confirmed`: from an approved claimant (pin-down 8);
+	- `photo_removal`: from CM3's form, if OQ2 says yes.
+3. **Every kind except `tip` names exactly one target.** A `tip` names none. The database's CHECK enforces it.
+4. **What a visitor gives:**
+	- the kind;
+	- a message, required for every kind except `owner_confirmed` (2,000 characters at most);
+	- for `closed` and `moved`, an optional "Since when?" date, through `hw-simple-date`, stored as `effective_date_us`;
+	- an optional reply address (254 at most).
+
+	The page sends the target, the page's site-relative path and its title, as the photo-removal form does.
+5. **No sign-in to report or tip** (OQ3). The person who notices a closed bar is rarely a member.
+	- A signed-in reporter's report is linked to their account, so they can see, edit and withdraw it while it's `new` (full CRUD).
+	- An anonymous report can't be edited or withdrawn later, and the form says so.
+	- **Claims and owner updates need a signed-in account with a confirmed email.**
+6. **Spam and floods**, as photo removal does it:
+	- the hidden `website` field: filled in means accepted and dropped;
+	- the rate limits, counted only after the checks pass: **5 an hour per visitor** (by client IP, in memory, never stored) and **60 an hour for the whole site**;
+	- the CSRF exemption for `POST /api/listing_reports` only. A signed-in person's other feedback calls keep the CSRF check.
+7. **Tips.** `/tips` ("Tell us what we're missing") asks what it is and where, in one message box.
+	- It says plainly that **events go through the submit form**, and links to it.
+	- A curator who adds the listing resolves the tip.
+	- A curator can also add a tip by hand from the queue, with `source` set to `newsletter` or `email` (OQ10).
+8. **Claims.** A signed-in member says "this is mine": which listing, their relationship (`owner`, `manager`, `organizer`, `staff` or `other`), and how we can check (OQ7).
+	- A curator approves or rejects it, with notes. The claimant gets an email either way.
+	- **An approved claimant can:**
+		- send an `owner_update` ("our hours changed");
+		- send an `owner_confirmed` ("everything's still right");
+		- see their listings under "Listings you manage".
+	- Those items are marked "from the listing's owner" in the queue, so a curator can act faster. **They still don't change the listing by themselves.**
+	- Several people may hold approved claims on one listing (a league's board). One person has at most one live claim per listing.
+	- A claimant can withdraw a pending claim or let go of an approved one (both delete the row). A curator can revoke one (status `revoked`, kept for the record).
+	- **Claimable at launch:** venues, organizations and service listings (OQ5).
+9. **Resolving.** A curator resolves (`resolved`) or dismisses (`dismissed`) an item, with notes. Two optional ticks:
+	- **"I checked the facts: mark the listing verified today."** This sets the listing's `last_verified_at_us`, the human act GD1 §5 asks for. `verified_stamped` records that it happened.
+	- **"Let them know":** emails the reporter, if they gave an address or were signed in with a confirmed one. The email says only that we looked and what we did, in the curator's words.
+10. **Who sees what in the queue** (OQ1): each worker sees the items their permissions can act on (Shared with CM2). Admins see everything. Curators don't get the two tables in Manage Data. They use the queue page, which filters on the server.
+11. **Health listings.** A report about a service listing with `is_health` set **never stores `person_id`**, even when the reporter is signed in. It isn't shown under their contributions. They can still give a reply address on purpose. A report that a clinic closed isn't health data, but tying an account to a clinic could suggest it is (MHMDA).
+12. **Telling the queue's workers** (OQ4):
+	- an hourly digest job, `notify_feedback_queue`, emails each worker once, listing the new items they can act on since the last run;
+	- it shows counts, kinds and listing names, and links to `/admin/feedback`;
+	- **it never shows a reporter's address or message;**
+	- the stamp moves forward in `config_secrets` (`feedback_queue_last_notified_us`), as `notify_admin_alerts` does;
+	- photo removal keeps its own email at once (OQ2).
+13. **Keeping things** (OQ9): a daily job, `purge_old_feedback`, deletes resolved and dismissed items a year after they were decided. Pending items and claims are kept.
+
+# Layered work items
+
+### 1. db_schema
+
+- [ ] 1.1 **`listing_reports`** (`db_schema/listing_reports.{h,cpp}`):
+
+	| Column | Type | Notes |
+	|---|---|---|
+	| `id` | BIGSERIAL | |
+	| `kind` | TEXT NOT NULL | CHECK in (`closed`, `moved`, `out_of_date`, `new_info`, `tip`, `owner_update`, `owner_confirmed`, `photo_removal`) |
+	| `venue_id`, `organization_id`, `place_id`, `service_listing_id`, `guide_page_id`, `series_id`, `event_id` | BIGINT NULL | FKs, ON DELETE CASCADE |
+	| `page_path` | TEXT | `''` default; site-relative, 300 at most |
+	| `page_title` | TEXT | 200 at most |
+	| `message` | TEXT | 2,000 at most |
+	| `photo` | TEXT | `''`; which photo, for `photo_removal` only |
+	| `effective_date_us` | BIGINT NULL | "since when", for `closed` and `moved` |
+	| `reply_email` | TEXT | `''` default |
+	| `person_id` | BIGINT NULL | FK → `people`, ON DELETE CASCADE; never set for a health listing (pin-down 11) |
+	| `from_owner` | BOOLEAN | false; set when the sender holds an approved claim on the target |
+	| `source` | TEXT | CHECK in (`site`, `newsletter`, `email`), default `site` |
+	| `status` | TEXT | CHECK in (`new`, `resolved`, `dismissed`), default `new` |
+	| `reviewed_by`, `reviewed_us`, `review_notes` | | EV1's reviewer quartet, as `events` has them |
+	| `verified_stamped` | BOOLEAN | false |
+	| `created_us`, `updated_us` | BIGINT | |
+
+	- **CHECK `listing_reports_target`:** a `tip` has no target, and every other kind has exactly one.
+	- **Indexes:** (`status`, `created_us`); each target column; `person_id`.
+- [ ] 1.2 **`listing_claims`** (`db_schema/listing_claims.{h,cpp}`):
+
+	| Column | Type | Notes |
+	|---|---|---|
+	| `id` | BIGSERIAL | |
+	| `person_id` | BIGINT NOT NULL | FK → `people`, ON DELETE CASCADE |
+	| `venue_id`, `organization_id`, `service_listing_id` | BIGINT NULL | exactly one set; FKs, ON DELETE CASCADE |
+	| `relationship` | TEXT NOT NULL | CHECK in (`owner`, `manager`, `organizer`, `staff`, `other`) |
+	| `how_to_verify` | TEXT | 1,000 at most |
+	| `status` | TEXT | CHECK in (`pending`, `approved`, `rejected`, `revoked`), default `pending` |
+	| `reviewed_by`, `reviewed_us`, `review_notes` | | the reviewer quartet |
+	| `created_us`, `updated_us` | BIGINT | |
+
+	- **CHECK `listing_claims_exactly_one_target`.**
+	- **One live claim per person per listing:** a partial unique index per target column, on (`person_id`, target) where `status` is `pending` or `approved`.
+- [ ] 1.3 **`create_app_tables.cpp`:** the three places (`MakeAppTables`, `AppTableCreationOrder`, `PopulateAppTables`), admin column labels, and admin enums for every CHECK list (GD4 §1's pattern, if it has landed). Both tables are admin-only in Manage Data (pin-down 10).
+- [ ] 1.4 **Tests:**
+	- every CHECK refuses an unknown value;
+	- `ReportTargetMatchesKind`: a tip with a target, and an `out_of_date` without one, are both refused;
+	- `ClaimNeedsExactlyOneTarget`;
+	- `OneLiveClaimPerPersonPerListing`: a second pending claim is refused, but a new one after a rejection is allowed;
+	- deleting a listing cascades its reports and claims;
+	- deleting a person cascades theirs.
+
+	Then the live `--recreate_database` check (Mason runs it).
+
+### 2. table_helpers
+
+- [ ] 2.1 `TableHelpers::ListingReports` (`sql_util/table_helpers/listing_reports.{h,cpp}`):
+	- `Insert`;
+	- `GetById`;
+	- `ListForPerson(personId)`, newest first;
+	- `ListForQueue(statusFilter, domains, limit, offset)`, where `domains` is the set the caller may see (pin-down 10);
+	- `CountNewByDomain()`, for the dashboard badge;
+	- `ListNewSince(createdAfterUs, domains)`, for the digest;
+	- `UpdateMessage(id, personId, …)`, only while `new` and only the sender's;
+	- `DeleteOwn(id, personId)`, only while `new`;
+	- `Decide(id, status, reviewerId, notes, verifiedStamped)`;
+	- `DeleteDecidedBefore(cutoffUs)`.
+
+	**Tests:** each, with the domain filter shown keeping an events curator away from a guide report and a guide curator away from an event report; both see venue reports and tips.
+- [ ] 2.2 `TableHelpers::ListingClaims` (`sql_util/table_helpers/listing_claims.{h,cpp}`):
+	- `Insert`;
+	- `GetById`;
+	- `ListForPerson`;
+	- `ListForQueue(statusFilter, domains)`;
+	- `UpdatePending(id, personId, relationship, howToVerify)`;
+	- `DeleteOwn(id, personId)`: a pending or approved claim;
+	- `Decide(id, status, reviewerId, notes)`;
+	- **`HasApprovedClaim(personId, target)`**, the one CM2 calls;
+	- `ListApprovedForPerson(personId)`.
+
+	**Tests:** each, including `HasApprovedClaim` false for pending, rejected and revoked claims.
+
+### 3. business_logic (`business_logic/feedback/`)
+
+- [ ] 3.1 **`visitor_rate_limiter.{h,cpp}`:** `Feedback::VisitorRateLimiter`, moved from `PhotoRemovalRateLimiter` with the same behavior. Photo removal keeps its own instance and limits (3 and 20). Reports get a shared one (5 and 60). **Tests:** the photo-removal tests still pass unchanged, plus the new limits.
+- [ ] 3.2 **`listing_target.{h,cpp}`:** `ListingTarget { type, id }`, with:
+	- `Parse(typeText, id)`;
+	- `ColumnFor(type)`;
+	- `DomainsFor(target)` (pin-down 10);
+	- `Exists(transaction, target)`;
+	- `IsHealth(transaction, target)`: a service listing with `is_health`;
+	- `PublicPath(transaction, target)`: the page's path, from its slug or id;
+	- `StampVerified(transaction, target, nowUs)`: sets `last_verified_at_us` on the right table. A venue report stamps the venue row. Events have no stamp, so it's a no-op that says so.
+
+	**Tests:** every type both ways, an unknown type, a missing row, health and not, each path, and the stamp on each table.
+- [ ] 3.3 **`report_helper.{h,cpp}`** (`Feedback::ReportHelper`):
+	- **`Submit(transaction, request, viewer, limiter, visitor, nowUs)`**, in this order:
+		- the spam trap;
+		- the checks: kind, target and length rules, a site-relative path, a reply address that looks like one, and `effective_date_us` only for `closed` and `moved`;
+		- the owner kinds require an approved claim on the target;
+		- the rate limit;
+		- the insert, with `person_id` left empty for a health target;
+		- for `photo_removal`, CM3's email still goes at once (OQ2).
+	- `UpdateOwn`, `DeleteOwn` and `ListOwn` for "Your contributions".
+	- Error codes as photo removal names them (`REQUIRED`, `TOO_LONG`, `BAD_PAGE`, `BAD_EMAIL`, `RATE_LIMITED`), plus `BAD_TARGET`, `NOT_OWNER` and `NOT_EDITABLE`.
+
+	**Tests:**
+	- each kind accepted;
+	- each error code;
+	- the spam trap dropped quietly;
+	- a signed-in report on a health listing stored without `person_id`;
+	- an owner update refused without an approved claim, and marked `from_owner` with one;
+	- edit and withdraw refused once decided, and refused for someone else's report.
+- [ ] 3.4 **`claim_helper.{h,cpp}`** (`Feedback::ClaimHelper`): `Submit` (signed in, confirmed email, claimable type, no live claim), `UpdateOwn`, `DeleteOwn`, `ListOwn`, and `Review(id, decision, notes, reviewer)` with the claimant's email (`FormatString` templates, `NormalizeCrLf`, `::Mail::LoadSenderAddress`). **Tests:** each rule, both emails, and revoking.
+- [ ] 3.5 **`feedback_queue_helper.{h,cpp}`:**
+	- `ListForWorker(transaction, viewer)`: reports and claims the viewer may act on;
+	- `Resolve(id, outcome, notes, stampVerified, notify, reviewer)`: decides, stamps through `ListingTarget::StampVerified` when asked, and sends the "we looked" email when asked and possible;
+	- `Summary(viewer)`.
+
+	**Tests:** domain filtering per kind of curator, an admin seeing all, the stamp set only when ticked, the email only when ticked, and a decided item refused a second decision.
+- [ ] 3.6 **`feedback_digest.{h,cpp}`:**
+	- `RunFeedbackDigest(transaction, db, secrets, mail, nowUs)`: one email per worker with new items in their domains since the stamp, then the stamp moves forward;
+	- `PurgeOldFeedback(nowUs)`: pin-down 13.
+
+	**Tests:**
+	- nothing new means no mail and the same stamp;
+	- each worker gets only their domains;
+	- no reporter address or message in any email;
+	- a mail failure records an admin alert and still moves the stamp;
+	- the purge keeps pending items and claims.
+- [ ] 3.7 **Photo removal joins the queue** (only if OQ2 says yes): `PhotoRemovalRequestHelper::Send` also inserts a `photo_removal` report, with the event or series as its target. The email goes exactly as today. **Tests:** CM3's tests unchanged, plus the stored row.
+
+### 4. endpoints
+
+All thin: check, authorize, call business_logic. Each TU is anchored in `RegisterAllEndpoints()` with the `volatile` anchor.
+- [ ] 4.1 **`listing_reports.{h,cpp}`:**
+	- `POST /api/listing_reports`: public, with the CSRF exemption for this path only, `Auth::ResolveClientIp` as the visitor, and the signed-in person if there is one;
+	- `GET /api/listing_reports/mine`;
+	- `PATCH /api/listing_reports/<int>`;
+	- `DELETE /api/listing_reports/<int>`.
+
+	**Tests:** sent signed out and signed in; past the CSRF guard on this route and nowhere else; the spam trap; the rate limit (429 with `RATE_LIMITED`); a 400 naming the field; and someone else's report is a 404.
+- [ ] 4.2 **`listing_claims.{h,cpp}`:**
+	- `POST /api/listing_claims`;
+	- `GET /api/listing_claims/mine`;
+	- `PATCH /api/listing_claims/<int>`;
+	- `DELETE /api/listing_claims/<int>`.
+
+	**Tests:** signed-out is a 401; an unconfirmed email is refused; edit and delete only your own.
+- [ ] 4.3 **`admin_feedback.{h,cpp}`:**
+	- `GET /api/admin/feedback/reports?status=&limit=&offset=`;
+	- `POST /api/admin/feedback/reports/<int>/resolve`;
+	- `POST /api/admin/feedback/reports`: a curator adds a tip by hand (OQ10);
+	- `GET /api/admin/feedback/claims`;
+	- `POST /api/admin/feedback/claims/<int>/review`;
+	- `GET /api/admin/feedback/summary`.
+
+	Each needs `manage_events` or `manage_guide`, and the helpers filter by domain. **Tests:** a member is a 403; each kind of curator sees and decides only their items; an admin sees all.
+- [ ] 4.4 **The job routes:** `POST /api/admin/notify_feedback_queue` and `POST /api/admin/purge_old_feedback`, gated by `run_scheduled_jobs` like EV4's. **Tests:** the permission, and the counts returned.
+- [ ] 4.5 **Tests across the routes:** `FeedbackRoutesAreAnchored` (each route answers in a Release-style build, which the test-count floor also guards).
+- [ ] 4.6 **The scheduler:** two rows in the helper's job catalog (EV4 §4's table): `notify_feedback_queue` every 3,600 seconds and `purge_old_feedback` every 86,400. **Tests:** the catalog test lists both.
+
+### 5. client
+
+- [ ] 5.1 **The seam:** `core/feedback-access/feedback-access.ts` (abstract), `.http.ts` and `.mock.ts`, wired in `app-access-providers.ts` and `.mock.ts`. The mock keeps reports and claims in memory so the offline demo works. **Specs:** each call over HTTP; the mock's rules match the server's.
+- [ ] 5.2 **`shared/components/report-listing`** (`app-report-listing`), modeled on `app-photo-removal-form`.
+	- A link, "Something wrong or out of date? Tell us", opens a short form in place: the four kinds as radio buttons, "Since when?" through `hw-simple-date` for `closed` and `moved`, the message, the optional reply address, the hidden `website` field, Send and Cancel.
+	- It checks the server's rules first, with the same words. When sent, it says "Thanks. We'll check it." If sending fails, it shows the site's address with the report written out.
+	- **Where it goes:**
+		- inside `app-freshness-footer`, which gains optional `targetType`, `targetId` and `pageTitle` inputs. With them, the footer shows the link. One line per page passes them: venue, organization, place, guide article, scene landing, neighborhood and series;
+		- on the event page directly, since it has no footer;
+		- on each card of `/guide/services`.
+
+	**Specs:** each kind, the date shown only for two kinds, the server's errors, the fallback, the footer with and without a target, and each page passing its target.
+- [ ] 5.3 **`/tips`:** a page with the tip form and the "events go through the submit form" link. It's linked from the site footer (one line in Stream C's chrome). **Specs.**
+- [ ] 5.4 **Claims:**
+	- "Is this yours? Claim it" on the venue and organization pages and on each services card.
+	- It opens a short form: relationship, how to check, and Send. Signed out, it sends the visitor to sign in and back (`returnUrl`, which `@honuware/ui` 0.5.0 keeps through activation).
+
+	**Specs.**
+- [ ] 5.5 **`/account/contributions`** ("Your contributions"), with two tabs:
+	- **Reports & tips:** each with its status; edit and withdraw while `new`.
+	- **Listings you manage:** pending claims (edit, withdraw), approved ones ("Send an update", "Everything's still right", "Stop managing this"), and rejected or revoked ones with the curator's note.
+
+	The header's account menu gains "Your contributions". **Specs:** each state, and the empty states.
+- [ ] 5.6 **`/admin/feedback`,** behind `AdminAreaGuard`, with two tabs:
+	- **Reports & tips:** filter by status. Each row shows its kind, the listing (linking to its public page), the message, "from the listing's owner" when it is, and the reply address for curators only. Resolve and Dismiss open the notes box and the two ticks (pin-down 9). "Add a tip" covers OQ10.
+	- **Claims:** approve, reject or revoke, with notes.
+
+	**Specs:** each action, and a curator seeing only their own items. The server filters; the spec checks the page shows what it's given.
+- [ ] 5.7 **The dashboard:** a "Feedback" tile for everyone the admin door lets in, with a count of new items from `/api/admin/feedback/summary`. **Specs:** the tile per role and the count.
+
+### 6. test_helper
+
+- [ ] 6.1 Commands (short aliases chosen so none collide):
+	- `create-report --kind --target-type --target-id [--message] [--person]`;
+	- `list-reports [--status]`;
+	- `resolve-report --id [--dismiss] [--verify]`;
+	- `create-claim --person --target-type --target-id`;
+	- `review-claim --id --decision`.
+
+	**Tests:** registration, aliases and each command's output.
+
+### 7. Gates
+
+- [ ] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end.
+- [ ] 7.2 Vitest green with the count. `ng build` for local, development and production.
+- [ ] 7.3 Live seed check after §1 (destructive, announced; Mason runs it).
+- [ ] 7.4 **Manual loop (Mason), on a phone as well as desktop:**
+	- signed out, report a venue closed with a date; it appears in the queue;
+	- resolve it with "mark verified"; the venue's "Verified" month changes;
+	- send a tip; it says events go to the submit form;
+	- report a health listing while signed in; it isn't under "Your contributions";
+	- claim an organization, approve it in the queue, get the email, send "Everything's still right", and see it marked "from the listing's owner";
+	- an events curator and a guide curator each see only their own items;
+	- the digest arrives once, without any reporter's address or words, then stays quiet until something new comes in.
+
+# Open Questions
+
+*(Numbered for inline answers; recommendations included so "agreed" suffices.)*
+
+1. **Who works the queue?** Reports are about things that belong to two streams.
+	- *Rec: whoever can edit the thing, with no new permission.* `manage_events` holders get events and series. `manage_guide` holders get the guide's listings. Both get venues and tips. Admins get everything. The person who gets the report can fix it.
+	- *Alternative:* a new `manage_community` permission and a "Community moderator" role, so someone can work the queue without editing listings. Then that person needs a curator to make every fix.
+	- **What I need from you:** "agreed", or "new permission".
+2. **Should photo-removal requests join the queue?** Today the email is the request: nothing is stored, so nobody can see whether a request was handled. The photo policy promises a day.
+	- *Rec: yes.* The form, the route and the email stay exactly as they are. The request is also stored as a `photo_removal` report, so it shows in the queue until someone resolves it.
+	- *Alternative:* leave photo removal as email only.
+	- **What I need from you:** "yes" or "leave it".
+3. **Should reporting need an account?**
+	- *Rec: no for reports and tips, yes for claims and owner updates.* The person who notices a closed bar is rarely a member. The spam trap and rate limits keep floods out, as they do for photo removal.
+	- *Alternative:* sign-in for everything, which stops drive-by abuse but loses most reports.
+	- **What I need from you:** "agreed" or "sign-in for everything".
+4. **How should the queue's workers hear about new items?**
+	- *Rec: one email an hour at most, per worker, listing what's new for them.* Photo removal keeps its own email at once, because it's urgent.
+	- *Alternative:* an email for every item, as photo removal does. That's simple but noisy once reports flow.
+	- *Alternative:* no email, only the dashboard's count.
+	- **What I need from you:** "hourly", "every item", or "dashboard only".
+5. **What can be claimed?**
+	- *Rec: venues, organizations and service listings at launch.* Those are the businesses and groups with someone to claim them.
+	- *Alternative:* series too, for organizers of recurring nights. Series are Stream A's, and their organizer often isn't the venue. It's a small addition later.
+	- **What I need from you:** "agreed" or "add series".
+6. **What does an approved claim give, and does the public see it?**
+	- *Rec:* the owner can send updates and "everything's still right", marked for curators, and sees their listings. **No public badge at launch:** "Claimed" can read like an endorsement, and the listing policy says listings are editorial.
+	- *Alternative:* a quiet "Managed with its team" line on the listing, which RT5's outreach kit could use ("claim your listing").
+	- **What I need from you:** "agreed" or "show the line".
+7. **How does a curator check a claim?**
+	- *Rec: the curator's judgment, with what they checked written in the notes.* Good signs: the claimant's confirmed email is at the business's own domain; or they post a code we give them from the business's official account; or the business answers our message at its listed contact. The form asks which they can do.
+	- *Alternative:* a phone call to the listed number for every claim. That's surer, but slow for a volunteer team.
+	- **What I need from you:** "agreed", or what you'd require.
+8. **Should resolving a report mark the listing verified?** GD1 says only a human check stamps "Verified".
+	- *Rec: only when the curator ticks "I checked the facts".* A dismissed report never stamps.
+	- *Alternative:* never from the queue; verifying stays in the admin editor only.
+	- **What I need from you:** "agreed" or "never".
+9. **How long should decided items be kept?**
+	- *Rec: a year after they're decided, then deleted by the daily job.* That's long enough to see a pattern ("this bar keeps getting reported"), with nothing kept forever. Pending items and claims stay.
+	- *Alternative:* 90 days, or forever.
+	- **What I need from you:** "a year", or another period.
+10. **Newsletter replies as tips (before RT3 exists).** The brainstorm's tips lane is "from newsletter replies". There's no newsletter yet.
+	- *Rec:* `/tips` now, plus "Add a tip" in the queue, so a curator can paste in a reply or an email with `source` set to `newsletter` or `email`. Automatic intake waits for RT3's provider.
+	- *Alternative:* wait for RT3 before building tips at all.
+	- **What I need from you:** "agreed" or "wait".
+11. **Reports about health services.** Pin-down 11 never ties a health-listing report to an account. The reporter can still leave an address on purpose.
+	- *Rec: keep that rule, and add it to RT2's counsel question list* with CM2's health question.
+	- *Alternative:* treat health reports like any other, which is simpler but ties an account to a clinic.
+	- **What I need from you:** "agreed" or "treat them the same".
+
+# Change Log
+
+- **12/4/2026 (v0.1)** — Initial draft from the outline's CM1 blurb, the brainstorm's Pillar 5 and freshness architecture, GD1 §5 and §8, GD2's listing tables, GD3's pages, and CM3's photo-removal form (OQ8, Phase 2 §12). Written together with [[Bucket CM2 — Crowd recommendations]]: the shared tables, targets, permission rule, pages, client seam and rate limiter are pinned identically in both. One finding: GD1 §8.5's report mailto was never built, so no listing page has a report path today. No honuware change is needed. Eleven open questions.

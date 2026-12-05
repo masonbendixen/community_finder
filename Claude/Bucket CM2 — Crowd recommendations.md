@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.2
+Version: 0.3
 tags:
 ---
 
@@ -52,7 +52,7 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 **Out:**
 - **free-text reviews, star ratings and thumbs-down** (M5's go/no-go);
 - **recommendations on venues, places, guide pages, series and events** (OQ1);
-- **recommendations on health services and recovery groups** (OQ2), and on any other groups OQ12 leaves out;
+- **recommendations on health services** (OQ2), **and on recovery, community-support and 18+ groups** (OQ12);
 - **names on recommendations or tips** (OQ6);
 - **sorting by count** (OQ7). Listing order stays editorial;
 - **paid anything.** Money never buys a recommendation, a count or a position (the listing policy's bright line);
@@ -94,7 +94,10 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 5. **Order doesn't change** (OQ7). Cards stay in their editorial order. A count is information, not a ranking.
 6. **Health: never** (OQ2).
 	- A service listing with `is_health` takes no recommendation and no tip, and shows no count. No row is ever stored for one.
-	- **Recovery groups** (`org_kind` `recovery`) are left out the same way, because recovering from addiction is health. Whether other groups are left out too is OQ12.
+	- **Some groups are left out the same way** (OQ12):
+		- recovery groups (`org_kind` `recovery`), because recovering from addiction is health;
+		- community-support groups (`community-support`), which include HIV, mental-health and transition support;
+		- every 18+ group (`adult`), because a recommendation records something about a person's sex life.
 	- The services page says why once, where it lists health services: "To keep your health private, we don't collect recommendations for health services."
 	- `is_health` defaults to true (GD2), so a new listing can't take recommendations until a curator says it isn't health.
 7. **Tips** (OQ8):
@@ -140,7 +143,7 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 ### 0. Gates before any code
 
 - [ ] 0.1 **Design review with Mason.** He reads this doc's pin-downs and the sketches below, and answers the open questions. **Nothing is built until this is ticked.**
-	- *12/4:* OQ1–11 answered. What's left is OQ12 and Mason's read of v0.2's pin-downs and sketches.
+	- *12/4:* all twelve open questions answered. What's left is Mason's read of the pin-downs and sketches as they now stand.
 
 	```
 	┌─ Rainier Barbers ───────────────── Capitol Hill ─┐
@@ -248,7 +251,7 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 	- `OWN_LISTING`;
 	- `DAILY_LIMIT`;
 	- `NOT_RECOMMENDABLE`: a target type other than the two, or a closed one (only `open` and `seasonal` take recommendations);
-	- `HEALTH_LISTING`: a health service, a recovery group, and whatever OQ12 adds (pin-down 6);
+	- `HEALTH_LISTING`: a health service, or a recovery or community-support group; `ADULT_GROUP`: an 18+ group (pin-down 6);
 	- the age and the daily cap come from the settings (§3.2).
 
 	**Tests:** one per code, the age and cap following a changed setting, and an eligible person passing for each target type.
@@ -268,7 +271,7 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 	**Tests:**
 	- add, then take back, for each target type;
 	- each rule refused;
-	- a health service and a recovery group refused, with no row stored;
+	- a health service, a recovery group, a community-support group and an 18+ group refused, with no row stored;
 	- a summary hiding a count of 2 and showing 3, and showing 2 once the floor is 2;
 	- a tip longer than the setting refused;
 	- unapproved tips never in the summary;
@@ -350,14 +353,14 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 	- claim that barber with one of the three accounts; once approved, its recommendation is gone and the count drops;
 	- a suggestion is accepted, the listing added, and the suggester's recommendation counted;
 	- add a trade in Manage Data and it's in the suggestion form; switch it off and it's gone; delete a trade and its listings stay;
-	- a health card and a recovery group have no button and no count;
+	- a health card, a recovery group and an 18+ group have no button and no count;
 	- an events-only curator can't see the CM2 tabs.
 
 # Open Questions
 
 *(Numbered for inline answers; recommendations included so "agreed" suffices.)*
 
-*Mason answered all eleven on 12/4, and all are decided. OQ12 is new, raised by OQ1 and OQ2 together.*
+*Mason answered all eleven on 12/4, then OQ12 (raised by OQ1 and OQ2 together) the same day. All twelve are decided.*
 
 1. **Which listings take recommendations?**
 	- *Rec: service listings only, at launch.* That's the gap the idea came from: "who to hire". Bars and leagues already have their editorial profile, and "recommended" on a bar invites a popularity contest.
@@ -445,6 +448,8 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 	- *Alternative:* add an `is_health` flag to `organizations`, as service listings have, defaulting to true. Then only flagged groups and adult ones are left out. It's more precise, but it's a Stream B change, and a curator must decide for every group.
 	- *Alternative:* leave out recovery only.
 	- **What I need from you:** "agreed", "a flag", or "recovery only".
+	- Mason- Agreed
+	- **Decided (12/4): recovery, community-support and 18+ groups take no recommendations** (pin-down 6). No change to Stream B's tables.
 
 # Change Log
 
@@ -457,3 +462,6 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 	- **OQ6, OQ7, OQ9, OQ10, OQ11:** as recommended.
 	- **§0.3 ticked** by the answers. §0.1 (the design review) waits on OQ12 and Mason's read of v0.2.
 	- **CM1 OQ1 decided** (curators work the queue), so the shared section's "if CM1 OQ1 goes the other way" line is gone from both docs.
+- **12/4/2026 (v0.3)** — **OQ12 decided: recovery, community-support and 18+ groups are left out.** Every open question is now answered.
+	- Pin-down 6, Scope, §3.1 (a new `ADULT_GROUP` code beside `HEALTH_LISTING`), §3.3's tests and the manual loop follow it.
+	- What's left before code is §0.1, Mason's design review, and §0.2, counsel, which rides on RT2's engagement.

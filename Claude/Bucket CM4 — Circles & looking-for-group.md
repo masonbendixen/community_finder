@@ -374,12 +374,13 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- **Rec: no per-post email or digest at v1.** It keeps circle names and content out of inboxes, and it's one less thing to land in spam.
 	- **Alternative:** an opt-in weekly digest per circle, with a generic subject.
 	- **What I need from you:** "essentials only" or "add the digest".
-	- Mason- We should have a user setting per group to choose notifications to be per message, once a day, weekly, or never. Let's default to weekly and would 
+	- Mason- We should have a user setting per group to choose notifications to be per message, once a day, weekly, or never. Let's default to weekly and would be nice if it was batched with other emails we do for the site if it's weekly / dailyl.
 12. **Pictures and links in posts?**
 	- **Background:** CM3's consent and no-outing policy governs photos. A photo in a circle post raises the same questions, with less oversight.
 	- **Rec: text only, with links auto-linked.** Pictures can come later under CM3's consent rules.
 	- **Alternative:** one image per post with CM3's consent box.
 	- **What I need from you:** "text only" or "allow images".
+	- Mason- Let's go with text only.
 
 # Change Log
 

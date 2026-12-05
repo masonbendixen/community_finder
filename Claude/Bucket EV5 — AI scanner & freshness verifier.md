@@ -620,6 +620,7 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 		- It's quicker to write, and an easier move to Managed Agents later.
 		- But it duplicates robots, pacing and the URL guard in a second language. It needs a Python test runner the docker gate doesn't have, and a second toolchain on Mason's and Levi's machines.
 	- **What I need from you:** "C++" or "Python".
+	- Mason- C++
 
 2. **Which model, and how hard should it think?**
 	- **Background:** each call reads one page and returns a short JSON list. The claude-api reference defaults to Opus 5.5. Its effort defaults to `medium`, and thinking tokens bill as output. The model and effort are worker flags, so changing them later is configuration.

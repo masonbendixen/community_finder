@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.1
+Version: 0.1.1
 tags:
 ---
 
@@ -124,6 +124,151 @@ The launch assumptions:
 
 - The Batches API would halve it.
 - The worst case, every page at the 30,000-token cap (pin-down 17), is about $45.
+
+# The local-model option
+
+*Started 12/4 from Mason's note on OQ2: "Does this need to be Claude? I was thinking of just having this run locally on a machine with a small LLM … Claude, especially Opus, seems like extrema overkill for this." Prices and model names were checked on the web on 12/4; the sources are at the end of this section.*
+
+### The short answer
+
+- **It doesn't need to be Claude, and Opus is more model than this job needs.** Opus came in as the API reference's default (pin-down 5). Nobody measured whether the job needs it.
+- **Nothing in the design depends on Claude** except the client (§6.1) and the price table. The guards work with any model:
+	- every claim must quote the page (pin-down 9);
+	- code, not the model, computes the dates (pin-down 10);
+	- everything lands pending for a curator (pin-downs 7–8).
+
+	Those guards are what make a smaller model safe to try. Its mistakes cost curator time, not public errors.
+- **On cost alone, a machine at home doesn't pay off at this volume.** Claude's small model would cost well under a dollar a month (below). The reasons to go local are other ones.
+- **Rec (OQ2):** build the worker to talk to either kind of model, test candidates on 20 real pages before buying anything, and let a setting pick which one runs.
+
+### What the job asks of a model
+
+- **Very little volume:** about 240 calls a month (§Findings):
+	- ~155 calendar pages;
+	- ~25 listing checks;
+	- ~60 news items.
+
+	A page can take minutes without anyone noticing. **So the machine is sized by the model it has to hold, not by speed.**
+- **Messy reading:** prose calendars, "9 pm–2 am", "every 2nd Saturday", exact quotes, and a closure notice buried in a paragraph. This is where a bigger model earns its keep, and it's what the test has to measure.
+- **JSON that matches a schema.** Local model servers hold the output to a JSON schema while it's generated (llama.cpp's grammars, Ollama's `format`), so replies always parse. Whether they're *right* is the test's question.
+- **Long pages:** up to 30,000 tokens (pin-down 17). Current candidates accept 128K–256K tokens, but a long page is slow and memory-hungry at home, so a local model may get a lower page cap.
+
+### Candidate models (late 2026)
+
+Model names change every few months, so check this list again when testing.
+- **The ~30B class is the likely fit:**
+	- **Qwen 3.6:** 27B, and a 35B mixture-of-experts with about 3B active;
+	- **Gemma 4:** a 26B mixture-of-experts, and a 31B.
+
+	Recent guides rate Qwen highest for JSON that must match a schema. An extraction benchmark found the previous Gemma's 27B close to 70B-class models. A mixture-of-experts model runs several times faster, because it uses only a few billion of its weights for each word.
+- **Smaller (~12B):** Gemma 4 12B and the smaller Qwens fit any 16–24GB machine. They're worth testing, but likely weaker on prose pages.
+- **Larger (~120B):** gpt-oss-120b and similar need a 128GB machine. Only if the 30B class fails.
+- **Licenses:** the ones above are reported as Apache 2.0, which allows this use. Confirm it for whichever is picked.
+
+### Hardware at today's prices
+
+**Memory is in a shortage.** AI data centers have been buying up memory since late 2025. PC, memory and graphics-card prices are up sharply, and forecasts for relief range from 2027 to late 2028. Graphics cards sell for about three times list.
+
+| Machine | Memory | Holds | Price (Nov–Dec 2026) |
+|---|---|---|---|
+| A PC you already have | its RAM | the test set, slowly | $0 |
+| Mac mini, M5 Pro | 64GB | the ~30B class, comfortably; silent, very low power | ~$2,700–3,200 |
+| Ryzen AI Max+ 395 ("Strix Halo") mini PC | 128GB | up to the ~120B class | ~$3,300–4,200 |
+| Mac Studio, M5 Max | 128GB | up to the ~120B class; the fastest of these | ~$5,100 |
+| NVIDIA DGX Spark | 128GB | up to the ~120B class | ~$4,700–6,950 (raised twice in 2026) |
+| A PC with an RTX 5090 | 32GB on the card | the ~30B class, fast | ~$6,000+ for the card alone (list $1,999) |
+| A PC with a used RTX 3090 | 24GB on the card | the ~30B class at 4-bit, tight | ~$1,600 for the card |
+
+- **If a ~30B model passes, a 64GB Mac mini is the natural fit.** A 30B model at 4-bit plus a long page needs about 20–24GB. That's too tight on 32GB once the system takes its share.
+- **A graphics-card PC is the worst value right now.** It's also louder, and uses more power sitting idle.
+
+### Cost compared
+
+| Option | Up front | Per month |
+|---|---|---|
+| Claude Opus 5.5 (as drafted) | — | ~$16 |
+| Claude Sonnet 5.5 | — | ~$8 |
+| Claude Haiku 5.5 | — | ~$0.40 |
+| Local, on a 64GB Mac mini | ~$2,700–3,200 | about $1 of power |
+
+- Against Opus, the Mac mini takes about 14 years to pay for itself. Against Haiku, it never does.
+- Even at ten times the volume (PL4's multi-community setup), Haiku is about $4 a month.
+- **So the case for local isn't the bill.** It's the reasons below.
+
+### Reasons to go local anyway
+
+1. **You'd use the machine for more than this.** If it's bought for your own projects too, EV5's share of its cost is close to nothing.
+2. **Private data, later.** EV5 sends only public pages (pin-down 20), so privacy doesn't decide this bucket.
+	- But a model on our own hardware could later read things we'd never send to an outside company, such as triaging CM1's feedback or pre-screening CM4's crew reports. Under MHMDA, a sober crew's posts never leaving our hands is worth something.
+	- Each such use would need its own design and counsel's OK. A home machine holding member data would need securing first.
+3. **No outside dependency:** no account, key, bill, price change or retired model. A rescan costs nothing, so a curator can rescan freely and the test set can run on every change.
+
+### Reasons against
+
+1. **Money up front,** at shortage prices.
+2. **Upkeep.** It's a machine to keep on, updated and backed up, and model upgrades are ours to do. Downtime only delays scans: the work comes from due dates, so the next pass catches up.
+3. **Quality.** The big cloud models read messy pages better.
+	- The guards turn a weaker model's mistakes into curator work (dropped items, findings to dismiss) rather than public errors.
+	- But enough mistakes would eat the time the scanner is meant to save. The test answers this.
+4. **Slower.** Expect one to four minutes a page with a ~30B model. A 40-page pass then takes up to about three hours instead of 20 minutes, so pin-down 21's per-pass limit becomes a time limit.
+
+### How it would fit the design
+
+- **The worker can run at home as designed.** It's a plain API client of our server (D5): it logs in to the site over HTTPS and fetches pages from the home connection. Nothing at home is opened to the internet.
+- **The model runs in a local model server:** Ollama, or llama.cpp's `llama-server`, both on Mac, Windows and Linux.
+	- Both speak the OpenAI-style `/v1/chat/completions` API, with JSON-schema output.
+	- The worker calls it through honuware's `Http::HttpClient`, as it would call Claude.
+	- No model code is linked into our build, so the docker gate doesn't change.
+- **§6.1's `claude_client` becomes a `model_client` with two backends:**
+	- `claude`: the Messages API;
+	- `local`: any OpenAI-style endpoint, at home or at a hosted provider of open models.
+- **Which backend and which model become scanner settings,** per Mason's settings rule. The backend setting is one of:
+	- `local`;
+	- `claude`;
+	- `local_then_claude`: try local, and use Claude when the local server is down or a page is too long for it.
+
+	The local server's address and the Claude key stay in the worker's environment.
+- **What else changes if local is chosen:**
+	- pin-down 3: the API key is needed only for the Claude backend;
+	- pin-downs 5–6: a second request shape, with simpler retries;
+	- pin-down 17: possibly a lower page cap for the local model;
+	- pin-down 21: the budget guards only Claude calls, and the per-pass limit is time, not calls;
+	- §2.1: `cost_microdollars` is 0 for local calls; the tokens and the model name are still recorded;
+	- §7.3: the worker runs at home instead of beside the helper;
+	- §11.5: the manual loop costs nothing.
+- **Unchanged:** the identity rules (pin-down 18). A local model reading a page is still AI input, so `ai-input=no` still holds.
+
+### Try before buying
+
+1. **Build a test set:** 20 saved pages, each with the events a curator would enter, checked by hand. Include:
+	- weekly calendars;
+	- prose pages;
+	- a recurring night;
+	- a closure notice;
+	- a news feed.
+
+	The test set stays on as the regression test when models change.
+2. **Run it with `--page_file --dry_run`** on two or three open models, and on Claude Haiku 5.5 and Sonnet 5.5 for comparison (well under a dollar).
+	- The open models can run on the PC you already have, if it has 32GB or more of RAM. They'll be slow, overnight if need be, but they give about the same answers a faster machine would. A mixture-of-experts model is the practical one to try without a graphics card.
+	- Or run them through a hosted provider of the same open models, for pennies. The test set is public pages only.
+3. **A draft pass bar:**
+	- finds at least 9 in 10 of the events a curator would enter;
+	- at most 1 in 50 kept events has a wrong date or time.
+
+	Invented events can't survive the quote check, by construction.
+4. **Pick the smallest model that passes, then the cheapest machine that holds it.** If only Claude passes, start on Haiku or Sonnet.
+5. **Timing:** EV5 waits on EV6, so nothing needs buying yet. That gives memory prices time to settle and models time to improve.
+
+### Sources (checked 12/4)
+
+- **Local models for JSON:** [insiderllm.com](https://insiderllm.com/guides/structured-output-local-llms/), [sysart.consulting](https://sysart.consulting/insights/best-open-weight-llms-2026/), [LLMStructBench](https://arxiv.org/pdf/2602.14743)
+- **128GB machines:** [aliteq.com](https://aliteq.com/mac-mini-pc-dgx-spark-for-local-ai), [shattered.io](https://shattered.io/dgx-spark-vs-mac-studio-ryzen-ai-halo-local-ai-2026/), [openclawdc.com](https://openclawdc.com/blog/best-models-amd-ryzen-ai-max-395/)
+- **Mac mini M5 Pro:** [B&H](https://www.bhphotovideo.com/c/product/1997769-REG/apple_mm_m5p_57_mac_mini_m5_pro.html), [computingforgeeks.com](https://computingforgeeks.com/best-mac-for-local-llm/)
+- **Graphics cards:** [gpupoet.com](https://gpupoet.com/gpu/market-report/gpu-market-report-november-2026), [openclawdc.com (RTX 3090)](https://openclawdc.com/gear/rtx-3090/)
+- **The memory shortage:** [PC Gamer](https://pcgamer.com/hardware/memory/ram-and-storage-is-ridiculously-expensive-right-now-because-of-drumroll-ai-of-course-and-theres-little-reason-to-think-prices-will-drop-any-time-soon), [Tom's Guide](https://www.tomsguide.com/computing/ram-price-crisis-2026-everything-you-need-to-know)
+- **Claude's prices:** the claude-api reference (§Findings).
+
+The sources disagree on some prices, and several are vendor or aggregator blogs. Check the seller's own price before buying.
 
 # Design pin-downs
 
@@ -628,6 +773,17 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- *Alternative:* after a month, compare Sonnet 5.5 (about half the cost) or Haiku 5.5 (about a fortieth) with Opus on 20 saved pages. `--page_file` and `--dry_run` make that cheap. Switch only if they match.
 	- **What I need from you:** "Opus 5.5", or a model to start with.
 	- Mason- Does this need to be Claude? I was thinking of just having this run locally on a machine with a small LLM. Can you evaluate that option? Claude, especially Opus, seems like extrema overkill for this.
+	- **Answer to Mason's question (12/4): no, it doesn't need to be Claude, and Opus is overkill as a default.** The new section [[#The local-model option]] covers running a model at home: what the job needs, candidate models, machines at today's prices, the cost, and how it fits the design.
+		- **In short:** the guards (quotes, code-computed dates, curator review) make a smaller model safe to try.
+		- **On cost, local doesn't pay at this volume:** Claude's small model, Haiku 5.5, would be about $0.40 a month, against a machine of about $2,700.
+		- **Local makes sense** if you'd use the machine for more than this, or want AI on private data later.
+	- *Rec (revised): both.*
+		- The worker talks to either a local model or Claude, and a scanner setting picks which: `local`, `claude`, or local with Claude as the fallback.
+		- Before buying anything, run the 20-page test set on two or three open models and on Haiku and Sonnet.
+		- Buy hardware only if a local model passes.
+	- *Alternative:* local only. With no Claude client there's a little less to build, but no fallback when the machine is down or a page is too long for it.
+	- *Alternative:* Claude only, starting on Haiku 5.5. It's the least to build, needs no hardware, and costs under a dollar a month.
+	- **What I need from you now:** "both", "local only" or "Claude only", and whether the test plan's pass bar looks right.
 
 3. **Call the API directly, or use the Batches API?**
 	- **Background:** batches cost half and come back within 24 hours. Nothing here is urgent. But a batch means submitting, polling, collecting the results, and recovering a batch the worker lost track of after a restart.
@@ -635,6 +791,8 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- *Alternative:* build batches now, as one batch per pass.
 	- **What I need from you:** "direct" or "batches".
 	- Mason- This is kind of dependent on the answer to 3.
+	- **Reply (12/4):** agreed, it hangs on OQ2. Batches exist only for Claude, and they halve the bill. On Haiku that saves 20 cents a month, and with a local model there's no bill to halve. *Rec (revised): drop batches from the plan* unless OQ2 lands on Opus or Sonnet at much higher volume.
+	- **What I need from you now:** nothing until OQ2. I'll close this one with it.
 
 4. **How should the scanner identify itself to sites?**
 	- **Background:** EV6 Findings item 5 found Cloudflare-managed robots files spreading. They block AI crawlers by name (`ClaudeBot`, `GPTBot`) and signal `ai-train=no`. EV6 uses an honest non-AI token. EV5 sends public page text to a model to extract events. That isn't training, but it is AI input.
@@ -682,6 +840,11 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- *Alternative:* start with a $20 cap and raise it once real costs are known.
 	- **What I need from you:** "agreed", or your cap.
 	- Mason- Let's see if we do the local LLM
+	- **Reply (12/4):** it waits on OQ2.
+		- **With a local model,** the budget only guards Claude calls (the fallback), so a small cap like $10 fits. The per-pass limit becomes time rather than calls: about three hours.
+		- **With Claude only,** $50 still works as a cap on Sonnet or Opus, and $5 on Haiku.
+
+		I'll put the numbers in when OQ2 is decided.
 
 9. **May the scanner read the aggregators?**
 	- **Background:** EverOut, Out x Out and Sapphie Taffy list many queer events. The brainstorm says to read EverOut, not scrape it, and to use Sapphie Taffy only with consent and credit. EV6 put permission asks for them on RT5's list.

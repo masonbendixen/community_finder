@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.2
+Version: 0.3
 tags:
 ---
 
@@ -16,7 +16,6 @@ tags:
 - **CM1's report/moderation queue**, live and in use. Crew reports flow into it (§4.12). The outline says CM4 "needs CM1 maturity". CM4 also reuses CM1's rate limiter and its paced-email job pattern.
 - **RT2's terms of service and privacy policy**, live. CM4 amends both (§1.2).
 - **PL2's mail setup** (SES with SPF and DKIM on the real domain). On 11/20 a dev removal request from Gmail's SMTP went to spam. Join requests and digests that land in spam would stall every crew.
-- **PL3's aggregate analytics**, for §1.1's visitor count, if OQ5 keeps it.
 - Accounts, roles and permissions (done, honuware). GD2's organizations and EV1's series and venues (done), which crews attach to.
 
 **Feeds:**
@@ -84,7 +83,7 @@ Brainstorm Q9's rec is a second counsel review before any UGC feature. It still 
 3. **Visibility, join policy and posting policy are per crew,** each a CHECK-constrained column:
 	- `visibility`: **`members_only` (the default, OQ2)** · `public_read` · `unlisted`;
 	- `join_policy`: `open` · `approval` · `invite`;
-	- `posting_policy`: `members` · `stewards_only`.
+	- `posting_policy`: `members` · `stewards_only`. *(OQ15 proposes a third kind: approved posters, and no comments.)*
 
 	- **`public_read` is for announcement crews only** (OQ3): a league posting season info. A CHECK allows `public_read` only with `stewards_only`, so no crew where members post is ever public.
 	- A `public_read` page carries `noindex`. Comments and reactions are shown to members only.
@@ -97,7 +96,7 @@ Brainstorm Q9's rec is a second counsel review before any UGC feature. It still 
 	- **The directory shows no member counts.** A "3 members" label on a sober crew can identify people, and counts are a vanity metric the model avoids.
 	- **Display names are first name plus last initial** ("Levi K."; OQ7), from the account's names. There's no separate handle.
 	- **Who reacted** is shown only inside the room, like everything else there.
-	- **Every email's subject and first line are generic** ("New messages on Beyond the Freeze"), so a lock-screen preview never names a crew. The crew is named further down the body (pin-down 13, OQ14).
+	- **Every email's subject and first line are generic** ("New messages on Beyond the Freeze"), so a lock-screen preview never names a crew. The crew is named further down the body, except in a health-related crew's email, which never names it (pin-downs 13 and 21).
 	- **No analytics on crew activity** beyond aggregate server-side counts (posts per week, active crews). Nothing per person.
 6. **Adults only.** Before a first join or crew request, a person accepts the **code of conduct** and **attests they're 18 or older**. One acceptance per person per code-of-conduct version, stored with the time. A new version asks again on the next action. The account must have a verified email (`email_verified_at`). Washington has no age-verification law as of mid-2026, so an attestation matches the site's 18+ posture (GD1 §6.7). Counsel confirms in §1.2.
 7. **Text only** (OQ12).
@@ -106,7 +105,7 @@ Brainstorm Q9's rec is a second counsel review before any UGC feature. It still 
 	- No images, embeds or markdown. Text is escaped on output.
 8. **Full CRUD for everything created:**
 	- **Authors** edit their own posts and comments (shown "edited" with the time) and delete them.
-	- **Members** add, change and remove their own reactions, and set their email pace per crew.
+	- **Members** add, change and remove their own reactions, and set their email choices per crew.
 	- **Stewards** edit their crew's description, policies and anchor; remove posts, comments and members from their crew; and create and revoke invites.
 	- **Admins** (`manage_crews`) do all of that in any crew, plus approve, reject, archive and delete crews, manage bans, manage the reaction set, and change the crew settings.
 	- **People** leave a crew, and withdraw a pending join request.
@@ -131,7 +130,11 @@ Brainstorm Q9's rec is a second counsel review before any UGC feature. It still 
 		- **Daily and weekly:** folded into the **member digest** (pin-down 19): one email per person with every crew on that pace in it.
 		- **Never:** nothing. The member sees new posts when they visit.
 	- Nobody is emailed their own posts or comments. Reactions never send email.
-	- What the body says about each message is OQ14.
+	- **What an email says about each message is the member's choice too, per crew** (OQ14):
+		- **the first 200 characters** (the default; the length is an admin setting, pin-down 20);
+		- **no words:** who posted, in which crew, and a link;
+		- **the full text.**
+	- **A health-related crew's emails carry no words and don't name the crew** (pin-down 21). Its members get no content choice.
 	- Sent through `::Mail::MailHelper`, From from `::Mail::LoadSenderAddress`, bodies built with `FormatString` and `NormalizeCrLf`, like the photo-removal mail. *honuware's mail-branding API is changing (uncommitted `LoadMailBranding` work as of 12/4). Use whatever is pinned when this is built.*
 	- A send failure is logged and never blocks the action. For the paced emails, the stamp still moves forward and an admin alert is recorded, as CM1 does.
 14. **No commerce, no personals.** The code of conduct bans selling, paid services, sex for anything, and hookup solicitation. A reported item is removed. LFG is for activities ("two more for doubles on Saturday"), never dates. This is the FOSTA/SESTA bright line.
@@ -169,6 +172,7 @@ Brainstorm Q9's rec is a second counsel review before any UGC feature. It still 
 	| Post length | 4,000 | 500 to 10,000 | `/admin/crews` |
 	| Comment length | 1,000 | 100 to 4,000 | `/admin/crews` |
 	| LFG title length | 120 | 40 to 200 | `/admin/crews` |
+	| Email excerpt length | 200 characters | 50 to 1,000 | `/admin/crews` |
 	| Daily digest hour | 8 a.m. | any hour | Site settings |
 	| Weekly digest day | Thursday | any day | Site settings |
 
@@ -179,22 +183,21 @@ Brainstorm Q9's rec is a second counsel review before any UGC feature. It still 
 	- **Sober crews are in.** Sober is already one of the guide's scenes, and membership is private (pin-down 5).
 	- **Crews about HIV status or other health conditions aren't, at launch.** The guide links to existing support groups instead.
 	- The admin approving a request checks this, and the request form says so. Counsel reviews both in §1.2.
+	- **The approving admin marks a sober crew as health-related** (`health_related`). The request form asks, and the admin decides. Its emails quote nothing and don't name the crew: "2 new posts in one of your crews", with a link (OQ14). Only an admin can change the mark.
 
 # Work items
 
 ### 1. The go/no-go (no code; every box before §2 starts)
 
-- [ ] 1.1 **Traction thresholds met** (OQ5 sets which). *As drafted:*
-	- 1,000 newsletter subscribers;
-	- 1,000 weekly unique visitors, sustained for 4 weeks (PL3's aggregate analytics);
-	- curation at or under 4 hours per person per week for 4 straight weeks, so there's room for moderation;
-	- **at least three real groups with a willing steward** each (§8.1).
+- [ ] 1.1 **Real demand, and time to moderate** (OQ5):
+	- **at least three real groups, each with a willing steward** (§8.1);
+	- **curation at or under 4 hours per person per week, for 4 weeks running**, so there's time left to moderate.
 
-	Record the measured numbers and the date here.
+	Record the numbers and the date here. Site traffic isn't part of this gate. Each crew starts with its own group's people (pin-down 2), so newsletter and visitor counts don't say whether crews will work.
 - [ ] 1.2 **Counsel review** (the second engagement, per brainstorm Q9). Send this doc's pin-downs, the code-of-conduct draft (§8.2) and the RT2 pages. The scope:
 	- **§230** posture and the status of the sunset bills;
 	- **FOSTA/SESTA**: is pin-down 14 and the code of conduct enough?
-	- **MHMDA**: membership in sober crews (pin-down 21), deletion (pin-down 9), the removal retention (30 days by default; is there a floor?), emails that carry members' words into inboxes (OQ14), and the privacy-policy additions;
+	- **MHMDA**: membership in sober crews (pin-down 21), deletion (pin-down 9), the removal retention (30 days by default; is there a floor?), emails that carry members' words into inboxes (each member's choice, and never for health-related crews; OQ14), and the privacy-policy additions;
 	- **minors**: is the 18+ attestation adequate, and what does the Washington age-verification watch need?
 	- **the terms of service and community guidelines** additions;
 	- **a DMCA designated agent** registration with the Copyright Office, which hosting UGC calls for;
@@ -221,12 +224,12 @@ Constants and DDL in `db_schema/crews.{h,cpp}` and siblings, following EV1's pat
 - [ ] 2.1 **`crews`:**
 	- `id`; `slug` (unique, kebab-case, stable forever per GD1 §2.3); `name`; `description`;
 	- the anchor: `organization_id`, `series_id`, `venue_id` (each a nullable FK), and `anchor_note`. A CHECK requires at least one FK or a non-empty note (pin-down 2);
-	- `visibility` (default `members_only`), `join_policy`, `posting_policy` (pin-down 3), and an `adult` boolean;
+	- `visibility` (default `members_only`), `join_policy`, `posting_policy` (pin-down 3), an `adult` boolean, and a `health_related` boolean (default false; set by admins, pin-down 21);
 	- CHECKs: `public_read` only with `stewards_only` (OQ3), and an `adult` crew never `public_read`;
 	- `status`, CHECK in (`requested`, `active`, `archived`, `rejected`);
 	- the reviewer quartet, EV1's pattern: `reviewed_by` (FK people), `reviewed_us`, `review_notes`, plus `requested_by` (FK people);
 	- `created_us`, `updated_us`.
-- [ ] 2.2 **`crew_members`:** `id`, `crew_id`, `person_id`, `role` CHECK (`member`, `steward`), `status` CHECK (`requested`, `active`, `removed`), `requested_us`, `joined_us`, `decided_by`, `decided_us`, `removal_reason`, **`email_pace`** CHECK (`every_message`, `daily`, `weekly`, `never`) default `weekly`, and **`told_through_us`** (the newest post or comment this member has been emailed about). Unique (`crew_id`, `person_id`).
+- [ ] 2.2 **`crew_members`:** `id`, `crew_id`, `person_id`, `role` CHECK (`member`, `steward`), `status` CHECK (`requested`, `active`, `removed`), `requested_us`, `joined_us`, `decided_by`, `decided_us`, `removal_reason`, **`email_pace`** CHECK (`every_message`, `daily`, `weekly`, `never`) default `weekly`, **`email_content`** CHECK (`excerpt`, `none`, `full`) default `excerpt` (OQ14), and **`told_through_us`** (the newest post or comment this member has been emailed about). Unique (`crew_id`, `person_id`).
 - [ ] 2.3 **`crew_posts`:** `id`, `crew_id`, `author_person_id`, `kind` CHECK (`post`, `looking_for_group`), `title` (LFG only; 200 at most), `body` (10,000 at most), `activity_us` (nullable), `spots_wanted` (nullable), `closed` (bool), `status` CHECK (`visible`, `removed`), `removed_by`, `removed_us`, `removed_reason`, `created_us`, `edited_us` (nullable). Index on (`crew_id`, `created_us`).
 - [ ] 2.4 **`crew_comments`:** `id`, `post_id`, `author_person_id`, `body` (4,000 at most), `status`, the three `removed_*` columns, `created_us`, `edited_us`.
 - [ ] 2.5 **`crew_invites`:** `id`, `crew_id`, `token_hash` (never the token), `created_by`, `created_us`, `expires_us`, `max_uses`, `use_count`, `revoked_us`. The admin editor redacts `token_hash`.
@@ -271,18 +274,18 @@ One helper per table (`sql_util/table_helpers/crews.{h,cpp}` and siblings), type
 - [ ] 4.3 **`CommunityAgreementHelper`:** the current code-of-conduct version (a constant bumped with the text); `RequireAccepted(personId)`, returning a typed refusal (`CONDUCT_NOT_ACCEPTED`) the client turns into the join dialog. **Tests:** a new version requires acceptance again.
 - [ ] 4.4 **`CrewHelper`:**
 	- `RequestCrew` (agreement, ban and rate checks; the requester becomes the first active steward);
-	- `ReviewCrew` (approve or reject; approval refuses without an active steward, `NO_STEWARD`);
+	- `ReviewCrew` (approve or reject, and set `health_related`; approval refuses without an active steward, `NO_STEWARD`);
 	- `UpdateCrew` (stewards: description, policies, anchor; admins: everything);
 	- `ArchiveCrew`, `RestoreCrew`, `DeleteCrew` (admin);
 	- `IsListed`: active, not `unlisted`, and at least the settings' minimum of active members (pin-down 2).
 
-	**Tests:** each refusal code; a steward can't change `status`; the listing flips once the minimum is reached, and again when the setting changes; `adult` + `public_read`, and `public_read` + `members` posting, are refused before the database sees them.
+	**Tests:** each refusal code; a steward can't change `status` or `health_related`; the listing flips once the minimum is reached, and again when the setting changes; `adult` + `public_read`, and `public_read` + `members` posting, are refused before the database sees them.
 - [ ] 4.5 **`MembershipHelper`:**
 	- `Join`: `open` → active; `approval` → requested; `invite` → needs a valid invite token. A new member's email pace is `weekly`, and their told-through stamp starts at the join, so nobody gets a backlog;
-	- `DecideRequest`, `Leave`, `WithdrawRequest`, `RemoveMember`, `SetRole`, `SetEmailPace` (the member's own only);
+	- `DecideRequest`, `Leave`, `WithdrawRequest`, `RemoveMember`, `SetRole`, `SetEmailChoices` (pace and content; the member's own only; content is always `none` in a health-related crew);
 	- **the steward invariant:** the last steward can't leave or be demoted (`LAST_STEWARD`).
 
-	**Tests:** each policy path; a removed member can't rejoin an `open` crew without a steward re-adding them; a banned person can't join; the invariant in every path that could break it; one member can't set another's pace.
+	**Tests:** each policy path; a removed member can't rejoin an `open` crew without a steward re-adding them; a banned person can't join; the invariant in every path that could break it; one member can't set another's email choices.
 - [ ] 4.6 **`InviteHelper`:** create (returns the token once; stores only its hash), revoke, redeem. **Tests:** the token is never stored; expiry, use count and revocation.
 - [ ] 4.7 **`PostHelper` and `CommentHelper`:** create (access, agreement, ban, rate and length checks, the lengths from the settings), edit (author only; sets `edited_us`), delete (author; a hard delete, with its reactions), remove (moderator; hides and records why), list (via `CrewAccess`, with reaction counts and the viewer's own reaction), and for LFG `SetClosed` plus the expiry close. **Tests:** every refusal; an author's delete leaves no text and no reactions in the tables; a removed post's text is hidden from members but kept for admins; a non-member's list is refused as not found.
 - [ ] 4.8 **`ReactionHelper`:** `React(viewer, item, kindSlug)` (sets or changes), `Unreact`, `WhoReacted` (members only). **Tests:** a non-member's reaction is not found; a switched-off kind is refused for new reactions but still shown on old ones; a removed item's reactions are hidden; no reaction sends an email.
@@ -292,7 +295,7 @@ One helper per table (`sql_util/table_helpers/crews.{h,cpp}` and siblings), type
 	- `NotifyEveryMessage(nowUs)`: for each active member on `every_message`, one email per post or comment newer than their stamp, not their own, then the stamp moves. Run by the `notify_crew_messages` job every five minutes;
 	- `DigestSection(person, period)`: the Crews section for §4.11, covering that person's crews on `daily` or `weekly`, newer than each membership's stamp.
 
-	All as `FormatString` templates with `NormalizeCrLf`, with the generic subject and first line (pin-down 5) and the body per OQ14. **Tests:** render tests per email, including that no subject or first line contains a crew's name; nobody gets their own messages; `never` gets nothing; a send failure is logged, doesn't throw, and still moves the stamp.
+	All as `FormatString` templates with `NormalizeCrLf`, with the generic subject and first line (pin-down 5), and each message shown per the member's content choice (pin-down 13). **Tests:** render tests per email, including that no subject or first line contains a crew's name; each content choice, with the excerpt length from the settings; a health-related crew's email has no message text and no crew name, whatever the member chose; nobody gets their own messages; `never` gets nothing; a send failure is logged, doesn't throw, and still moves the stamp.
 - [ ] 4.11 **`MemberDigest`** (`business_logic/member_digest/`): a list of sections, each a function returning what's new for one person and period. Crews are the first. `SendDueDigests(nowUs)` sends each person one email per due period, only when some section has something, then stamps it. Run by `send_member_digests` every five minutes. **Tests:** a daily digest goes once a day at the set hour and a weekly one once a week on the set day; nothing new means no email and no stamp; a late run doesn't send twice; changing the hour applies at the next run.
 - [ ] 4.12 **Reports, through CM1's queue** (CM1 pin-downs 1, 9, 10 and its §1.1):
 	- CM1's `listing_reports` gains `crew_id`, `crew_post_id` and `crew_comment_id` (nullable FKs, ON DELETE CASCADE), and a kind `conduct` ("Breaks the code of conduct"), with its target CHECK widened. `Feedback::ListingTarget` learns `crew`, `crew_post` and `crew_comment`, whose domain is `manage_crews`.
@@ -310,7 +313,7 @@ One helper per table (`sql_util/table_helpers/crews.{h,cpp}` and siblings), type
 
 Thin: validate, authorize, delegate. Signed-in routes read the person from `GetSession()`. Admin routes use `RequirePermission(manage_crews)`, except the digest times, which need `admin_portal`. Each new translation unit gets a **volatile anchor** in `RegisterAllEndpoints()` (`web_app.cpp`). Errors use `ErrorResponse` with an `error_code` extension, like the photo-removal endpoint. Non-member access to hidden things is a 404 (pin-down 4).
 
-- [ ] 5.1 **Directory and membership:** `GET /api/crews` (signed out OK; listed crews only), `GET /api/crews/mine`, `GET /api/crews/<slug>`, `POST /api/crews/<slug>/join`, `.../leave`, `.../withdraw`, and `PUT /api/crews/<slug>/email_pace`.
+- [ ] 5.1 **Directory and membership:** `GET /api/crews` (signed out OK; listed crews only), `GET /api/crews/mine`, `GET /api/crews/<slug>`, `POST /api/crews/<slug>/join`, `.../leave`, `.../withdraw`, and `PUT /api/crews/<slug>/email` (pace and content).
 - [ ] 5.2 **Agreement:** `GET /api/crews/agreement` (the current version and whether the person accepted it), `POST /api/crews/agreement`.
 - [ ] 5.3 **Requests and steward tools:** `POST /api/crews` (request a crew); `PATCH /api/crews/<slug>`; `GET .../members`; `POST .../members/<id>/decide`, `.../remove`, `.../role`; `POST .../invites`, `DELETE .../invites/<id>`; `GET .../reports`; `POST /api/crews/invites/redeem`.
 - [ ] 5.4 **Posts, comments and reactions:** `GET/POST /api/crews/<slug>/posts`; `PATCH/DELETE .../posts/<id>`; `POST .../posts/<id>/remove`; `POST .../posts/<id>/close`; `PUT/DELETE .../posts/<id>/reaction`; `GET .../posts/<id>/reactions`; the same for comments, without close. `GET /api/crews/reaction_kinds` lists the enabled set.
@@ -328,7 +331,7 @@ Thin: validate, authorize, delegate. Signed-in routes read the person from `GetS
 Check `@honuware/ui` first for every control (confirm dialog, empty states, paging) before writing one. **`hw-simple-date` for every date and time** (the LFG activity date).
 
 - [ ] 6.1 **`CrewsAccess` seam:** interface, HTTP implementation and mock, with specs for each, added to `provideAppAccess()` in **both** `core/app-access-providers.ts` and its `.mock.ts` (CM3 §14's pattern). The mock seeds three demo crews (open, approval and announcement) with reactions on a few posts.
-- [ ] 6.2 **`/crews`:** "Your crews" first (signed in), each with its email setting, then the directory. Each card shows the name, what it's attached to, and the join policy. No member counts. **Specs:** signed out sees the directory only; `unlisted` never shows.
+- [ ] 6.2 **`/crews`:** "Your crews" first (signed in), each with its email settings, then the directory. Each card shows the name, what it's attached to, and the join policy. No member counts. **Specs:** signed out sees the directory only; `unlisted` never shows.
 - [ ] 6.3 **The join dialog:** the code of conduct, the 18+ attestation checkbox, and the join itself, in one step when the person hasn't accepted the current version. It says emails come weekly and where to change that. **Specs:** a `CONDUCT_NOT_ACCEPTED` refusal opens it; declining leaves nothing changed.
 - [ ] 6.4 **`/crews/:slug`, the room:**
 	- posts newest first with "load older";
@@ -337,13 +340,13 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- reactions on posts and comments: the counts, the viewer's own highlighted, a picker with the enabled set, and a tap on a count to see who (pin-down 18);
 	- the author's own edit and delete (delete asks first);
 	- "filled" on the author's LFG posts;
-	- "Email me: every message · daily · weekly · never" in the room's header;
+	- the email settings in the room's header: "Email me: every message · daily · weekly · never" and "Show: the first 200 characters · no words · the full text" (no content choice in a health-related crew);
 	- a "Report" action on posts, comments and the crew, into CM1's flow.
 
-	**Specs:** a non-member's 404 shows a plain "not found" page; edit shows "edited"; `stewards_only` hides the composer from members; the page sets `noindex` when `public_read`; reacting, changing and removing a reaction; each pace saves.
+	**Specs:** a non-member's 404 shows a plain "not found" page; edit shows "edited"; `stewards_only` hides the composer from members; the page sets `noindex` when `public_read`; reacting, changing and removing a reaction; each pace and content choice saves; a health-related crew offers no content choice.
 - [ ] 6.5 **`/crews/:slug/manage`, the steward panel:** join requests, members (by display name; promote, demote, remove with a reason), invites (create, copy the link once, revoke), removed items, reports about the crew (without the reporter), and the crew's own settings. **Specs:** the last-steward refusal shows its message; no email or reporter name appears anywhere on the page.
-- [ ] 6.6 **"Start a crew":** the request form (name, description, anchor picker for an organization, series or venue, or an anchor note; policies, `members_only` preselected). It says crews about health conditions aren't open yet (pin-down 21). **Specs:** the anchor rule and the `public_read` rule are checked before sending.
-- [ ] 6.7 **`/admin/crews`:** requests to review, active and archived crews, bans (full CRUD), and a Settings tab with pin-down 20's crew settings and a link to the reaction set in Manage Data. A dashboard tile with a new audience, `crewAdmins` (`admin-dashboard.ts`'s `TileAudience`), and `AdminAreaGuard`'s door extended to `manage_crews` holders, like CM3 OQ24's guide curator. **Specs:** a `manage_crews`-only person sees just this tile and Manage Data, and is kept out of Users, Roles and the Events pages; each setting saves and shows its range error.
+- [ ] 6.6 **"Start a crew":** the request form (name, description, anchor picker for an organization, series or venue, or an anchor note; policies, `members_only` preselected). It says crews about health conditions aren't open yet. It asks whether the crew is about sobriety or recovery, which suggests the health-related mark to the reviewing admin (pin-down 21). **Specs:** the anchor rule and the `public_read` rule are checked before sending.
+- [ ] 6.7 **`/admin/crews`:** requests to review (with the health-related mark), active and archived crews, bans (full CRUD), and a Settings tab with pin-down 20's crew settings and a link to the reaction set in Manage Data. A dashboard tile with a new audience, `crewAdmins` (`admin-dashboard.ts`'s `TileAudience`), and `AdminAreaGuard`'s door extended to `manage_crews` holders, like CM3 OQ24's guide curator. **Specs:** a `manage_crews`-only person sees just this tile and Manage Data, and is kept out of Users, Roles and the Events pages; each setting saves and shows its range error.
 - [ ] 6.8 **Site settings** (`/admin/settings`, admins only): a "Member digest" card with the daily hour and the weekly day. **Specs.**
 - [ ] 6.9 **Links in:** a "Crews" header link for signed-in people; "Join the crew" on GD8's onramp results and on an organization or series page whose crew is listed. Those last two are one-line, cross-stream additions to Stream A's and Stream B's pages; ping their owners.
 - [ ] 6.10 **The offline demo** (`npm start`) runs the whole flow on the mock.
@@ -377,7 +380,7 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	3. the outsider gets "not found" on the room's URL;
 	4. posts, comments, an LFG post with a date, edit, delete, close;
 	5. reactions: add, change, remove, and see who reacted; switch a reaction off in Manage Data and it leaves the picker;
-	6. email paces: "every message" mails within five minutes; "daily" and "weekly" arrive as one digest at the set time (set the hour near now to test); "never" sends nothing;
+	6. email paces: "every message" mails within five minutes; "daily" and "weekly" arrive as one digest at the set time (set the hour near now to test); "never" sends nothing; each content choice shows what it says; a health-related crew's email quotes nothing and names no crew;
 	7. the member reports a comment; the steward sees it without the reporter's name and removes it; the admin sees it in CM1's queue;
 	8. a community ban takes the member out of the crew;
 	9. each email arrives in an inbox, with a subject and first line that don't name the crew;
@@ -388,7 +391,7 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 
 *(Numbered for inline answers; recommendations included so "agreed" suffices.)*
 
-*Mason answered all twelve on 12/4. Eleven are decided. OQ5 (a question back) has an explanation and is still open. OQ13 and OQ14 are new, raised by OQ4 and OQ11.*
+*All fourteen are decided (12/4). OQ15 is new, from Mason's note on OQ5.*
 
 1. **What are they called?** *(Q7 sub-question, carried from the brainstorm.)*
 	- **Background:** the brainstorm asked "Circles / Crews / Rooms?" and it's still open. `findyourcircle.com` and `buildyourcircle.com` are taken by others, which doesn't block a feature name.
@@ -438,6 +441,8 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- *Alternative:* the groups alone.
 	- **What I need from you now:** "groups and hours", "all four", "groups alone", or your own numbers.
 	- Mason- I'll go with your recommendation but it would be nice to have an in between option. It would be nice for people to be able to subscribe to a forum and have approved people post even without a full blown everyone can comment option. What do you think?
+	- **Decided (12/4): groups and hours** (§1.1). The newsletter and visitor numbers are out of the gate.
+	- **Reply to the in-between idea (12/4):** I like it. In a crew where a few approved people post and everyone else subscribes, the parts that make crews risky are missing: strangers posting, arguments, and a moderation load. So it could ship before full crews, under a lighter gate. It's a design change, so it's OQ15.
 6. **The never-empty minimum.**
 	- **Background:** pin-down 2 keeps a new crew out of the directory until enough members join through its invite link.
 	- **Rec: 5 active members**, stewards included.
@@ -504,6 +509,7 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- *Alternative:* include 👎 or 😡.
 	- **What I need from you:** "agreed", or changes to the set or the rules.
 	- Mason- Agreed.
+	- **Decided (12/4): as recommended.** The seven, none negative, one per person per item (pin-down 18).
 14. **What do crew emails say about each message?** Every email's subject and first line are generic either way (pin-down 5), so a lock-screen preview names no crew.
 	- **Background:** a digest or a per-message email is useful only if it says something. But whatever it says leaves our server for the member's inbox (often Gmail), and for a sober crew that's health-adjacent (MHMDA).
 	- *Rec: who wrote it, which crew, the first 200 characters, and a link.* Enough to decide whether to open the site, and the full text stays here. The 200 becomes an admin setting (0 to 1,000).
@@ -511,6 +517,36 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- *Alternative:* the full text, as Google Groups and Discourse send it.
 	- **What I need from you:** "first 200 characters", "no words", or "full text". Counsel reviews the choice in §1.2.
 	- Mason- Let's disable it for health groups. Let's have a per group user configurable option to choose between first 200 characters, no words, or full text.
+	- **Decided (12/4): each member chooses per crew, and health-related crews quote nothing** (pin-downs 13 and 21).
+		- **The choices:** the first 200 characters (the default, as recommended), no words, or the full text. They're stored as `crew_members.email_content`. The 200 is an admin setting, from 50 to 1,000 (pin-down 20).
+		- **"Health groups"** are crews the approving admin marks as health-related, with a new `health_related` flag on `crews`. That's sober crews today, since pin-down 21 keeps other health crews out at launch. Their emails carry no words, and their members don't get the choice.
+		- **They also leave out the crew's name:** "2 new posts in one of your crews", with a link. A name like "Sober Saturdays" in an inbox says as much as a quote would, so I've read "disable it" as covering the name too.
+		- Counsel still reviews the choices in §1.2.
+
+*Added 12/4 from Mason's note on OQ5.*
+
+15. **An in-between kind of crew: a few approved people post, and everyone else subscribes.**
+	- **Background:** Mason: *"It would be nice for people to be able to subscribe to a forum and have approved people post even without a full blown everyone can comment option."* Today's design has two posting policies, and neither is that:
+		- `members`: everyone posts and comments;
+		- `stewards_only`: stewards post, and members still comment.
+	- *Rec: yes, as a third kind of crew, and ship it first.*
+		- **A new role, poster:** a member a steward approves to post, without moderation powers. A claimed organization's representative (CM1 pin-down 8) is a natural poster.
+		- **`posting_policy` becomes `members` · `posters`.** Stewards always post; a `posters` crew with no posters is today's `stewards_only`.
+		- **A comments switch per crew** (`comments_open`). The request form then offers three kinds:
+			- **Discussion:** everyone posts and comments;
+			- **Announcements:** posters post, and members comment;
+			- **Bulletin:** posters post, and everyone else reads and gets email.
+		- **In a bulletin, readers don't see each other.** The member list and who reacted are shown only to stewards and posters, because readers are subscribers, not a group that meets. Reactions stay on, as counts.
+		- **`public_read` stays limited to crews where members can't post** (OQ3). A public bulletin is, for example, a league's season news that anyone can read and members get by email.
+		- **Ship bulletins as phase 1, under a lighter gate.** A handful of named, approved people write, and nobody replies. Phase 1's gate:
+			- counsel's OK, which could ride RT2's engagement rather than wait for the second one;
+			- CM1's queue in use;
+			- mail set up (§1.5).
+
+			Phase 2 opens comments, member posting and looking-for-group, under the full §1 (groups and hours). Most of the build is phase 1: tables, membership, posts, reactions, email, the digest and admin. Phase 2 is mainly comments, member posting and LFG.
+	- *Alternative:* the third kind, but in one phase, behind the full §1 gate.
+	- *Alternative:* not now. Stewards-only announcement crews already cover a league's news, and posters can come later.
+	- **What I need from you:** "two phases", "one phase" or "not now". With two phases, I'll split §1 into a phase-1 gate and a phase-2 gate, and add phase 1's questions to RT2's counsel list in the outline.
 
 # Change Log
 
@@ -530,3 +566,9 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- **CM1 landed, so §4.12 is concrete:** crew reports are three new target types and a `conduct` kind on CM1's `listing_reports`, worked by `manage_crews` holders. Stewards see their crew's reports without the reporter's name. The rate limiter is CM1's `Feedback::VisitorRateLimiter` rather than a new shared class.
 	- **OQ5:** explained, with a revised recommendation: the groups-and-stewards check plus the team-hours check, without the newsletter and visitor numbers.
 	- Ten tables now (seven, plus `reaction_kinds`, `crew_reactions` and `member_digest_stamps`) and three scheduled jobs.
+- **12/4/2026 (v0.3)** — **OQ5, OQ13 and OQ14 decided; OQ15 new.**
+	- **OQ5:** §1.1's gate is now three groups with stewards, plus the team-hours check. The newsletter and visitor numbers are gone, and so is the need for PL3's analytics.
+	- **OQ13:** the seven reactions, as recommended.
+	- **OQ14:** each member picks, per crew, what emails say (`crew_members.email_content`: the first 200 characters, no words, or the full text). The excerpt length is an admin setting. A new `health_related` flag on `crews`, set by admins, makes a crew's emails quote nothing and leave out its name.
+		- Pin-downs 5, 8, 13, 20 and 21 follow, along with §1.2, §2.1–2.2, §4.4–4.5, §4.10, §5.1, §6.2, §6.4, §6.6–6.7 and §9.4.
+	- **OQ15**, from Mason's in-between idea: a bulletin kind of crew (approved posters, no comments), possibly shipped first under a lighter gate. Pin-down 3 points to it; nothing else changes until it's decided.

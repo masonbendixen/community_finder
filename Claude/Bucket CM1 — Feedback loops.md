@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.2
+Version: 0.3
 tags:
 ---
 
@@ -83,14 +83,12 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- In the database, each target is its own nullable foreign-key column (`venue_id`, `organization_id` and so on), ON DELETE CASCADE, with a CHECK on how many may be set, as `guide_links` does.
 	- `Feedback::ListingTarget` (`business_logic/feedback/listing_target.h`) parses, checks and maps a target. CM2 uses it.
 - **The claim check CM2 calls:** `TableHelpers::ListingClaims::HasApprovedClaim(transaction, personId, target)`.
-- **Permissions: no new one** (OQ1). Each item goes to whoever can edit what it's about:
+- **Permissions: no new one** (OQ1, decided 12/4). Each item goes to whoever can edit what it's about:
 	- `manage_events` for events and series;
 	- `manage_guide` for organizations, places, service listings and guide pages;
 	- **either** for venues, since both permissions reach `venues`;
 	- **either** for tips, which aren't about a listing yet;
-	- CM2's items are about service listings, so they're `manage_guide`'s.
-
-	If OQ1 goes the other way, both docs switch to one new permission named **`manage_community`**.
+	- CM2's items are about service listings and organizations, so they're `manage_guide`'s.
 - **Pages:**
 	- `/admin/feedback`, with tabs. CM1 has "Reports & tips" and "Claims"; CM2 adds "Recommendation tips" and "Suggestions".
 	- `/account/contributions` ("Your contributions"), with tabs. CM1 has "Reports & tips" and "Listings you manage"; CM2 adds "Recommendations" and "Suggestions".
@@ -113,12 +111,12 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 3. **Every kind except `tip` names exactly one target.** A `tip` names none. The database's CHECK enforces it.
 4. **What a visitor gives:**
 	- the kind;
-	- a message, required for every kind except `owner_confirmed` (2,000 characters at most);
+	- a message, required for every kind except `owner_confirmed` (2,000 characters by default, a setting; §3.8);
 	- for `closed` and `moved`, an optional "Since when?" date, through `hw-simple-date`, stored as `effective_date_us`;
 	- an optional reply address (254 at most).
 
 	The page sends the target, the page's site-relative path and its title, as the photo-removal form does.
-5. **Signing in is optional for reports and tips, and worth doing** (OQ3, still open; this is its new recommendation).
+5. **Signing in is optional for reports and tips, and worth doing** (OQ3: "open with the switch").
 	- Signed out, anyone can report or tip. The person who notices a closed bar is rarely a member.
 	- The form says what an account adds: "Sign in to follow this report and see our answer."
 	- A signed-in reporter's report is linked to their account, so they can see, edit and withdraw it while it's `new` (full CRUD). "Let them know" reaches them without their typing an address.
@@ -131,6 +129,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- the rate limits, counted only after the checks pass:
 		- **signed out: 5 an hour per visitor** (by client IP, in memory, never stored), and **60 an hour for all signed-out reports together**;
 		- **signed in: 20 an hour per account,** outside the 60, so a flood of anonymous spam never locks members out;
+		- all three numbers are admin settings with these defaults (§3.8);
 	- the CSRF exemption for `POST /api/listing_reports` only. A signed-in person's other feedback calls keep the CSRF check;
 	- the queue marks items sent by signed-in members and can show those alone (`from_member`, §1.1).
 7. **Tips.** `/tips` ("Tell us what we're missing") asks what it is and where, in one message box.
@@ -171,7 +170,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- "At most one an hour" means the first item after a quiet spell goes out at the next run, and later ones wait for the hour to pass. "A day" works the same way.
 	- **Every email shows kinds, counts and listing names, and links to `/admin/feedback`. It never shows a reporter's address or message.**
 	- **Each worker's stamps live in their own row** (`feedback_email_paces`, §1.3): how far they've been told, and when the last email went. A worker seen for the first time starts from now, so nobody gets a backlog. The queue page still shows everything.
-	- **`photo_removal` items are left out** of these emails, because CM3's email has already gone to the same people at once (OQ2). Whether the `none` pace should also silence that email is OQ12.
+	- **`photo_removal` items are left out** of these emails, because CM3's email has already gone to the same people at once (OQ2). The `none` pace doesn't silence that email (OQ12).
 	- The job is written to take other item kinds, so CM2's tabs can join it.
 13. **Keeping things** (OQ9): a daily job, `purge_old_feedback`, deletes resolved and dismissed items once they've been decided longer than the keeping period.
 	- The period is a site setting: **365 days by default, from 30 to 1,825 (five years)**, set on the admin-only Site settings page. "Keep forever" isn't offered.
@@ -191,7 +190,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	| `venue_id`, `organization_id`, `place_id`, `service_listing_id`, `guide_page_id`, `series_id`, `event_id` | BIGINT NULL | FKs, ON DELETE CASCADE |
 	| `page_path` | TEXT | `''` default; site-relative, 300 at most |
 	| `page_title` | TEXT | 200 at most |
-	| `message` | TEXT | 2,000 at most |
+	| `message` | TEXT | 5,000 at most in the database; the setting's limit on save |
 	| `photo` | TEXT | `''`; which photo, for `photo_removal` only |
 	| `effective_date_us` | BIGINT NULL | "since when", for `closed` and `moved` |
 	| `reply_email` | TEXT | `''` default |
@@ -282,7 +281,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 
 ### 3. business_logic (`business_logic/feedback/`)
 
-- [ ] 3.1 **`visitor_rate_limiter.{h,cpp}`:** `Feedback::VisitorRateLimiter`, moved from `PhotoRemovalRateLimiter` with the same behavior. Photo removal keeps its own instance and limits (3 and 20). Signed-out reports get a shared one (5 and 60), and signed-in reports one keyed by account (20, with no site-wide cap; pin-down 6). **Tests:** the photo-removal tests still pass unchanged, plus the new limits, and a full signed-out cap leaving a member free to send.
+- [ ] 3.1 **`visitor_rate_limiter.{h,cpp}`:** `Feedback::VisitorRateLimiter`, moved from `PhotoRemovalRateLimiter` with the same behavior. Photo removal keeps its own instance and limits (3 and 20). Signed-out reports get a shared one (5 and 60), and signed-in reports one keyed by account (20, with no site-wide cap; pin-down 6). The report limits are read from the settings on each check, so a change applies at once. **Tests:** the photo-removal tests still pass unchanged, plus the new limits, and a full signed-out cap leaving a member free to send.
 - [ ] 3.2 **`listing_target.{h,cpp}`:** `ListingTarget { type, id }`, with:
 	- `Parse(typeText, id)`;
 	- `ColumnFor(type)`;
@@ -339,16 +338,18 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 - [ ] 3.7 **Photo removal joins the queue** (OQ2): `PhotoRemovalRequestHelper::Send` also inserts a `photo_removal` report, with the event or series as its target and the photo named. The email goes exactly as today. A curator takes the photo down in the event editor, then resolves the item. **Tests:** CM3's tests unchanged, plus the stored row, and the row stored even when every email fails.
 - [ ] 3.8 **`feedback_settings.{h,cpp}`:** `Feedback::LoadFeedbackSettings` and `SaveFeedbackSettings`, as `Events::LoadGallerySettings` does it (`config_secrets`, keys in `app_secret_keys.h`):
 	- `feedback_keep_days`: 365 by default, 30 to 1,825 (pin-down 13), else `KEEP_DAYS_OUT_OF_RANGE`;
-	- `feedback_accept_signed_out`: true by default (pin-down 5).
+	- `feedback_accept_signed_out`: true by default (pin-down 5);
+	- `feedback_message_max_length`: 2,000 by default, 200 to 5,000 (pin-down 4);
+	- `feedback_signed_out_visitor_hourly` (5, from 1 to 50), `feedback_signed_out_site_hourly` (60, from 10 to 1,000) and `feedback_member_hourly` (20, from 1 to 100) (pin-down 6).
 
-	A missing or malformed value reads as the default. **Tests:** the defaults, a bad stored value, each end of the range, and saving one setting leaving the other alone.
+	Each out-of-range value has its own `…_OUT_OF_RANGE` code naming the field. A missing or malformed value reads as the default. **Tests:** the defaults, a bad stored value, each end of the range, and saving one setting leaving the other alone.
 
 ### 4. endpoints
 
 All thin: check, authorize, call business_logic. Each TU is anchored in `RegisterAllEndpoints()` with the `volatile` anchor.
 - [ ] 4.1 **`listing_reports.{h,cpp}`:**
 	- `POST /api/listing_reports`: public, with the CSRF exemption for this path only, `Auth::ResolveClientIp` as the visitor, and the signed-in person if there is one;
-	- `GET /api/listing_reports/policy`: public, `{ acceptsSignedOut }`, so the form knows what to show (pin-down 5);
+	- `GET /api/listing_reports/policy`: public, `{ acceptsSignedOut, messageMaxLength }`, so the form knows what to show (pin-downs 4 and 5);
 	- `GET /api/listing_reports/mine`;
 	- `PATCH /api/listing_reports/<int>`;
 	- `DELETE /api/listing_reports/<int>`.
@@ -405,7 +406,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 - [ ] 5.6 **`/admin/feedback`,** behind `AdminAreaGuard`, with two tabs:
 	- **Reports & tips:** filter by status, and "Members only". Each row shows its kind, the listing (linking to its public page), the message, "from the listing's owner" or "from a member" when it is, and the reply address for curators only. Resolve and Dismiss open the notes box and the two ticks (pin-down 9). "Add a tip" covers OQ10. A photo-removal row names the photo and links to the event editor.
 	- **Claims:** approve, reject or revoke, with notes.
-	- **"Email me about new items"** at the top: Each one · At most hourly · At most daily · Never (I'll check the site). It saves at once (pin-down 12).
+	- **"Email me about new items"** at the top: Each one · At most hourly · At most daily · Never (I'll check the site). It saves at once (pin-down 12). Under it, for `manage_events` holders: "Photo-removal requests still email you at once" (OQ12).
 
 	**Specs:** each action, the filter, the pace control, and a curator seeing only their own items. The server filters; the spec checks the page shows what it's given.
 - [ ] 5.7 **The dashboard:** a "Feedback" tile for everyone the admin door lets in, with a count of new items from `/api/admin/feedback/summary`. **Specs:** the tile per role and the count.
@@ -489,6 +490,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- *Alternative:* sign-in for everything. It's the same build with the switch starting off.
 	- *Alternative:* open with no switch, as first drafted.
 	- **What I need from you now:** "open with the switch", "sign-in for everything", or "open, no switch".
+	- Mason- Open with the switch.
 4. **How should the queue's workers hear about new items?**
 	- *Rec: one email an hour at most, per worker, listing what's new for them.* Photo removal keeps its own email at once, because it's urgent.
 	- *Alternative:* an email for every item, as photo removal does. That's simple but noisy once reports flow.
@@ -555,6 +557,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- *Rec: yes. The photo-removal email ignores the pace.* It's rare and urgent, and it's about a real person's picture. The pace control says so: "Photo-removal requests still email you at once."
 	- *Alternative:* it follows each worker's pace, and the site address still gets every request at once, so someone always hears. That works only if someone reads the site inbox every day, which was CM3 OQ11's worry.
 	- **What I need from you:** "yes" or "follow the pace".
+	- Mason- Yes
 
 # Change Log
 

@@ -314,11 +314,13 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- **Rec: Circles.** It reads as small and personal, matches "your circles", and is already the word GD8 and GD9 use.
 	- **Alternative:** Crews (sportier, fits leagues) or Rooms (plainest).
 	- **What I need from you:** the name. Routes and copy follow it.
+	- Mason- Circles already has baggage in this space. I like Crews tbh
 2. **Default visibility.** *(Q7 sub-question.)*
 	- **Background:** pin-down 3 offers `members_only`, `public_read` and `unlisted`.
 	- **Rec: `members_only`.** It's the whole point of the model: nobody outside to perform for.
 	- **Alternative:** `public_read` by default, which markets circles but gives every room an audience.
 	- **What I need from you:** "members only" or your pick.
+	- Mason- I like members_only be default. Let's be safe and have people choose to be more open.
 3. **Any public-read circles at launch?** *(Q7 sub-question.)*
 	- **Background:** a league posting season info wants an audience; a discussion room doesn't.
 	- **Rec: announcement circles only** (`public_read` + `stewards_only`). No public-read circle where members post.

@@ -923,6 +923,8 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 			| **Gemini, grounded in Google Search** | 5,000 searches a month free, then $14 per 1,000, plus Gemini's tokens | **$0** plus tokens | $0 plus tokens |
 			| **Claude's web search tool** | $10 per 1,000, plus tokens | ~$9 | ~$30 |
 			| **Google's Custom Search API** | closed to new customers; ends 1/1/2027 | — | — |
+			| **Bing Search API** | retired 8/11/2025 | — | — |
+			| **Grounding with Bing Search** (its replacement) | $35 per 1,000, on top of an Azure AI Agents setup | ~$32 | ~$105 |
 
 			- *Corrected 12/4:* the first draft said "$1–7 a month". That came from comparison sites' per-1,000 rates, which leave out Brave's and Tavily's free allowances and Serper's $50 minimum.
 			- Serper is cheapest per search, but only above about 2,700 searches a month.
@@ -937,6 +939,10 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 		- **To settle if we build it:**
 			- **Which search service, and its terms.** The terms differ more than the prices:
 				- **Brave** runs its own index. Its standard terms forbid storing or caching results beyond what the app needs while it runs; storing them takes a custom plan. So the worker would keep results only for the length of a pass. It would deduplicate against our own data instead: sources we scan, events we've created and pages we've fetched ourselves. A repeat result is just screened again, for a fraction of a cent.
+					- **What we keep comes from the page, not from the search result** *(12/4, from Mason's question)*. The snippet only decides whether to fetch. The worker then fetches the page itself, and the event's name, venue and date come from that page through the usual checks: the quotes must be in the page text (pin-down 9), and the dates come from code (pin-down 10). Those are our own records, governed by the site's robots rules (pin-downs 17–18), not by Brave's terms.
+					- **Event details are never taken from a snippet.** A snippet is often cut short or out of date, and its quotes couldn't pass pin-down 9's check anyway, which runs against the fetched page.
+					- **Snippets, titles and rankings never reach the database or the run details,** not even for debugging. They live only for the length of a pass.
+					- **The grey area is the page address.** An event or suggested source keeps the URL of the page we fetched. That's the page's own address and the normal record of where an event came from, but we first learned it from a search result. It goes to counsel with the clause.
 				- **Serper** resells Google's results. Google sued SerpApi, a similar service, in December 2025 for getting around Google's bot protections. The case is ongoing.
 				- **Google itself** no longer sells plain search results to new developers.
 					- Its Custom Search API is closed to new customers and ends on 1/1/2027.
@@ -946,17 +952,31 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 					- But it returns Gemini's written answer with source links, not a list of results to screen one by one.
 					- It would add a third AI company, and its terms on using grounded results aren't read yet.
 					- Firebase AI Logic is the app-side way to call the same Gemini feature; a server-side worker would call the Gemini API directly.
+				- **Bing** went the same way. Microsoft retired its Bing Search APIs on 8/11/2025.
+					- The replacement, "Grounding with Bing Search", works only inside Azure's AI agents.
+					- It returns the model's answer and doesn't give the raw results.
+					- At $35 per 1,000 plus Azure's own charges, it's also the dearest option here.
 				- **Firecrawl** is a scraping service with a search endpoint. Its page-fetching half doesn't fit: the worker fetches pages itself under its own name (pin-down 18).
 				- **Claude's web search tool** keeps it to one AI company, at ~$9 a month. Like Gemini, it puts the results inside the model's reply rather than handing the worker a list.
 				- **Tavily's and Firecrawl's** terms aren't read yet.
 				- *Lean: Brave.* It's its own index, the free credit covers launch volume, and there's no pack to expire. Its storage clause needs counsel's read (RT2) before we build.
 			- **Fetching a result's page** still follows pin-downs 17–18.
 			- **The search terms are a list admins can add to, edit and delete.** The cadence, the daily cap and the threshold are admin settings.
+			- **Haiku suggests new terms** *(12/4, from Mason's note).* Once a week, one call gets:
+				- the current terms, each with its yield: how many pages it led to, and how many events a curator accepted from them;
+				- the titles, venues and categories of recently accepted events, so a new party's name becomes a term;
+				- the categories and neighborhoods with few events, to aim at the gaps;
+				- the date, for seasonal terms such as Pride, Halloween or New Year's.
+
+				It returns a few new terms and the weakest to retire, each with a one-line reason. It costs about a cent a week.
+				- **By default, suggestions wait for an admin** in the search-term list. An admin setting can add them automatically instead. A term decides which pages the worker fetches and spends the search budget, so a person looks first until the suggestions prove good.
+				- **A share of each day's searches goes to newer terms,** so a new term gets a fair trial before its yield judges it. The share is an admin setting, default 20%.
+				- **Yield is counted from our own records** (pages fetched, events accepted), not from stored search results.
 			- **A result that's a whole calendar,** like a new venue's events page, becomes a suggested source for a curator to approve, not a one-off scan.
 	- *Rec: yes, as EV5's second phase,* after the source-list scanner has run for a month and the curator load is known. Use Haiku as the filter, and Jev only if volume grows a lot.
 	- *Alternative:* build it into the first version. That's more coverage at launch, but two new flows to tune at once, with no baseline for curator load.
 	- *Alternative:* not now.
-	- **What I need from you:** "second phase", "first version" or "not now".
+	- **What I need from you:** "second phase", "first version" or "not now". Also "agreed" on the term suggestions (approval by default, 20% for new terms), or your changes.
 
 # Change Log
 
@@ -981,4 +1001,6 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- the client is left open for a local backend later;
 	- the 20-page test set stays as the launch check.
 
-	"The short answer" points to the revision. A new subsection, "Also considered: TypeSafe AI's Jev", from Mason's question: it can't do the scanner's main job, and isn't worth a second vendor for the yes/no checks. **New OQ11:** a web-search discovery pass with a cheap first filter, from Mason's follow-up note. Its search costs were then corrected from each service's own pricing page: about $0 a month at launch volume on Brave or Tavily, not "$1–7". The services' terms were added, along with Firecrawl, Gemini grounded in Google Search, Claude's web search tool and the end of Google's Custom Search API, from Mason's question. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.
+	"The short answer" points to the revision. A new subsection, "Also considered: TypeSafe AI's Jev", from Mason's question: it can't do the scanner's main job, and isn't worth a second vendor for the yes/no checks. **New OQ11:** a web-search discovery pass with a cheap first filter, from Mason's follow-up note. Its search costs were then corrected from each service's own pricing page: about $0 a month at launch volume on Brave or Tavily, not "$1–7". The services' terms were added, along with Firecrawl, Gemini grounded in Google Search, Claude's web search tool, the end of Google's Custom Search API and the end of Bing's search API, from Mason's questions. Also added to OQ11:
+	- what we store comes from the fetched page, never from a snippet;
+	- Haiku suggests search terms weekly, and they wait for an admin by default. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.

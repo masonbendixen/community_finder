@@ -653,6 +653,7 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- *Rec: hold every change as an `event_changed` finding* (pin-down 8). The public event stays as it was until a curator accepts. Cancellations still take the event off at once.
 	- *Alternative:* follow EV1's rule for AI items too. It's less curator work, but a misread description goes public, and a misread date hides a real event.
 	- **What I need from you:** "hold" or "EV1's rule".
+	- Mason- Let's make this admin configurable and default to the recommendation. If we find the AI never makes mistakes, we might want to skip the extra work.
 
 6. **Should a clean automated check count as "Verified"?**
 	- **Background:** GD1 §5 says only a person sets `last_verified_at_us`, and the public "Verified {Month Year}" stamp is the trust claim. Most checks will be clean: the page is unchanged, or the model found nothing new. Stamping each by hand is a lot of clicks.
@@ -660,6 +661,7 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- *Alternative:* a clean check stamps automatically. "Verified" then means "a machine saw the page unchanged", which is a weaker claim.
 	- *Middle option:* stamp automatically only for the `annual` tier.
 	- **What I need from you:** "one click", "automatic" or "annual only".
+	- Mason- Let's make this an admin setting and default to the recommendation.
 
 7. **Should the scanner get its own login, or share the scheduler's?**
 	- **Background:** the worker logs in to our server (D5). The scheduler's account exists and has no app permissions today. Giving the scanner its own account needs honuware's provisioning to handle a second account (H16, §1).
@@ -669,6 +671,7 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 		- H16 is small and additive. Bundle it with H14.
 	- *Alternative:* add `run_event_scan` to the scheduler's account through H13's existing parameter. That needs no honuware change. Both helpers would share one password and look the same in the audit trail.
 	- **What I need from you:** "own account (H16)" or "share the scheduler's".
+	- Mason- Own account
 
 8. **What budget and pass size?**
 	- *Rec: pin-down 21.*

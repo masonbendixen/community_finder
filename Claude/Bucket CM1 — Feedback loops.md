@@ -374,19 +374,23 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- *Rec: whoever can edit the thing, with no new permission.* `manage_events` holders get events and series. `manage_guide` holders get the guide's listings. Both get venues and tips. Admins get everything. The person who gets the report can fix it.
 	- *Alternative:* a new `manage_community` permission and a "Community moderator" role, so someone can work the queue without editing listings. Then that person needs a curator to make every fix.
 	- **What I need from you:** "agreed", or "new permission".
+	- Mason- Is this just approving things that are submitted to the queue without editing them?
 2. **Should photo-removal requests join the queue?** Today the email is the request: nothing is stored, so nobody can see whether a request was handled. The photo policy promises a day.
 	- *Rec: yes.* The form, the route and the email stay exactly as they are. The request is also stored as a `photo_removal` report, so it shows in the queue until someone resolves it.
 	- *Alternative:* leave photo removal as email only.
 	- **What I need from you:** "yes" or "leave it".
+	- Mason- I like the idea of putting them in the queue
 3. **Should reporting need an account?**
 	- *Rec: no for reports and tips, yes for claims and owner updates.* The person who notices a closed bar is rarely a member. The spam trap and rate limits keep floods out, as they do for photo removal.
 	- *Alternative:* sign-in for everything, which stops drive-by abuse but loses most reports.
 	- **What I need from you:** "agreed" or "sign-in for everything".
+	- Mason- I'm on the fence here. I frequently avoid participating in community things on sites that require an account, but I also really want to push towards an account based model and unauthenticated things can be abused.
 4. **How should the queue's workers hear about new items?**
 	- *Rec: one email an hour at most, per worker, listing what's new for them.* Photo removal keeps its own email at once, because it's urgent.
 	- *Alternative:* an email for every item, as photo removal does. That's simple but noisy once reports flow.
 	- *Alternative:* no email, only the dashboard's count.
 	- **What I need from you:** "hourly", "every item", or "dashboard only".
+	- Mason- I'd like individual moderators to be able to configure this and have the option between email per item, one a day, one an hour, and none / login to 
 5. **What can be claimed?**
 	- *Rec: venues, organizations and service listings at launch.* Those are the businesses and groups with someone to claim them.
 	- *Alternative:* series too, for organizers of recurring nights. Series are Stream A's, and their organizer often isn't the venue. It's a small addition later.

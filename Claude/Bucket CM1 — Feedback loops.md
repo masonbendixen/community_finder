@@ -466,7 +466,10 @@ These are Mason's click-by-click steps for §7.4. On 12/5, Claude ran every one 
 	- **Gale**, who becomes a guide curator (§7.4.7).
 - **Use a private window for "signed out"**, so you stay signed in as admin in the main one.
 - **Rate limits.** One visitor can send 5 signed-out reports and 3 photo-removal requests an hour. Restarting the server clears both.
-- **Queue emails need the scheduler,** which sends them every five minutes. Without it, send them at once with the test helper, from `server\communityfinder_server\out\build\x64-Debug\src\test_helper`: `communityfinder_test_helper.exe --command=run-job --name=notify_feedback_queue`. It prints what it sent, for example `{"emails_sent":4,"items_told":8,"workers":5}`.
+- **Queue emails (§7.4.8) come from the `notify_feedback_queue` job.** Run it either way:
+	- **The scheduler, `communityfinder_helper.exe`** (`src\scheduler`). Start it from Visual Studio's startup list, with the server running. It signs in as the scheduler account and calls the server's job route every five minutes, so expect to wait up to five minutes.
+	- **Or right away with the test helper.** In a terminal, in `server\communityfinder_server\out\build\x64-Debug\src\test_helper`, run `communityfinder_test_helper.exe --command=run-job --name=notify_feedback_queue`. The test helper isn't the scheduler and doesn't call the server. It runs the job's own code once, straight against your `communityfinder` database, and sends the emails itself. It prints what it did, for example `notify_feedback_queue: {"emails_sent":4,"items_told":8,"workers":5}`. Its default database settings match yours, so it needs no setup.
+	- **Using both is fine.** The job records in the database what it has told each person, so a run after another run finds nothing new.
 
 ##### 7.4.1 Report a venue closed, signed out
 
@@ -577,7 +580,7 @@ Casey gets the existing **curator** role (events). Gale gets a new **Guide Curat
 	- Picking a pace starts it from now, so you won't get a backlog. Neither does a curator the job meets for the first time.
 2. Set **Casey** to **Each one** and **Gale** to **Never**. Leave yourself on **At most hourly**.
 3. In a private window, send two signed-out reports: one on an event, and one on an organization. Put an address in **Your email (optional)** and use words you'll recognize.
-4. Wait up to five minutes for the scheduler, or run the test-helper command from "Before you start".
+4. Wait up to five minutes for the scheduler (`communityfinder_helper.exe`), or run the job at once with the test helper (both are in "Before you start").
 	- **Casey:** one email per event item, "New on Feedback: Something out of date: *event*", ending "You get these emails for each new item."
 	- **You:** one email, "2 new on Feedback", listing both and ending "You get these emails at most once an hour."
 	- **Gale:** nothing.

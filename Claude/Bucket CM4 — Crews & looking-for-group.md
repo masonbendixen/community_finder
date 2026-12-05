@@ -437,6 +437,7 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- *Alternative:* all four, as drafted. It waits longer, and proves the site itself is established first.
 	- *Alternative:* the groups alone.
 	- **What I need from you now:** "groups and hours", "all four", "groups alone", or your own numbers.
+	- Mason- I'll go with your recommendation but it would be nice to have an in between option. It would be nice for people to be able to subscribe to a forum and have approved people post even without a full blown everyone can comment option. What do you think?
 6. **The never-empty minimum.**
 	- **Background:** pin-down 2 keeps a new crew out of the directory until enough members join through its invite link.
 	- **Rec: 5 active members**, stewards included.
@@ -502,12 +503,14 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- *Alternative:* several reactions per person per item, as Slack and Discord allow.
 	- *Alternative:* include 👎 or 😡.
 	- **What I need from you:** "agreed", or changes to the set or the rules.
+	- Mason- Agreed.
 14. **What do crew emails say about each message?** Every email's subject and first line are generic either way (pin-down 5), so a lock-screen preview names no crew.
 	- **Background:** a digest or a per-message email is useful only if it says something. But whatever it says leaves our server for the member's inbox (often Gmail), and for a sober crew that's health-adjacent (MHMDA).
 	- *Rec: who wrote it, which crew, the first 200 characters, and a link.* Enough to decide whether to open the site, and the full text stays here. The 200 becomes an admin setting (0 to 1,000).
 	- *Alternative:* no words at all: "3 new posts in Board Gayme Night", with a link. It's the safest, and the least useful.
 	- *Alternative:* the full text, as Google Groups and Discourse send it.
 	- **What I need from you:** "first 200 characters", "no words", or "full text". Counsel reviews the choice in §1.2.
+	- Mason- Let's disable it for health groups. Le
 
 # Change Log
 

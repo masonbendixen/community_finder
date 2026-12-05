@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
-Last Updated: 11/3/2026
-Version: 0.10
+Last Updated: 12/5/2026
+Version: 0.11
 tags:
 ---
 
@@ -598,6 +598,115 @@ So this bucket adds the **submitter's side** (the form, "my submissions," and th
 	8. On the Submission limits page, lower the pending limit to 2. The next submission that would go over 2 gets a 429 that says 2. Reset to defaults.
 	9. Pause submissions (confirm the prompt). `/admin/events` shows the banner, and `/events/submit` shows the notice instead of the form, signed in and signed out. "My submissions" and withdraw still work. Turn submissions back on from the banner's link, and the form returns.
 
+### 8. Date and time entry *(added 12/5/2026, at Mason's request)*
+
+*(Mason, 12/5: put the start date and end date on one line, then the start time and end time — "On the create event, you have them at a diagonal." A new start date sets the end date when it's blank or earlier. Times default to 10 AM – 11 AM, and moving the start time moves the end time by the same amount: 10–11 to a 2 PM start ends at 3 PM, and 10–11:30 to a 3 PM start ends at 4:30 PM. "Exhaustively search the code base for this pattern." Built 12/5. Client only: no C++ changed.)*
+
+- [x] 8.1 **Where the pattern is.** A search of `ui/src` for every start/end date or time entry found two forms:
+	- the curator's event editor, the **New Event** and **Edit Event** tabs on `/admin/events` (`pages/admin/event-editor.*`);
+	- the submit form's date rows, on `/events/submit` (`pages/events/submit-event.*`).
+	- The other date boxes are single dates, not pairs (a listing report's "Since when?", for one).
+	- **Manage Data's generic table editor** also edits `events.starts_at_us` and `ends_at_us`, but it's honuware's (`@honuware/ui`), so this change doesn't reach it. See OQ11.
+- [x] 8.2 **The layout.** The start date sits beside the end date on one line, then the start time beside the end time, at every width.
+	- One global class, `.date-time-pair` in `styles.scss`, draws both lines in both forms: two equal columns, at most 520px wide in all.
+	- **Phone (≤600px):** at half a phone's width, a date box was too narrow and showed "12/23/20" (found in the walkthrough). The pickers' padding, gap, and calendar and clock buttons now tighten, so "12/23/2026" fits. The text stays 16px, below which iPhones zoom in on focus. The event editor's When box also has 4px less side padding on a phone.
+- [x] 8.3 **New dates start at 10 AM – 11 AM**, with the dates blank:
+	- the New Event tab, and the form it returns to when cleared (`NEW_EVENT_FORM`, with `DEFAULT_START_TIME` and `DEFAULT_END_TIME` in `manage-events-form.ts`);
+	- every date row on the submit form, "Add another date" included (`NEW_SUBMIT_DATE` in `submit-event-form.ts`). See OQ12.
+- [x] 8.4 **The end date follows the start date.** A typed or picked start date becomes the end date when the end date is blank or earlier. A later end date is left alone, so a festival keeps its last day (`endDateForStartDate`). See OQ13.
+- [x] 8.5 **The end time follows the start time,** by as much as the start moved (`endAfterStartTimeMove`):
+	- 10:00–11:00, start moved to 2:00 PM: ends 3:00 PM;
+	- 10:00–11:30, start moved to 3:00 PM: ends 4:30 PM;
+	- **across midnight, the end date moves too:** 3:00–4:30 PM, start moved to 11:30 PM: ends 1:00 AM, and the end date becomes the next day. Moving the start back brings both back.
+	- With no end time, the end stays blank. Each submit row follows its own start.
+	- The pickers are updated through `setPicked` (`core/utils/date-picker-values.ts`).
+- [x] 8.6 **An end date on the start's own day reads like a blank one.** The end date now fills in by itself, so a 10 PM – 2 AM night shows the start's date twice. An end time at or before the start is read as the next morning, with the "Ends the next day: …" note, as a blank end date always was. With no end time, that end date is fine too.
+	- *Before,* the same date twice with an earlier end time was refused ("The end must be after the start."), and an end date with no end time was refused whatever its day. A blank end date behaved as it does now. A later end date with no end time is still refused ("Enter an end time too, or clear the end date.").
+- [x] 8.7 **Opening an event always shows its end date.** *Done another way from v0.9,* which left the end date blank when the end time alone said it. Beside the start date, a blank end date looks unfinished, and the follow rules need a date to move. Leather Night now opens as Fri – Sat, 9:00 PM – 2:00 AM.
+- [x] 8.8 **The submit form's remove button on a phone** (found in the walkthrough). A phone has no room for the row's × beside the pickers, so it had wrapped onto a line of its own, above the row's "Ends the next day" note.
+	- Now, at 600px and under, the × gives way to a labelled **Remove date N** button under the row.
+	- The note and any error sit directly under the row's times at every width.
+	- Desktop keeps the ×.
+- [x] 8.9 **Tests and builds** *(12/5)*:
+	- **vitest:** 84 files, 733 passed (was 713). The 20 new tests cover the defaults, both follow rules (Mason's two examples, midnight and back, month end, multi-day, half-typed input), the same-day end date, the layout lines, and each submit row following on its own.
+	- Type checks for the app and the specs are clean.
+	- **Builds:** `ng build` local, development and production all succeed. The initial bundle is 916.65 kB (914.26 kB before); the production budget warning is the old one (§7.2).
+	- No C++ changed, so there was no Windows or Linux run.
+- [x] 8.10 **Checked in Playwright,** at 1440×900 and 390×844, on the offline demo: New Event, Edit Event (Leather Night), and Submit an event with two rows. Every rule in 8.3–8.7 behaved, at both sizes. The two phone bugs (8.2's clipped date, 8.8's remove button) were fixed and re-checked.
+- [ ] 8.11 **Manual check (Mason):** the steps below.
+
+#### 8.11 Manual verification steps
+
+These are Mason's click-by-click steps for §8. On 12/5, Claude ran each of them in Playwright, at desktop (1440×900) and phone (390×844) sizes, on the offline demo. The two phone bugs it found are fixed (8.2, 8.8), so these steps describe what the screen shows now. The pictures come from that run.
+
+##### Before you start
+
+- **Use the offline demo.** It needs no server or database. In `ui`, run `npx ng serve` (the offline demo is its default) and open http://localhost:4201. The header says "CommunityFinder (mock)".
+- **Sign in** from the header's **Login** as `admin@communityfinder.local`, password `changeme`.
+- **Use the app's own links and buttons.** The demo keeps you signed in only in memory, so reloading the page, or typing an address, signs you out.
+- **Phone checks:** use Chrome's device toolbar (F12, then the phone icon, then "iPhone 12 Pro", which is 390×844). Each step is the same at both sizes unless it says otherwise.
+- **The pickers:** click a time box for a list of times every 15 minutes, and click one. Click a date box's calendar button to pick a day, or type the date (like 12/18/2026) and press Tab.
+
+##### 8.11.1 New Event
+
+1. Open your account menu ("Demo", at the right of the purple header), then **Admin Dashboard**, then the tile **Review, add, and edit events**.
+2. Scroll past the review queue to the **New Event** tab, and click it if it isn't already the selected one.
+	- *You'll see:* under **When**, "Times are Seattle time (Pacific). The end follows the start as you pick it. Clear the end time if it has no set end." Under that, **Start date** and **End date** side by side, both empty, and under them **Start time** 10:00 AM beside **End time** 11:00 AM.
+3. In **Start date**, type `12/18/2026` and press Tab.
+	- *You'll see:* **End date** 12/18/2026.
+4. In **Start time**, pick **2:00 PM**.
+	- *You'll see:* **End time** 3:00 PM.
+5. Pick **Start time** 10:00 AM (the end goes to 11:00 AM), then **End time** 11:30 AM, then **Start time** 3:00 PM.
+	- *You'll see:* **End time** 4:30 PM. The dates don't change.
+
+![[ev3-dt-new-event-desktop.png|640]]
+
+6. Pick **Start time** 11:30 PM.
+	- *You'll see:* **End time** 1:00 AM, and **End date** 12/19/2026.
+7. Click **Start date**'s calendar button and pick December 23.
+	- *You'll see:* **End date** 12/23/2026, since 12/19 was earlier than the new start. Under the times: "Ends the next day: Thu, Dec 24, 1:00 AM."
+	- *On a phone:* the dates and times show in full, like "12/23/2026" and "11:30 PM".
+
+![[ev3-dt-new-event-next-day-phone.png|320]]
+
+##### 8.11.2 Edit Event: an overnight event
+
+1. On the same page, click the **Edit Event** tab.
+2. In **Find an event to edit**, type `Leather`, and pick **Leather Night**, the one marked "Approved". (The demo puts it at 9:00 PM on this weekend's Friday, or the coming weekend's. While it's still ahead, it's under **Coming up** too.)
+	- *You'll see:* **Start date** that Friday beside **End date** the Saturday after, and **Start time** 9:00 PM beside **End time** 2:00 AM.
+3. Pick **Start time** 10:00 PM.
+	- *You'll see:* **End time** 3:00 AM. **End date** stays on the Saturday.
+
+![[ev3-dt-edit-event-phone.png|320]]
+
+There's no need to save.
+
+##### 8.11.3 Submit an event
+
+1. Click **Events** in the header, then the **Submit an event** button.
+	- *You'll see:* under **When**, a hint that includes "The end follows the start as you pick it; clear the end time if it has no set end.", then a date row: **Start date** and **End date** empty, **Start time** 10:00 AM, **End time** 11:00 AM.
+2. Type **Start date** `1/8/2027` and press Tab, then type **End date** `1/10/2027` and press Tab. Now type **Start date** `1/9/2027` and press Tab.
+	- *You'll see:* **End date** stays 1/10/2027, since a later end date is left alone.
+3. Type **Start date** `1/12/2027` and press Tab.
+	- *You'll see:* **End date** 1/12/2027, since 1/10 was earlier.
+4. Pick **End time** 11:30 AM, then **Start time** 3:00 PM.
+	- *You'll see:* **End time** 4:30 PM.
+5. Click **Add another date**.
+	- *You'll see:* a second row, below a thin line, with its dates empty and 10:00 AM – 11:00 AM. The first row keeps 1/12/2027, 3:00 PM – 4:30 PM.
+	- *On a desktop:* each row has an × at its right.
+	- *On a phone:* under each row is a **× Remove date 1** / **× Remove date 2** button instead.
+6. In the second row, type **Start date** `1/15/2027` and press Tab. Pick **Start time** 9:00 PM, then **End time** 2:00 AM.
+	- *You'll see:* the second row's **End date** 1/15/2027, its **End time** 2:00 AM, and under its times "Ends the next day: Sat, Jan 16, 2:00 AM." The first row hasn't changed.
+
+![[ev3-dt-submit-desktop.png|640]]
+
+![[ev3-dt-submit-phone.png|320]]
+
+7. Remove the first row: its × on a desktop, or **Remove date 1** on a phone.
+	- *You'll see:* one row left, 1/15/2027 – 1/15/2027, 9:00 PM – 2:00 AM.
+
+There's no need to send it.
+
 # Open Questions
 
 *(Numbered for inline answers; recommendations included so "agreed" suffices.)*
@@ -645,9 +754,39 @@ So this bucket adds the **submitter's side** (the form, "my submissions," and th
 		- "My submissions," withdraw and review keep working;
 		- a banner on `/admin/events` while paused, so it isn't left on.
 		- **Where it's in the doc:** the Scope line, new items §3.4 and §4.6, additions to §5.1, §5.2, §5.5 and §5.6, §7.3, and step 9 of the manual loop.
+11. **Should Manage Data's event editor pair its dates and times too?** *(Added 12/5, from §8.1.)* Manage Data's generic table editor can also edit an event's start and end (`events.starts_at_us`, `ends_at_us`). That editor is honuware's (`@honuware/ui`), shared with knottyyoga, so §8's layout and follow rules don't reach it. Curators make and change events in the event editor on `/admin/events`; Manage Data is the raw-table view for everything else.
+	- *Rec:* leave Manage Data as it is. Changing it is a honuware change: the generic editor would have to know which columns pair up. That means a new `@honuware/ui` release and a re-pin, for a screen curators shouldn't need for events.
+	- *Alternative:* ask for a honuware change that lets an app mark a start/end column pair, so the generic editor lays them out and follows the start the same way. It would help knottyyoga's tables too.
+	- **What I need from you:** "agreed", or say if you want the honuware change.
+12. **Should "Add another date" copy the row above's times?** *(Added 12/5, from §8.3.)* As you asked, every new row on the submit form starts at 10:00 AM – 11:00 AM with no date. But the form's hint asks people with a regular thing to add its next few dates, and those almost always share their hours. A weekly 9 PM – 2 AM night means re-picking both times on each new row.
+	- *Rec:* a new row copies the start and end times of the row above it, and the dates stay blank. The first row, and a row added when the one above has no times, still start at 10–11.
+	- *Alternative:* keep 10–11 on every row, as built.
+	- **What I need from you:** "agreed" for copying the times, or "keep 10–11".
+13. **When the start date moves, should the end date keep its distance?** *(Added 12/5, from §8.4.)* As you asked, a new start date sets the end date only when the end date is blank or earlier. So a one-day event moved a week earlier becomes a week-long event:
+	- an event on 12/18 – 12/18, with its start date changed to 12/11, keeps the end date 12/18. Nothing warns, because the end is still after the start, so it saves as ending a week after it starts.
+	- A three-day festival moved later loses its length the other way: 12/18 – 12/20, start changed to 12/22, becomes 12/22 – 12/22.
+	- The time rule (§8.5) already keeps the distance: the end time moves by as much as the start time.
+	- *Rec:* once both dates are set, moving the start date moves the end date by the same number of days, so a one-day event stays one day and a festival keeps its length. A blank end date still takes the start date, as now.
+	- *Alternative:* keep your rule as built: the end date changes only when it's blank or earlier.
+	- **What I need from you:** "agreed" to keep the distance, or "keep it as built".
 
 # Change Log
 
+- **12/5/2026 (v0.11)** — **Date and time entry (§8, new), at Mason's request.** Client only.
+	- In the event editor (New Event and Edit Event) and the submit form, the start date now sits beside the end date, then the start time beside the end time.
+	- New dates start at 10 AM – 11 AM.
+	- A new start date fills a blank or earlier end date.
+	- Moving the start time moves the end time by as much, across midnight too.
+	- **Two behaviors changed with it:**
+		- an end date on the start's own day reads like a blank one (§8.6);
+		- an opened event always shows its end date, done another way from v0.9 (§8.7).
+	- **The Playwright walkthrough found two phone bugs, both fixed:** a clipped date (§8.2) and a stray remove button (§8.8).
+	- **Results:** vitest, 84 files, 733 passed (was 713). `ng build` local, development and production all succeed; the initial bundle is 916.65 kB. No C++ changed, so there was no Windows or Linux run.
+	- **Manual steps:** §8.11.
+	- **New questions:**
+		- OQ11: Manage Data's generic editor;
+		- OQ12: should "Add another date" copy the times;
+		- OQ13: should the end date keep its distance when the start date moves.
 - **11/3/2026 (v0.10)** — **The bucket-exit gates (§7) run, at Mason's request.** 7.1 and 7.3 passed; 7.2 was already done.
 	- **7.1:** Windows: 2324 passed. Linux: 2324 passed, in a strictly pinned Release gate (a fresh clone of honuware `04f88ee`, no override, no build cache) against the raised floor. The floor went from 2221 to 2314 in `build_and_test.sh`. That change is uncommitted, for Mason to commit.
 	- **7.3:** the live seed check passed on a fresh `--recreate_database`. Everything §7.3 lists is present, and a rolled-back insert test confirmed the defaults, the cascade and each refusal.

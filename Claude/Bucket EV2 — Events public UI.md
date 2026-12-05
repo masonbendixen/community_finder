@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
-Last Updated: 11/3/2026
-Version: 0.12
+Last Updated: 12/5/2026
+Version: 0.13
 tags:
 ---
 
@@ -462,6 +462,11 @@ A stand-in look until RT1 (Stream C's brand and design system) lands. Before thi
 
 # Change Log
 
+- **12/5/2026 (v0.13)** — **§3.7's editor: dates and times paired, and the end follows the start,** at Mason's request. The details, manual steps and new questions are in [[Bucket EV3 — Submission pipeline]] §8 and its v0.11 change log.
+	- The start date sits beside the end date, then the start time beside the end time.
+	- A new event starts at 10 AM – 11 AM.
+	- A new start date fills a blank or earlier end date, and moving the start time moves the end time by as much.
+	- An opened event always shows its end date.
 - **11/3/2026 (v0.12)** — **§3.7's editor reworked, at Mason's request.** The details are in [[Bucket EV3 — Submission pipeline]]'s v0.9 change log.
 	- The form is its own component, `pages/admin/event-editor.*`.
 	- `/admin/events` shows it on two tabs, New Event and Edit Event, each with its own form.

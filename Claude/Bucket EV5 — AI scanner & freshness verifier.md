@@ -681,12 +681,14 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 		- The switch is off until the manual gate passes.
 	- *Alternative:* start with a $20 cap and raise it once real costs are known.
 	- **What I need from you:** "agreed", or your cap.
+	- Mason- Let's see if we do the local LLM
 
 9. **May the scanner read the aggregators?**
 	- **Background:** EverOut, Out x Out and Sapphie Taffy list many queer events. The brainstorm says to read EverOut, not scrape it, and to use Sapphie Taffy only with consent and credit. EV6 put permission asks for them on RT5's list.
 	- *Rec: only with a yes recorded in `feed_permission_note`.* Until then, a curator reads them for leads by hand.
 	- *Alternative:* never scan aggregators, even with permission. Use them only as leads, and get events from the venues themselves.
 	- **What I need from you:** "with permission" or "never".
+	- Mason- With permission
 
 10. **What happens to 18+ events the scanner finds?**
 	- **Background:** EV6 OQ9 found that events have no 18+ flag, unlike the guide's tables. An approved event shows on `/events`, the home page and the ICS feeds for everyone. The scanner will read kink and bathhouse venue pages.
@@ -696,6 +698,7 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 		- Adult venues aren't entered as AI sources until EV6 OQ9's flag exists.
 	- *Alternative:* drop `adult_hint` items entirely until the flag exists.
 	- **What I need from you:** "agreed" or "drop them".
+	- Mason- Agreed
 
 # Change Log
 

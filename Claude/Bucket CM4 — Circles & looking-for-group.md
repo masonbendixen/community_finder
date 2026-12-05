@@ -350,27 +350,31 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- **Rec: first name and last initial** ("Levi K."). Enough to recognize someone from the league; less to search for.
 	- **Alternative:** a chosen display name per person, which needs a new column and a rule against impersonation; or full names.
 	- **What I need from you:** "first name + initial", "display name", or "full name".
-	- Mason- I like first names plus initials. I really hate bullshit 
+	- Mason- I like first names plus initials. I really hate bullshit display names and feel like it hurts building community. The idea here is that this site is to facilitate people meeting up in person.
 8. **Health-adjacent circles at launch?**
 	- **Background:** under MHMDA, membership in a sober or HIV-support circle is consumer health data. Pin-down 5 keeps membership private by design, but the data still exists.
 	- **Rec:** **sober circles yes** (sober is already one of the guide's scenes, and membership is private). **HIV-status and other health-condition circles not at launch;** the guide links to existing support groups instead. Counsel reviews both in §1.2.
 	- **Alternative:** allow all, relying on privacy-by-design; or none, sober included.
 	- **What I need from you:** "agreed", "all", or "none".
+	- Mason- I'll go with your recommendation.
 9. **What a moderator's removal keeps, and for how long.**
 	- **Background:** an author's delete erases the text at once (pin-down 9). A moderator's removal is different: an appeal or a legal request may need what was said.
 	- **Rec: keep removed text hidden for 90 days, then purge** (the §4.11 job).
 	- **Alternative:** 30 days, or keep until an admin purges by hand.
 	- **What I need from you:** a number of days. Counsel may override it in §1.2.
+	- Mason- Let's make this admin configurable and default to 30 days.
 10. **Community bans: in the app, or account suspension in honuware?**
 	- **Background:** pin-down 11 bans someone from CM4 (and CM1/CM2 if they adopt it) without touching sign-in. honuware's `people` table has `locked_until` for login lockouts but no suspension.
 	- **Rec: the app-side `community_bans` table.** It's all CM4 needs, and a banned person can still read events and the guide, which is harmless.
 	- **Alternative:** honuware account suspension (proposed ledger item **H17**): a `suspended_us` column on `people`, checked at sign-in, with an admin action. It blocks the whole account and touches knottyyoga, so it costs a cross-repo bump.
 	- **What I need from you:** "app" or "H17". *(H16 went to EV5's optional service-account change, drafted the same day.)*
+	- Mason- I'll go with your recommendation.
 11. **Email notifications beyond the essentials?**
 	- **Background:** pin-down 13 sends only join requests, decisions and removals. With no per-post email, members only see new posts when they visit.
 	- **Rec: no per-post email or digest at v1.** It keeps circle names and content out of inboxes, and it's one less thing to land in spam.
 	- **Alternative:** an opt-in weekly digest per circle, with a generic subject.
 	- **What I need from you:** "essentials only" or "add the digest".
+	- Mason- We should have a user setting per group to choose notifications to be per message, once a day, weekly, or never. Let's default to weekly and would 
 12. **Pictures and links in posts?**
 	- **Background:** CM3's consent and no-outing policy governs photos. A photo in a circle post raises the same questions, with less oversight.
 	- **Rec: text only, with links auto-linked.** Pictures can come later under CM3's consent rules.

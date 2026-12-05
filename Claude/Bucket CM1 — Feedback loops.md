@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.4
+Version: 0.5
 tags:
 ---
 
@@ -382,8 +382,8 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 ### 5. client
 
-- [ ] 5.1 **The seam:** `core/feedback-access/feedback-access.ts` (abstract), `.http.ts` and `.mock.ts`, wired in `app-access-providers.ts` and `.mock.ts`. The mock keeps reports, claims, the worker's email pace and the two settings in memory so the offline demo works. **Specs:** each call over HTTP; the mock's rules match the server's.
-- [ ] 5.2 **`shared/components/report-listing`** (`app-report-listing`), modeled on `app-photo-removal-form`.
+- [x] 5.1 **The seam:** `core/feedback-access/feedback-access.ts` (abstract), `.http.ts` and `.mock.ts`, wired in `app-access-providers.ts` and `.mock.ts`. The mock keeps reports, claims, the worker's email pace and the two settings in memory so the offline demo works. **Specs:** each call over HTTP; the mock's rules match the server's.
+- [x] 5.2 **`shared/components/report-listing`** (`app-report-listing`), modeled on `app-photo-removal-form`.
 	- A link, "Something wrong or out of date? Tell us", opens a short form in place: the four kinds as radio buttons, "Since when?" through `hw-simple-date` for `closed` and `moved`, the message, the optional reply address, the hidden `website` field, Send and Cancel.
 	- It checks the server's rules first, with the same words. When sent, it says "Thanks. We'll check it." If sending fails, it shows the site's address with the report written out.
 	- Signed out, the form carries "Sign in to follow this report and see our answer" (`returnUrl` back to the page). While the switch is off, a signed-out visitor sees only "Sign in to tell us" (pin-down 5).
@@ -393,25 +393,25 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 		- on each card of `/guide/services`.
 
 	**Specs:** each kind, the date shown only for two kinds, the server's errors, the fallback, signed out with the switch on and off, the footer with and without a target, and each page passing its target.
-- [ ] 5.3 **`/tips`:** a page with the tip form and the "events go through the submit form" link. It's linked from the site footer (one line in Stream C's chrome). **Specs.**
-- [ ] 5.4 **Claims:**
+- [x] 5.3 **`/tips`:** a page with the tip form and the "events go through the submit form" link. It's linked from the site footer (one line in Stream C's chrome). **Specs.**
+- [x] 5.4 **Claims:**
 	- "Is this yours? Claim it" on the venue, organization and series pages and on each services card.
 	- It opens a short form: relationship, which of the three checks they can do (pin-down 8), and Send. Signed out, it sends the visitor to sign in and back (`returnUrl`, as `/events/submit` does).
 
 	**Specs.**
-- [ ] 5.5 **`/account/contributions`** ("Your contributions"), with two tabs:
+- [x] 5.5 **`/account/contributions`** ("Your contributions"), with two tabs:
 	- **Reports & tips:** each with its status; edit and withdraw while `new`.
 	- **Listings you manage:** pending claims (edit, withdraw), approved ones ("Send an update", "Everything's still right", "Stop managing this"), and rejected or revoked ones with the curator's note. A series' update can pick one of its upcoming dates.
 
 	The header's account menu gains "Your contributions". **Specs:** each state, and the empty states.
-- [ ] 5.6 **`/admin/feedback`,** behind `AdminAreaGuard`, with two tabs:
+- [x] 5.6 **`/admin/feedback`,** behind `AdminAreaGuard`, with two tabs:
 	- **Reports & tips:** filter by status, and "Members only". Each row shows its kind, the listing (linking to its public page), the message, "from the listing's owner" or "from a member" when it is, and the reply address for curators only. Resolve and Dismiss open the notes box and the two ticks (pin-down 9). "Add a tip" covers OQ10. A photo-removal row names the photo and links to the event editor.
 	- **Claims:** approve, reject or revoke, with notes.
 	- **"Email me about new items"** at the top: Each one · At most hourly · At most daily · Never (I'll check the site). It saves at once (pin-down 12). Under it, for `manage_events` holders: "Photo-removal requests still email you at once" (OQ12).
 
 	**Specs:** each action, the filter, the pace control, and a curator seeing only their own items. The server filters; the spec checks the page shows what it's given.
-- [ ] 5.7 **The dashboard:** a "Feedback" tile for everyone the admin door lets in, with a count of new items from `/api/admin/feedback/summary`. **Specs:** the tile per role and the count.
-- [ ] 5.8 **Site settings** (`/admin/settings`, admins only): a "Feedback" card beside the upload limit, with honuware controls first.
+- [x] 5.7 **The dashboard:** a "Feedback" tile for everyone the admin door lets in, with a count of new items from `/api/admin/feedback/summary`. **Specs:** the tile per role and the count.
+- [x] 5.8 **Site settings** (`/admin/settings`, admins only): a "Feedback" card beside the upload limit, with honuware controls first.
 	- "Keep decided reports and tips for [365] days" (30 to 1,825). Shortening it says older decided items go at the next nightly clean-up.
 	- "Accept reports and tips from people who aren't signed in" (on).
 	- The message length and the three hourly limits (pin-downs 4 and 6).
@@ -433,7 +433,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 ### 7. Gates
 
 - [ ] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end.
-- [ ] 7.2 Vitest green with the count. `ng build` for local, development and production.
+- [x] 7.2 Vitest green with the count. `ng build` for local, development and production. *(12/4: 84 files, 703 tests; all three builds succeed. Production's initial-bundle budget warning predates CM1, at 913.92 kB against 911 kB on 11/12.)*
 - [ ] 7.3 Live seed check after §1 (destructive, announced; Mason runs it).
 - [ ] 7.4 **Manual loop (Mason), on a phone as well as desktop:**
 	- signed out, report a venue closed with a date; it appears in the queue;
@@ -592,3 +592,12 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- **Three more CHECKs** than §1 lists, so the database holds the limits the helpers check: `listing_reports_effective_date_check` (a date only on `closed` and `moved`), `listing_reports_lengths_check` (path 300, title 200, message 5,000, photo 500, reply address 254) and `listing_claims_how_to_verify_check` (1,000 at most).
 	- **§4.5:** no separate anchor test. Every route is exercised through the app's routes in its own test file, which fails with a 404 if its TU isn't linked, and the test-count floor guards Release.
 	- **The photo-removal form** now sends `target_type` and `target_id` (§3.7), so its queue item names the event or series. Without them it's emailed as before and not queued.
+- **12/4/2026 (v0.5)** — **Client built (§5) and the test_helper commands (§6).** What changed from the plan while building them:
+	- **The queue fails closed on an unseeded permission (server fix).** `ActiveUserHasPermission` throws when a permission isn't seeded (the test harness seeds none), which turned the admin routes into 500s. `admin_feedback.cpp` now treats that as "doesn't hold it", as `get_event_detail` does.
+	- **Each form is split from its link.** `app-report-listing` and `app-claim-listing` are just the links. They open `app-report-listing-form` and `app-claim-listing-form`, which hold the forms and their services. So the listing pages' specs don't need the sign-in plumbing.
+	- **Sign-in returns to more places.** `returnUrlAllowlist` gained `/events`, `/guide`, `/tips` and `/`, so "Sign in to tell us" and "Sign in to claim it" come back to the listing.
+	- **`/tips` and `/account/contributions` load lazily.** Their forms bring the date picker, which added about 330 kB to the first download when they were eager.
+	- **The dashboard tile counts new reports plus waiting claims** ("5 waiting"), and shows no count when nothing waits or the count can't load.
+	- **A series' photo-removal row links to Gallery Photos** in Manage Data, matching the curators' email. An event's row opens the event editor.
+	- **The Site settings card is the app's own,** since `@honuware/ui` has no ranged-number control yet. It follows the gallery-settings card: each number shows its default and range from the server, Save sends only what changed, and "Reset to defaults" fills them in.
+	- **The test_helper flags are snake_case** like the other commands' (`--target_type`, `--target_id`, `--person_id`). A few more flags: `--notes` and `--notify` on resolve-report, `--notes` on review-claim, `--reply_email` on create-report, `--relationship` and `--how_to_verify` on create-claim, and `--members_only` on list-reports. resolve-report and review-claim need a login, so the decision records who made it, as add-gallery-photo does. Aliases: `cr`, `lr`, `rr`, `cc`, `rc`, `ep`.

@@ -510,7 +510,7 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- *Alternative:* no words at all: "3 new posts in Board Gayme Night", with a link. It's the safest, and the least useful.
 	- *Alternative:* the full text, as Google Groups and Discourse send it.
 	- **What I need from you:** "first 200 characters", "no words", or "full text". Counsel reviews the choice in §1.2.
-	- Mason- Let's disable it for health groups. Le
+	- Mason- Let's disable it for health groups. Let's have a per group user configurable option to choose between first 200 characters, no words, or full text.
 
 # Change Log
 

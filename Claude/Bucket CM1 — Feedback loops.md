@@ -20,7 +20,7 @@ tags:
 
 **Feeds:**
 - **CM2:** it reads this bucket's claims (`listing_claims`) to stop a business recommending itself, and puts its own moderation into this bucket's queue page.
-- **CM4:** Circles' "report button → admin queue" can reuse the queue.
+- **CM4 (Crews):** crew reports reuse the queue. CM4 §4.12 adds `crew_id`, `crew_post_id` and `crew_comment_id` and a `conduct` kind to `listing_reports`, worked by `manage_crews` holders. CM4 also reuses the rate limiter and the paced-email job pattern.
 - **EV5:** reports are the "tier-zero signal" the freshness architecture names. A report that a place closed is a verification lead.
 - **RT2:** GD1 §8.5's correction promise ("every page carries the report path") becomes true.
 - **RT3:** newsletter replies become tips (OQ10).
@@ -60,7 +60,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 - **anything that changes a listing by itself.** A report never edits a listing or its status. A curator does, in the admin editor. A claimant never edits a listing directly either.
 - **new events.** Tips about an event point to `/events/submit` (EV3's single-intake rule).
 - **recommendations, suggestions of businesses, and moderated tips on listings** (CM2);
-- **Circles and their reports** (CM4);
+- **Crews and their reports** (CM4, which extends this queue);
 - **reading newsletter replies automatically** (RT3; OQ10);
 - **a public "claimed" badge** (OQ6);
 - **claims on places and guide pages** (OQ5).

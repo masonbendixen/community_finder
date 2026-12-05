@@ -4,7 +4,7 @@ Category: Claude
 Status: Active
 Authors: Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.6.2
+Version: 0.6.3
 tags:
 ---
 # Overview
@@ -68,7 +68,7 @@ Five tracks. Sizes: **S** ≈ 1–2 working sessions · **M** ≈ a focused week
 - **CM1 — Feedback loops.** "Report stale / closed / new info" flags on every listing → admin queue; org/venue self-service claim + edit-suggestion flow (admin-approved); reader-tips lane. Community-powered freshness — the cheapest real community feature. *S–M · needs GD3.*
 - **CM2 — Crowd recommendations.** *(New — your 8/5 comment on the services layer.)* Crowdsourced "who's actually good": logged-in users suggest a business and **recommend** existing ones; listings show recommendation counts ("14 people recommend this barber"); optional short moderated tips. Structurally positive (votes, not rants) so the defamation/moderation surface stays tiny; **free-text reviews deferred** to a later go/no-go with counsel; health-category recommendations shown as **unattributed aggregates only** (MHMDA — a user's name must never attach publicly to "recommends this HIV clinic"). This is the scalable answer to the GSBA gap. Mason's caution ("we need to be very careful how we do this," OQ7) is codified as bucket-doc requirements: a design-review gate with Mason before build, a counsel touch on the referral framing, and anti-gaming basics (one recommendation per account per listing, account-age threshold, no self-recommendation by claimed businesses). *M · needs GD2/GD3 + accounts · shape confirmed-with-care, OQ7.*
 - **CM3 — Event photos.** Platform photo pipeline is built; this adds galleries on events/venues + the consent/no-outing policy. Metro Weekly's proven engagement moat. *S · needs EV2.* **(11/3, Mason: plus an embedded video. Drafted as [[Bucket CM3 — Event photos & video]], now M: galleries on events and series, YouTube/Vimeo click-to-play, a main photo with a series-then-venue fallback. 11/4: it runs in Stream A, and submitters may add a video link and one flyer, behind H15.)**
-- **CM4 — Circles (+ looking-for-group).** The Q7 model as drafted: bounded member-visible rooms, stewards, no global feed, admin-approved creation, never-empty rule, LFG posts inside circles. Counsel gate + traction gate first. *L · needs CM1 maturity + counsel · last.*
+- **CM4 — Crews (+ looking-for-group).** *(Named Circles in the brainstorm; renamed by CM4 OQ1.)* The Q7 model as drafted: bounded member-visible rooms, stewards, no global feed, admin-approved creation, never-empty rule, LFG posts inside crews. Counsel gate + traction gate first. *L · needs CM1 maturity + counsel · last.*
 
 ## Track PL — Platform & ops
 
@@ -187,7 +187,7 @@ Everything between "works locally" and "live, legal, findable."
 - [ ] CM1 doc *(drafted 12/4 → [[Bucket CM1 — Feedback loops]]; approval pending)* · [ ] CM1 done — feedback loops (flags / claims / tips)
 - [ ] CM2 doc *(drafted 12/4 → [[Bucket CM2 — Crowd recommendations]]; approval pending; its §0 gates come before any code)* · [ ] CM2 done — crowd recommendations (votes + suggestions; free-text reviews stay a separate go/no-go)
 - CM3 — event photos & video: **moved to Stream A** (11/4, [[Bucket CM3 — Event photos & video]] OQ9), since nearly all its files are Stream A's.
-- [ ] CM4 go/no-go · [ ] CM4 doc *(drafted 12/4 → [[Bucket CM4 — Circles & looking-for-group]]; approval pending; the go/no-go is its §1)* · [ ] CM4 done — Circles (+LFG), counsel + traction gates
+- [ ] CM4 go/no-go · [ ] CM4 doc *(drafted 12/4 → [[Bucket CM4 — Crews & looking-for-group]]; approval pending; the go/no-go is its §1)* · [ ] CM4 done — Crews (+LFG), counsel + traction gates
 
 ## The Content Pool *(farmable to anyone, page-by-page- This will be a group effort)*
 
@@ -208,7 +208,7 @@ Each item is a standalone mini-doc with no code dependencies on the others; **dr
 - [ ] **M2 — Guide browsable locally.** Stream B: GD2 + GD3 green, GD4b seeded; ≥1 Pool section published with freshness stamps.
 - [ ] **M3 — Public soft launch** *(a checklist pulling one deliverable from each stream, not a phase)*: domain purchased · RT1 · RT2 incl. counsel · PL2 deployed · EV2 with 2+ weeks of real events · GD3 live with GD5-minimum content · RT4 basics. Then: soft launch to friends; RT3 issue #1 within 2 weeks; RT5 outreach begins.
 - [ ] **M4 — Maintenance engine on.** EV5 verifying on cadence; CM1 flags live; a week where the humans only review diffs.
-- [ ] **M5 — Gated-growth reviews.** CM4 Circles go/no-go (counsel + traction) · CM2b free-text-reviews go/no-go · PL4 when community #2 is real.
+- [ ] **M5 — Gated-growth reviews.** CM4 Crews go/no-go (counsel + traction) · CM2b free-text-reviews go/no-go · PL4 when community #2 is real.
 
 # 8/8 Meeting next steps
 - We have assigned work items. 
@@ -267,6 +267,10 @@ Naming: `Claude\Bucket <ID> — <Name>.md`. Standard structure (so you can revie
 
 # Change Log
 
+- **12/4/2026 (v0.6.3)** — **CM4 is now "Crews"** (its OQ1). The doc is renamed to [[Bucket CM4 — Crews & looking-for-group]], and the CM4 entries here follow. Mason answered its twelve open questions: eleven decided, OQ5 (the traction thresholds) explained and still open, and two new ones (OQ13 reactions, OQ14 what emails say).
+	- **H17 is withdrawn:** CM4 OQ10 keeps community bans in the app, so no honuware change is proposed for CM4.
+	- **CM4 adds a member digest:** one daily or weekly email per person, sent from our own server, that later scheduled member emails can join.
+	- CM2's OQ12 is decided too (v0.3), so CM1 and CM2 have no open questions.
 - **12/4/2026 (v0.6.2)** — Every CM1 open question is decided (v0.3). Mason answered [[Bucket CM2 — Crowd recommendations]]'s eleven, and its v0.2 has one new question, OQ12 (which groups take recommendations).
 	- CM2 drops health recommendations entirely, so RT2's entry now carries CM2 §0.2's referral-framing questions instead of a health one.
 	- **A Stream B ping from CM2 OQ3:** a `service_trades` vocabulary and a `service_listing_trades` join table, with `/api/guide/trades`. `service_kind` is unchanged. GD4's services load can file listings under trades.
@@ -278,7 +282,7 @@ Naming: `Claude\Bucket <ID> — <Name>.md`. Standard structure (so you can revie
 		- Its estimated cost is about $16 a month, capped at $50.
 	- [[Bucket CM1 — Feedback loops]]: 11 open questions. Report flags, claims and reader tips feed one admin queue at `/admin/feedback`. OQ2 asks whether CM3's photo-removal request becomes one kind of report. GD1 §8.5's promised report link on every page was never built, so CM1 builds it.
 	- [[Bucket CM2 — Crowd recommendations]]: 11 open questions. §0 holds the gates from OQ7 (Mason's design review, counsel, anti-gaming) before any code. It shares its table and permission names with CM1. OQ3 would change Stream B's service trade list, since every non-health trade is `everyday-service` today.
-	- [[Bucket CM4 — Circles & looking-for-group]]: 12 open questions, four of them the brainstorm's open Circles sub-questions. §1 is the go/no-go (traction, counsel, moderation staffing, design review), and every build section waits on it.
+	- [[Bucket CM4 — Crews & looking-for-group]] *(drafted as "Circles"; renamed 12/4)*: 12 open questions, four of them the brainstorm's open Circles sub-questions. §1 is the go/no-go (traction, counsel, moderation staffing, design review), and every build section waits on it.
 
 	**Two optional honuware changes are proposed:**
 	- **H16** (EV5 §1, its OQ7): honuware can create any service account, not only the scheduler's;

@@ -627,12 +627,14 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- *Rec: Opus 5.5 at `medium`.* About $16 a month at launch (§Findings). Measure the quality in the manual loop.
 	- *Alternative:* after a month, compare Sonnet 5.5 (about half the cost) or Haiku 5.5 (about a fortieth) with Opus on 20 saved pages. `--page_file` and `--dry_run` make that cheap. Switch only if they match.
 	- **What I need from you:** "Opus 5.5", or a model to start with.
+	- Mason- Does this need to be Claude? I was thinking of just having this run locally on a machine with a small LLM. Can you evaluate that option? Claude, especially Opus, seems like extrema overkill for this.
 
 3. **Call the API directly, or use the Batches API?**
 	- **Background:** batches cost half and come back within 24 hours. Nothing here is urgent. But a batch means submitting, polling, collecting the results, and recovering a batch the worker lost track of after a restart.
 	- *Rec: direct calls for now.* At about $16 a month, batches would save about $8, which doesn't pay for the extra code. Revisit when PL4's multi-community setup multiplies the volume.
 	- *Alternative:* build batches now, as one batch per pass.
 	- **What I need from you:** "direct" or "batches".
+	- Mason- This is kind of dependent on the answer to 3.
 
 4. **How should the scanner identify itself to sites?**
 	- **Background:** EV6 Findings item 5 found Cloudflare-managed robots files spreading. They block AI crawlers by name (`ClaudeBot`, `GPTBot`) and signal `ai-train=no`. EV6 uses an honest non-AI token. EV5 sends public page text to a model to extract events. That isn't training, but it is AI input.
@@ -644,6 +646,7 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- *Alternative, stricter:* also treat a `Disallow: /` for any named AI crawler as a no. That costs coverage on Cloudflare-managed sites.
 	- *Alternative, looser:* use EV6's token for everything. One identity, but no separate way for a site to refuse AI reading.
 	- **What I need from you:** "agreed", "stricter" or "looser".
+	- Mason- I'll go with your recommendation.
 
 5. **When an AI scan sees a change to an approved event, what happens?**
 	- **Background:** EV1's ingest rule, built for feeds, has two cases. A change to the date, time or venue pulls the event back to pending, which takes it off the site until a curator re-approves it. A change to the description, cost or URL is written straight to the public event. A feed is exact. The model can misread.

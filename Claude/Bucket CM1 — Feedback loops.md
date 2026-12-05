@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/5/2026
-Version: 0.5
+Version: 0.6
 tags:
 ---
 
@@ -289,7 +289,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- `Exists(transaction, target)`;
 	- `IsHealth(transaction, target)`: a service listing with `is_health`;
 	- `PublicPath(transaction, target)`: the page's path, from its slug or id;
-	- `StampVerified(transaction, target, nowUs)`: sets `last_verified_at_us` on the right table. A venue report stamps the venue row. Events have no stamp, so it's a no-op that says so.
+	- `StampVerified(transaction, target, nowUs)`: sets `last_verified_at_us` on the right table. A venue report stamps the venue row and its guide profile (`venue_profiles.last_verified_at_us`), which is the date the venue page shows (v0.6). Events have no stamp, so it's a no-op that says so.
 	- `SeriesOf(transaction, target)`: an event's series, if it has one, for pin-down 8's series claims.
 
 	**Tests:** every type both ways, an unknown type, a missing row, health and not, each path, and the stamp on each table.
@@ -317,13 +317,14 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 - [x] 3.5 **`feedback_queue_helper.{h,cpp}`:**
 	- `ListForWorker(transaction, viewer)`: reports and claims the viewer may act on;
 	- `Resolve(id, outcome, notes, stampVerified, notify, reviewer)`: decides, stamps through `ListingTarget::StampVerified` when asked, and sends the "we looked" email when asked and possible;
-	- `Summary(viewer)`.
+	- `Summary(viewer)`;
+	- `CanNotify(report)` (v0.6): whether there's someone to tell (a reply address, or the account's confirmed one). Each queue row carries it as `can_notify`, and the page offers "Let them know" only then.
 
-	**Tests:** domain filtering per kind of curator, an admin seeing all, the stamp set only when ticked, the email only when ticked, and a decided item refused a second decision.
+	**Tests:** domain filtering per kind of curator, an admin seeing all, the stamp set only when ticked, the email only when ticked, a decided item refused a second decision, and `can_notify` for each kind of sender.
 - [x] 3.6 **`feedback_notifications.{h,cpp}`** (pin-down 12):
 	- `Workers(transaction)`: everyone holding `manage_events` or `manage_guide` through a role, with a confirmed email, each once, with their domains;
 	- `GetEmailPace(viewer)` and `SetEmailPace(viewer, pace)`, for the worker's own choice;
-	- `RunFeedbackNotifications(transaction, db, secrets, mail, nowUs)`: for each worker, the new items in their domains since `told_through_us`, sent per their pace, then their stamps move forward;
+	- `RunFeedbackNotifications(transaction, db, secrets, mail, nowUs)`: for each worker, the new items in their domains since `told_through_us`, sent per their pace, then their stamps move forward. Each email names the pace they chose ("for each new item", "at most once an hour", "at most once a day"; v0.6);
 	- `PurgeOldFeedback(transaction, secrets, nowUs)`: pin-down 13, reading the keeping period from §3.8.
 
 	**Tests:**
@@ -335,7 +336,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- no reporter address or message in any email;
 	- a mail failure records an admin alert and still moves that worker's stamps;
 	- the purge follows the setting, and keeps pending items and claims.
-- [x] 3.7 **Photo removal joins the queue** (OQ2): `PhotoRemovalRequestHelper::Send` also inserts a `photo_removal` report, with the event or series as its target and the photo named. The email goes exactly as today. A curator takes the photo down in the event editor, then resolves the item. **Tests:** CM3's tests unchanged, plus the stored row, and the row stored even when every email fails.
+- [x] 3.7 **Photo removal joins the queue** (OQ2): `PhotoRemovalRequestHelper::Send` also inserts a `photo_removal` report, with the event or series as its target and the photo named. The email goes exactly as today. A curator takes the photo down in the event editor, then resolves the item. **Tests:** CM3's tests unchanged, plus the stored row, and the row stored even when every email fails. *(v0.6: the event and series pages now pass their id through the gallery to the form. Before that, no request was queued.)*
 - [x] 3.8 **`feedback_settings.{h,cpp}`:** `Feedback::LoadFeedbackSettings` and `SaveFeedbackSettings`, as `Events::LoadGallerySettings` does it (`config_secrets`, keys in `app_secret_keys.h`):
 	- `feedback_keep_days`: 365 by default, 30 to 1,825 (pin-down 13), else `KEEP_DAYS_OUT_OF_RANGE`;
 	- `feedback_accept_signed_out`: true by default (pin-down 5);
@@ -432,10 +433,10 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 ### 7. Gates
 
-- [x] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end. *(12/5: Windows: 2,799 passed. Linux: 2,799 passed. Floor raised from 2,562 to 2,789 in `build_and_test.sh`.)*
-- [x] 7.2 Vitest green with the count. `ng build` for local, development and production. *(12/4: 84 files, 703 tests; all three builds succeed. Production's initial-bundle budget warning predates CM1, at 913.92 kB against 911 kB on 11/12.)*
+- [x] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end. *(12/5: Windows: 2,799 passed. Linux: 2,799 passed. Floor raised from 2,562 to 2,789 in `build_and_test.sh`. 12/5, after the walkthrough's three server fixes: re-gate running; floor set to 2,792 for an expected 2,802.)*
+- [x] 7.2 Vitest green with the count. `ng build` for local, development and production. *(12/4: 84 files, 703 tests; all three builds succeed. Production's initial-bundle budget warning predates CM1, at 913.92 kB against 911 kB on 11/12. 12/5, after the walkthrough fixes: 84 files, 713 tests.)*
 - [ ] 7.3 Live seed check after §1 (destructive, announced; Mason runs it).
-- [ ] 7.4 **Manual loop (Mason), on a phone as well as desktop:**
+- [ ] 7.4 **Manual loop (Mason), on a phone as well as desktop:** *(12/5: Claude ran every step below in Playwright against a throwaway database, at desktop (1440×900) and phone (390×844) sizes, and fixed the bugs it found (v0.6). Mason's click-by-click steps, with screenshots: [[CM1 — Manual verification]].)*
 	- signed out, report a venue closed with a date; it appears in the queue;
 	- resolve it with "mark verified"; the venue's "Verified" month changes;
 	- send a tip; it says events go to the submit form;
@@ -601,3 +602,21 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- **A series' photo-removal row links to Gallery Photos** in Manage Data, matching the curators' email. An event's row opens the event editor.
 	- **The Site settings card is the app's own,** since `@honuware/ui` has no ranged-number control yet. It follows the gallery-settings card: each number shows its default and range from the server, Save sends only what changed, and "Reset to defaults" fills them in.
 	- **The test_helper flags are snake_case** like the other commands' (`--target_type`, `--target_id`, `--person_id`). A few more flags: `--notes` and `--notify` on resolve-report, `--notes` on review-claim, `--reply_email` on create-report, `--relationship` and `--how_to_verify` on create-claim, and `--members_only` on list-reports. resolve-report and review-claim need a login, so the decision records who made it, as add-gallery-photo does. Aliases: `cr`, `lr`, `rr`, `cc`, `rc`, `ep`.
+- **12/5/2026 (v0.6)** — **Live walkthrough (§7.4).** Claude ran every manual step in Playwright against a throwaway database, at desktop and phone sizes. Mail went to a local catcher, so nothing reached a real inbox. These were found and fixed, with a test for each change in behavior:
+	- **"Mark verified" on a venue didn't change the venue page.** The page shows the guide profile's date, which wasn't stamped. `StampVerified` now stamps both (§3.2). *(Server.)*
+	- **A health report's thanks pointed to Your contributions,** where it never appears (pin-down 11). The server now says whether a report was `kept_with_account`, and the thanks follows it: a signed-in health report says it isn't kept there. *(Server and client.)*
+	- **"Let them know" was offered with no one to tell.** A member's health report has no account behind it, so the email couldn't go. Each queue row now carries `can_notify` (§3.5), and the checkbox shows only then. *(Server and client.)*
+	- **The curators' email misnamed the pace.** A one-item email to an hourly worker said "for each new item", and a list said "an hour or a day, as you chose". It now names their pace (§3.6). *(Server.)*
+	- **Photo-removal requests were emailed but never queued.** The server side of §3.7 was built, but the gallery never passed its event or series to the form. The event and series pages now pass it. *(Client.)*
+	- **An event report said "It's closed" and asked "Since when?".** An event is one date, so on an event the choice reads "It's cancelled" and asks for no date. The stored kind stays `closed`, and the queue and Your contributions use the same words. *(Client.)*
+	- **An error stayed after it was fixed** in the report, claim and photo-removal forms and the Your contributions edit. Each now clears as soon as the form changes. *(Client.)*
+	- **A claim's ways to check showed as raw "- " lines.** The queue and Your contributions now show them as a list, with the note under it. *(Client.)*
+	- **On a phone, the Claims filters cut off "All".** The filter toggles now scroll and pad less on narrow screens (`.filter-toggles` in `styles.scss`). *(Client.)*
+	- **On a phone, long field labels were cut off:** the queue's two Notes fields, "Your email, if you'd like to hear back (optional)" in the visitors' forms, and Add a tip's reply address. Each now has a short label ("Notes", "Your email (optional)", "Their email (optional)"), with the rest as a hint. *(Client.)*
+
+	Noticed and left alone:
+	- A decided card stays where it was, with its new status, until the page reloads or the filter changes. This is by design, so a curator sees what they just did.
+	- The curators' email still calls a closed report on an event "Reported closed". It's email-only wording; the queue says "It's cancelled".
+	- Manage Data's Create (honuware's page) stays on the form with no confirmation. Making the Guide Curator role there works, but looks as if nothing happened.
+	- The header asks for a profile photo for people without one (`get_scaled_photo` 400/404 in the console). This predates CM1.
+	- Photo-removal requests are limited to 3 per visitor per hour, and signed-out reports to 5. A manual run has to stay under those, or wait.

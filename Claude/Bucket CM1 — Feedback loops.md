@@ -3,7 +3,7 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
-Last Updated: 12/4/2026
+Last Updated: 12/5/2026
 Version: 0.5
 tags:
 ---
@@ -181,7 +181,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 
 ### 1. db_schema
 
-- [ ] 1.1 **`listing_reports`** (`db_schema/listing_reports.{h,cpp}`):
+- [x] 1.1 **`listing_reports`** (`db_schema/listing_reports.{h,cpp}`):
 
 	| Column | Type | Notes |
 	|---|---|---|
@@ -205,7 +205,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 
 	- **CHECK `listing_reports_target`:** a `tip` has no target, and every other kind has exactly one.
 	- **Indexes:** (`status`, `created_us`); each target column; `person_id`.
-- [ ] 1.2 **`listing_claims`** (`db_schema/listing_claims.{h,cpp}`):
+- [x] 1.2 **`listing_claims`** (`db_schema/listing_claims.{h,cpp}`):
 
 	| Column | Type | Notes |
 	|---|---|---|
@@ -220,7 +220,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 
 	- **CHECK `listing_claims_exactly_one_target`.**
 	- **One live claim per person per listing:** a partial unique index per target column, on (`person_id`, target) where `status` is `pending` or `approved`.
-- [ ] 1.3 **`feedback_email_paces`** (`db_schema/feedback_email_paces.{h,cpp}`), one row per queue worker (pin-down 12):
+- [x] 1.3 **`feedback_email_paces`** (`db_schema/feedback_email_paces.{h,cpp}`), one row per queue worker (pin-down 12):
 
 	| Column | Type | Notes |
 	|---|---|---|
@@ -232,8 +232,8 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	| `created_us`, `updated_us` | BIGINT | |
 
 	The worker changes their pace whenever they like (create and update). The row goes when their account does. Someone who loses the permissions keeps the row, and the job skips them.
-- [ ] 1.4 **`create_app_tables.cpp`:** the three places (`MakeAppTables`, `AppTableCreationOrder`, `PopulateAppTables`), admin column labels, and admin enums for every CHECK list (GD4 §1's pattern, if it has landed). All three tables are admin-only in Manage Data (pin-down 10).
-- [ ] 1.5 **Tests:**
+- [x] 1.4 **`create_app_tables.cpp`:** the three places (`MakeAppTables`, `AppTableCreationOrder`, `PopulateAppTables`), admin column labels, and admin enums for every CHECK list (GD4 §1's pattern, if it has landed). All three tables are admin-only in Manage Data (pin-down 10).
+- [x] 1.5 **Tests:**
 	- every CHECK refuses an unknown value;
 	- `ReportTargetMatchesKind`: a tip with a target, and an `out_of_date` without one, are both refused;
 	- `ClaimNeedsExactlyOneTarget`, across all four target columns;
@@ -242,11 +242,11 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- deleting a listing cascades its reports and claims;
 	- deleting a person cascades their reports, claims and email pace.
 
-	Then the live `--recreate_database` check (Mason runs it).
+	Then the live `--recreate_database` check (Mason runs it; tracked in §7.3).
 
 ### 2. table_helpers
 
-- [ ] 2.1 `TableHelpers::ListingReports` (`sql_util/table_helpers/listing_reports.{h,cpp}`):
+- [x] 2.1 `TableHelpers::ListingReports` (`sql_util/table_helpers/listing_reports.{h,cpp}`):
 	- `Insert`;
 	- `GetById`;
 	- `ListForPerson(personId)`, newest first;
@@ -259,7 +259,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- `DeleteDecidedBefore(cutoffUs)`.
 
 	**Tests:** each, with the domain filter shown keeping an events curator away from a guide report and a guide curator away from an event report; both see venue reports and tips.
-- [ ] 2.2 `TableHelpers::ListingClaims` (`sql_util/table_helpers/listing_claims.{h,cpp}`):
+- [x] 2.2 `TableHelpers::ListingClaims` (`sql_util/table_helpers/listing_claims.{h,cpp}`):
 	- `Insert`;
 	- `GetById`;
 	- `ListForPerson`;
@@ -271,7 +271,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- `ListApprovedForPerson(personId)`.
 
 	**Tests:** each, including `HasApprovedClaim` false for pending, rejected and revoked claims, and a series claim found for the series itself.
-- [ ] 2.3 `TableHelpers::FeedbackEmailPaces` (`sql_util/table_helpers/feedback_email_paces.{h,cpp}`):
+- [x] 2.3 `TableHelpers::FeedbackEmailPaces` (`sql_util/table_helpers/feedback_email_paces.{h,cpp}`):
 	- `GetForPerson(personId)`;
 	- `SetPace(personId, pace)`: inserts or updates;
 	- `StartFrom(personId, nowUs)`: the first-seen row, with the default pace;
@@ -281,8 +281,8 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 
 ### 3. business_logic (`business_logic/feedback/`)
 
-- [ ] 3.1 **`visitor_rate_limiter.{h,cpp}`:** `Feedback::VisitorRateLimiter`, moved from `PhotoRemovalRateLimiter` with the same behavior. Photo removal keeps its own instance and limits (3 and 20). Signed-out reports get a shared one (5 and 60), and signed-in reports one keyed by account (20, with no site-wide cap; pin-down 6). The report limits are read from the settings on each check, so a change applies at once. **Tests:** the photo-removal tests still pass unchanged, plus the new limits, and a full signed-out cap leaving a member free to send.
-- [ ] 3.2 **`listing_target.{h,cpp}`:** `ListingTarget { type, id }`, with:
+- [x] 3.1 **`visitor_rate_limiter.{h,cpp}`:** `Feedback::VisitorRateLimiter`, moved from `PhotoRemovalRateLimiter` with the same behavior. Photo removal keeps its own instance and limits (3 and 20). Signed-out reports get a shared one (5 and 60), and signed-in reports one keyed by account (20, with no site-wide cap; pin-down 6). The report limits are read from the settings on each check, so a change applies at once. **Tests:** the photo-removal tests still pass unchanged, plus the new limits, and a full signed-out cap leaving a member free to send.
+- [x] 3.2 **`listing_target.{h,cpp}`:** `ListingTarget { type, id }`, with:
 	- `Parse(typeText, id)`;
 	- `ColumnFor(type)`;
 	- `DomainsFor(target)` (pin-down 10);
@@ -293,7 +293,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- `SeriesOf(transaction, target)`: an event's series, if it has one, for pin-down 8's series claims.
 
 	**Tests:** every type both ways, an unknown type, a missing row, health and not, each path, and the stamp on each table.
-- [ ] 3.3 **`report_helper.{h,cpp}`** (`Feedback::ReportHelper`):
+- [x] 3.3 **`report_helper.{h,cpp}`** (`Feedback::ReportHelper`):
 	- **`Submit(transaction, request, viewer, limiters, visitor, nowUs)`**, in this order:
 		- the spam trap;
 		- signed out while the switch is off (§3.8): refused with `SIGN_IN_REQUIRED`;
@@ -313,14 +313,14 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- an owner update refused without an approved claim, and marked `from_owner` with one;
 	- a series claimant's report on one of its events marked `from_owner`;
 	- edit and withdraw refused once decided, and refused for someone else's report.
-- [ ] 3.4 **`claim_helper.{h,cpp}`** (`Feedback::ClaimHelper`): `Submit` (signed in, confirmed email, claimable type (venue, organization, service listing or series), no live claim), `UpdateOwn`, `DeleteOwn`, `ListOwn`, and `Review(id, decision, notes, reviewer)` with the claimant's email (`FormatString` templates, `NormalizeCrLf`, `::Mail::LoadSenderAddress`). **Tests:** each rule, both emails, and revoking.
-- [ ] 3.5 **`feedback_queue_helper.{h,cpp}`:**
+- [x] 3.4 **`claim_helper.{h,cpp}`** (`Feedback::ClaimHelper`): `Submit` (signed in, confirmed email, claimable type (venue, organization, service listing or series), no live claim), `UpdateOwn`, `DeleteOwn`, `ListOwn`, and `Review(id, decision, notes, reviewer)` with the claimant's email (`FormatString` templates, `NormalizeCrLf`, `::Mail::LoadSenderAddress`). **Tests:** each rule, both emails, and revoking.
+- [x] 3.5 **`feedback_queue_helper.{h,cpp}`:**
 	- `ListForWorker(transaction, viewer)`: reports and claims the viewer may act on;
 	- `Resolve(id, outcome, notes, stampVerified, notify, reviewer)`: decides, stamps through `ListingTarget::StampVerified` when asked, and sends the "we looked" email when asked and possible;
 	- `Summary(viewer)`.
 
 	**Tests:** domain filtering per kind of curator, an admin seeing all, the stamp set only when ticked, the email only when ticked, and a decided item refused a second decision.
-- [ ] 3.6 **`feedback_notifications.{h,cpp}`** (pin-down 12):
+- [x] 3.6 **`feedback_notifications.{h,cpp}`** (pin-down 12):
 	- `Workers(transaction)`: everyone holding `manage_events` or `manage_guide` through a role, with a confirmed email, each once, with their domains;
 	- `GetEmailPace(viewer)` and `SetEmailPace(viewer, pace)`, for the worker's own choice;
 	- `RunFeedbackNotifications(transaction, db, secrets, mail, nowUs)`: for each worker, the new items in their domains since `told_through_us`, sent per their pace, then their stamps move forward;
@@ -335,8 +335,8 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- no reporter address or message in any email;
 	- a mail failure records an admin alert and still moves that worker's stamps;
 	- the purge follows the setting, and keeps pending items and claims.
-- [ ] 3.7 **Photo removal joins the queue** (OQ2): `PhotoRemovalRequestHelper::Send` also inserts a `photo_removal` report, with the event or series as its target and the photo named. The email goes exactly as today. A curator takes the photo down in the event editor, then resolves the item. **Tests:** CM3's tests unchanged, plus the stored row, and the row stored even when every email fails.
-- [ ] 3.8 **`feedback_settings.{h,cpp}`:** `Feedback::LoadFeedbackSettings` and `SaveFeedbackSettings`, as `Events::LoadGallerySettings` does it (`config_secrets`, keys in `app_secret_keys.h`):
+- [x] 3.7 **Photo removal joins the queue** (OQ2): `PhotoRemovalRequestHelper::Send` also inserts a `photo_removal` report, with the event or series as its target and the photo named. The email goes exactly as today. A curator takes the photo down in the event editor, then resolves the item. **Tests:** CM3's tests unchanged, plus the stored row, and the row stored even when every email fails.
+- [x] 3.8 **`feedback_settings.{h,cpp}`:** `Feedback::LoadFeedbackSettings` and `SaveFeedbackSettings`, as `Events::LoadGallerySettings` does it (`config_secrets`, keys in `app_secret_keys.h`):
 	- `feedback_keep_days`: 365 by default, 30 to 1,825 (pin-down 13), else `KEEP_DAYS_OUT_OF_RANGE`;
 	- `feedback_accept_signed_out`: true by default (pin-down 5);
 	- `feedback_message_max_length`: 2,000 by default, 200 to 5,000 (pin-down 4);
@@ -347,7 +347,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 ### 4. endpoints
 
 All thin: check, authorize, call business_logic. Each TU is anchored in `RegisterAllEndpoints()` with the `volatile` anchor.
-- [ ] 4.1 **`listing_reports.{h,cpp}`:**
+- [x] 4.1 **`listing_reports.{h,cpp}`:**
 	- `POST /api/listing_reports`: public, with the CSRF exemption for this path only and `Auth::ResolveClientIp` as the visitor. It **never reads the session**: it always sends as signed out, even when the visitor is signed in (v0.4);
 	- `POST /api/listing_reports/mine`: the same body, sent as the signed-in member, through the CSRF check (401 signed out). The owner kinds come only this way. The form posts here when signed in (v0.4);
 	- `GET /api/listing_reports/policy`: public, `{ accepts_signed_out, message_max_length }`, so the form knows what to show (pin-downs 4 and 5);
@@ -356,14 +356,14 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- `DELETE /api/listing_reports/<int>`.
 
 	**Tests:** sent signed out and signed in; signed out with the switch off (401 with `SIGN_IN_REQUIRED`); the policy route both ways; past the CSRF guard on this route and nowhere else; the spam trap; the rate limit (429 with `RATE_LIMITED`); a 400 naming the field; and someone else's report is a 404.
-- [ ] 4.2 **`listing_claims.{h,cpp}`:**
+- [x] 4.2 **`listing_claims.{h,cpp}`:**
 	- `POST /api/listing_claims`;
 	- `GET /api/listing_claims/mine`;
 	- `PATCH /api/listing_claims/<int>`;
 	- `DELETE /api/listing_claims/<int>`.
 
 	**Tests:** signed-out is a 401; an unconfirmed email is refused; edit and delete only your own.
-- [ ] 4.3 **`admin_feedback.{h,cpp}`:**
+- [x] 4.3 **`admin_feedback.{h,cpp}`:**
 	- `GET /api/admin/feedback/reports?status=&members_only=&limit=&offset=`;
 	- `POST /api/admin/feedback/reports/<int>/resolve`;
 	- `POST /api/admin/feedback/reports`: a curator adds a tip by hand (OQ10);
@@ -376,9 +376,9 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- `GET` and `PATCH /api/admin/feedback/settings`: the keeping period and the signed-out switch (§3.8). These need `admin_portal`, as honuware's upload-limit setting does, because they're site policy.
 
 	**Tests:** a member is a 403; each kind of curator sees and decides only their items; an admin sees all; a curator can set their own pace but not another's; a curator is a 403 on the settings, and an out-of-range period is a 400 naming the field.
-- [ ] 4.4 **The job routes:** `POST /api/admin/notify_feedback_queue` and `POST /api/admin/purge_old_feedback`, gated by `run_scheduled_jobs` like EV4's. **Tests:** the permission, and the counts returned.
-- [ ] 4.5 **Tests across the routes:** `FeedbackRoutesAreAnchored` (each route answers in a Release-style build, which the test-count floor also guards).
-- [ ] 4.6 **The scheduler:** two rows in the helper's job catalog (EV4 §4's table): `notify_feedback_queue` every 300 seconds (pin-down 12) and `purge_old_feedback` every 86,400. **Tests:** the catalog test lists both.
+- [x] 4.4 **The job routes:** `POST /api/admin/notify_feedback_queue` and `POST /api/admin/purge_old_feedback`, gated by `run_scheduled_jobs` like EV4's. **Tests:** the permission, and the counts returned.
+- [x] 4.5 **Tests across the routes:** `FeedbackRoutesAreAnchored` (each route answers in a Release-style build, which the test-count floor also guards). *(Done another way, v0.4: each route's own test file fails with a 404 if its TU isn't linked, so there's no separate anchor test.)*
+- [x] 4.6 **The scheduler:** two rows in the helper's job catalog (EV4 §4's table): `notify_feedback_queue` every 300 seconds (pin-down 12) and `purge_old_feedback` every 86,400. **Tests:** the catalog test lists both.
 
 ### 5. client
 
@@ -420,7 +420,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 ### 6. test_helper
 
-- [ ] 6.1 Commands (short aliases chosen so none collide):
+- [x] 6.1 Commands (short aliases chosen so none collide): *(Built with snake_case flags such as `--target_type` and `--person_id`, a few extra flags, and the aliases `cr`, `lr`, `rr`, `cc`, `rc` and `ep`; see v0.5.)*
 	- `create-report --kind --target-type --target-id [--message] [--person]`;
 	- `list-reports [--status]`;
 	- `resolve-report --id [--dismiss] [--verify]`;
@@ -432,7 +432,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 ### 7. Gates
 
-- [ ] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end.
+- [ ] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end. *(12/4: Linux 2,799 passed against the floor of 2,562. Windows hasn't run yet because there wasn't enough free memory. Once it passes, raise the floor and tick this.)*
 - [x] 7.2 Vitest green with the count. `ng build` for local, development and production. *(12/4: 84 files, 703 tests; all three builds succeed. Production's initial-bundle budget warning predates CM1, at 913.92 kB against 911 kB on 11/12.)*
 - [ ] 7.3 Live seed check after §1 (destructive, announced; Mason runs it).
 - [ ] 7.4 **Manual loop (Mason), on a phone as well as desktop:**

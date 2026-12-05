@@ -433,8 +433,8 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 ### 7. Gates
 
-- [x] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end. *(12/5: Windows: 2,799 passed. Linux: 2,799 passed. Floor raised from 2,562 to 2,789 in `build_and_test.sh`. 12/5, after the walkthrough's three server fixes: re-gate running; floor set to 2,792 for an expected 2,802.)*
-- [x] 7.2 Vitest green with the count. `ng build` for local, development and production. *(12/4: 84 files, 703 tests; all three builds succeed. Production's initial-bundle budget warning predates CM1, at 913.92 kB against 911 kB on 11/12. 12/5, after the walkthrough fixes: 84 files, 713 tests.)*
+- [x] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end. *(12/5: Windows: 2,799 passed. Linux: 2,799 passed. Floor raised from 2,562 to 2,789 in `build_and_test.sh`. 12/5, after the walkthrough's three server fixes: Windows: 2,802 passed. Linux: 2,802 passed, at the pinned SHA. Floor raised to 2,792.)*
+- [x] 7.2 Vitest green with the count. `ng build` for local, development and production. *(12/4: 84 files, 703 tests; all three builds succeed. Production's initial-bundle budget warning predates CM1, at 913.92 kB against 911 kB on 11/12. 12/5, after the walkthrough fixes: 84 files, 713 tests; all three builds succeed, and production's initial bundle is 914.26 kB, with the same budget warning.)*
 - [ ] 7.3 Live seed check after §1 (destructive, announced; Mason runs it).
 - [ ] 7.4 **Manual loop (Mason), on a phone as well as desktop:** *(12/5: Claude ran every step below in Playwright against a throwaway database, at desktop (1440×900) and phone (390×844) sizes, and fixed the bugs it found (v0.6). Mason's click-by-click steps, with screenshots: [[CM1 — Manual verification]].)*
 	- signed out, report a venue closed with a date; it appears in the queue;

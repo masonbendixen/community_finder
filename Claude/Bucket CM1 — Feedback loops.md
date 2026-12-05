@@ -620,3 +620,5 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- Manage Data's Create (honuware's page) stays on the form with no confirmation. Making the Guide Curator role there works, but looks as if nothing happened.
 	- The header asks for a profile photo for people without one (`get_scaled_photo` 400/404 in the console). This predates CM1.
 	- Photo-removal requests are limited to 3 per visitor per hour, and signed-out reports to 5. A manual run has to stay under those, or wait.
+
+	Gates after the fixes: Windows: 2,802 passed. Linux: 2,802 passed (pinned SHA, floor 2,792). Vitest: 84 files, 713 tests. `ng build` succeeds for local, development and production.

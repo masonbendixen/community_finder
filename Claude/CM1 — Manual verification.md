@@ -12,7 +12,7 @@ tags:
 
 These are the steps for [[Bucket CM1 — Feedback loops]] §7.4. On 12/5, Claude ran every one of them in Playwright, at desktop (1440×900) and phone (390×844) sizes. The run used a throwaway copy of the database, and a local catcher took all the mail. The bugs it found are fixed (CM1 v0.6), so these steps describe what the screen shows now. The pictures come from that run.
 
-**Phone checks:** use your phone on the same network, or Chrome's device toolbar (F12, then the phone icon, then "iPhone 12 Pro", which is 390×844). Each step below is the same at both sizes unless it says otherwise. On a phone the header shows only your first name, so the account menu opens from your name.
+**Phone checks:** use your phone on the same network, or Chrome's device toolbar (F12, then the phone icon, then "iPhone 12 Pro", which is 390×844). Each step below is the same at both sizes unless it says otherwise. Your **account menu** is your first name, at the right of the purple header. It holds My account, My submissions, Your contributions and Logout, and for admins and curators **Admin Dashboard** and **Manage Data** too.
 
 # Before you start
 
@@ -46,7 +46,7 @@ These are the steps for [[Bucket CM1 — Feedback loops]] §7.4. On 12/5, Claude
 
 # 2. Resolve it, and mark the venue verified
 
-1. In the main window, as admin, open **Admin** from your account menu.
+1. In the main window, as admin, open **Admin Dashboard** from your account menu.
 	- *You'll see:* a **Feedback** tile, "Reports, tips and claims about listings", with "*N* waiting".
 2. Click **Feedback**.
 	- *You'll see:* an **Email me about new items** card, then the tabs **Reports & tips** and **Claims**. Under them are the filters **New / Done / Dismissed / All**, a **Members only** switch and an **Add a tip** button.
@@ -76,7 +76,7 @@ These are the steps for [[Bucket CM1 — Feedback loops]] §7.4. On 12/5, Claude
 	- *You'll see:* "Thanks. We'll check it. We don't keep reports about health services with your account, so this one won't be under Your contributions."
 3. Open an organization (**Guide**, then **Organizations**), report **There's something new**, and Send.
 	- *You'll see:* "Thanks. We'll check it. You'll find it under Your contributions."
-4. Open **Your contributions** from Riley's name in the header.
+4. Open **Your contributions** from Riley's account menu.
 	- *You'll see:* the organization report, with **Edit** and **Withdraw**. The health report isn't there. The page says "Reports about health services aren't kept with your account, so they don't show here."
 5. Click **Edit** and change the kind to **It's closed**. Pick a date, change the message, and click **Save**. The card shows the new kind and date.
 6. Click **Withdraw**, then **Keep it**. Nothing changes. Click **Withdraw**, then **Withdraw it**, and the card goes.
@@ -117,11 +117,11 @@ These are the steps for [[Bucket CM1 — Feedback loops]] §7.4. On 12/5, Claude
 
 Casey gets the existing **curator** role (events). Gale gets a new **Guide Curator** role (guide).
 
-1. **Make the role.** Go to **Admin**, then **Manage Data**. In the **Table** list, choose **Roles**, then click **New Item**. Enter Name "Guide Curator" and a description, then click **Create**.
+1. **Make the role.** Open **Manage Data** from your account menu. In the **Table** list, choose **Roles**, then click **New Item**. Enter Name "Guide Curator" and a description, then click **Create**.
 	- The page stays on the form, with no message. That's honuware's page. To check that it worked, choose **Roles** in the Table list again: Guide Curator is now a row.
 2. **Give it the permission.** On the **Guide Curator** row, click the **Role Permissions** chip, then **New Item**. If **Role** isn't already filled in, pick **Guide Curator**. For **Permission**, type `manage_guide` and pick it. Click **Create**. Back on Role Permissions, the role's list shows "Guide Curator · manage_guide".
-3. **Give out the roles.** Go to **Admin**, then **Roles & Permissions**. Under **Role**, choose **curator**. In **Add a person**, type "casey", pick Casey, and click **Add**. Then choose **Guide Curator** and add Gale the same way.
-4. **Casey.** Sign in fresh, in a private window, so the new role takes effect. Open **Admin**.
+3. **Give out the roles.** Open **Admin Dashboard**, then the **Roles & Permissions** tile. Under **Role**, choose **curator**. In **Add a person**, type "casey", pick Casey, and click **Add**. Then choose **Guide Curator** and add Gale the same way.
+4. **Casey.** Sign in fresh, in a private window, so the new role takes effect. Open **Admin Dashboard** from Casey's account menu.
 	- *You'll see:* the tiles **Events**, **Feedback** ("*N* waiting") and **Manage Data** ("Browse and edit the events tables").
 	- On Feedback: event reports, venue reports and tips, but no organization or service reports. The pace card ends "Photo-removal requests still email you at once." **Claims** shows series and venue claims, but no organization or service claims.
 5. **Gale.** Sign in fresh. The tiles are **Feedback** and **Manage Data** ("Browse and edit the guide tables").
@@ -163,7 +163,7 @@ Casey gets the existing **curator** role (events). Gale gets a new **Guide Curat
 
 # 10. The signed-out switch
 
-1. As admin, open **Admin**, then **Site settings**. In the **Feedback** card, turn off **Accept reports and tips from people who aren't signed in**. Click **Save**; the toast says "Saved."
+1. As admin, open **Admin Dashboard**, then the **Site settings** tile. In the **Feedback** card, turn off **Accept reports and tips from people who aren't signed in**. Click **Save**; the toast says "Saved."
 2. In a private window, on any guide page, click **Something wrong or out of date? Tell us**. You'll see only **Sign in to tell us** and **Cancel**. **Tell us what we're missing** shows **Your tip** with **Sign in to tell us**. **Ask us to remove a photo** still opens its form.
 3. Click **Sign in to tell us**. It goes to the sign-in page, and after you sign in it brings you back to the page you were on.
 4. Turn the switch back on and click **Save**.

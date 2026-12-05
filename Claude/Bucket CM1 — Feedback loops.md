@@ -390,35 +390,42 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- *Alternative:* an email for every item, as photo removal does. That's simple but noisy once reports flow.
 	- *Alternative:* no email, only the dashboard's count.
 	- **What I need from you:** "hourly", "every item", or "dashboard only".
-	- Mason- I'd like individual moderators to be able to configure this and have the option between email per item, one a day, one an hour, and none / login to 
+	- Mason- I'd like individual moderators to be able to configure this and have the option between email per item, one a day, one an hour, and none / login to site.
 5. **What can be claimed?**
 	- *Rec: venues, organizations and service listings at launch.* Those are the businesses and groups with someone to claim them.
 	- *Alternative:* series too, for organizers of recurring nights. Series are Stream A's, and their organizer often isn't the venue. It's a small addition later.
 	- **What I need from you:** "agreed" or "add series".
+	- Mason- Let's add the series.
 6. **What does an approved claim give, and does the public see it?**
 	- *Rec:* the owner can send updates and "everything's still right", marked for curators, and sees their listings. **No public badge at launch:** "Claimed" can read like an endorsement, and the listing policy says listings are editorial.
 	- *Alternative:* a quiet "Managed with its team" line on the listing, which RT5's outreach kit could use ("claim your listing").
 	- **What I need from you:** "agreed" or "show the line".
+	- Mason- Agreed
 7. **How does a curator check a claim?**
 	- *Rec: the curator's judgment, with what they checked written in the notes.* Good signs: the claimant's confirmed email is at the business's own domain; or they post a code we give them from the business's official account; or the business answers our message at its listed contact. The form asks which they can do.
 	- *Alternative:* a phone call to the listed number for every claim. That's surer, but slow for a volunteer team.
 	- **What I need from you:** "agreed", or what you'd require.
+	- Mason- Let's go with the recommendation. Phone calls are a pain in the ass.
 8. **Should resolving a report mark the listing verified?** GD1 says only a human check stamps "Verified".
 	- *Rec: only when the curator ticks "I checked the facts".* A dismissed report never stamps.
 	- *Alternative:* never from the queue; verifying stays in the admin editor only.
 	- **What I need from you:** "agreed" or "never".
+	- Mason- Agreed
 9. **How long should decided items be kept?**
 	- *Rec: a year after they're decided, then deleted by the daily job.* That's long enough to see a pattern ("this bar keeps getting reported"), with nothing kept forever. Pending items and claims stay.
 	- *Alternative:* 90 days, or forever.
 	- **What I need from you:** "a year", or another period.
+	- Mason- Let's make this a setting in the admin panel but default to a year.
 10. **Newsletter replies as tips (before RT3 exists).** The brainstorm's tips lane is "from newsletter replies". There's no newsletter yet.
 	- *Rec:* `/tips` now, plus "Add a tip" in the queue, so a curator can paste in a reply or an email with `source` set to `newsletter` or `email`. Automatic intake waits for RT3's provider.
 	- *Alternative:* wait for RT3 before building tips at all.
 	- **What I need from you:** "agreed" or "wait".
+	- Mason- I'll go with the recommendation.
 11. **Reports about health services.** Pin-down 11 never ties a health-listing report to an account. The reporter can still leave an address on purpose.
 	- *Rec: keep that rule, and add it to RT2's counsel question list* with CM2's health question.
 	- *Alternative:* treat health reports like any other, which is simpler but ties an account to a clinic.
 	- **What I need from you:** "agreed" or "treat them the same".
+	- Mason- Agreed.
 
 # Change Log
 

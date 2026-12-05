@@ -298,6 +298,7 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 	- *Rec: service listings only, at launch.* That's the gap the idea came from: "who to hire". Bars and leagues already have their editorial profile, and "recommended" on a bar invites a popularity contest.
 	- *Alternative:* organizations too (a recommended league or chorus), using the same table with an `organization_id` column. It's a small addition later.
 	- **What I need from you:** "agreed" or "add organizations".
+	- Mason
 2. **Health services: recommend them at all?** The outline says counts only, never names. But even an unnamed record that an account recommended an HIV clinic is health data under MHMDA, because we could tie it back.
 	- *Rec: build the keyed-hash design (pin-down 6), but leave it switched off until counsel answers (§0.2).* The rest of CM2 doesn't wait on it.
 	- *Alternative:* never take recommendations on health services; editorial covers them.

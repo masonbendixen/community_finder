@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.3
+Version: 0.4
 tags:
 ---
 
@@ -348,8 +348,9 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 
 All thin: check, authorize, call business_logic. Each TU is anchored in `RegisterAllEndpoints()` with the `volatile` anchor.
 - [ ] 4.1 **`listing_reports.{h,cpp}`:**
-	- `POST /api/listing_reports`: public, with the CSRF exemption for this path only, `Auth::ResolveClientIp` as the visitor, and the signed-in person if there is one;
-	- `GET /api/listing_reports/policy`: public, `{ acceptsSignedOut, messageMaxLength }`, so the form knows what to show (pin-downs 4 and 5);
+	- `POST /api/listing_reports`: public, with the CSRF exemption for this path only and `Auth::ResolveClientIp` as the visitor. It **never reads the session**: it always sends as signed out, even when the visitor is signed in (v0.4);
+	- `POST /api/listing_reports/mine`: the same body, sent as the signed-in member, through the CSRF check (401 signed out). The owner kinds come only this way. The form posts here when signed in (v0.4);
+	- `GET /api/listing_reports/policy`: public, `{ accepts_signed_out, message_max_length }`, so the form knows what to show (pin-downs 4 and 5);
 	- `GET /api/listing_reports/mine`;
 	- `PATCH /api/listing_reports/<int>`;
 	- `DELETE /api/listing_reports/<int>`.
@@ -581,3 +582,13 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- **OQ3:** open, with the switch (pin-downs 5 and 6 as written in v0.2).
 	- **OQ12:** the photo-removal email ignores the pace (§5.6 says so).
 	- **More settings,** following Mason's CM2 instruction that numbers like these default to admin settings: the message length (2,000; the database allows 5,000) and the three hourly limits (§3.8, §5.8), plus `messageMaxLength` on the policy route.
+- **12/4/2026 (v0.4)** — **Server built (§1–§4).** What changed from the plan while building it:
+	- **The signed-in report gets its own route (security).** The plan had the CSRF-exempt `POST /api/listing_reports` also attach the signed-in person. That would let another site forge a report under a member's name, and honuware's `AllowWithoutToken` contract says an exempt route must not act for a signed-in person. So the public route never reads the session and always sends as signed out, and members post to `POST /api/listing_reports/mine`, which keeps the CSRF check (§4.1). §5.2's form picks the route by whether the visitor is signed in.
+	- **API names are snake_case** like every other route: the policy route returns `accepts_signed_out` and `message_max_length`, and the settings route uses each setting's config key (`feedback_keep_days`, …) as its field name.
+	- **A reporter's own view leaves out the curator's notes; a claimant's view includes them,** since OQ7 makes the note the claimant's answer.
+	- **Table helpers gained** `CountNew(domains)`, an upper bound on `ListNewSince`, `ListPendingSince` and `CountPending` for claims, a `fromStatus` guard on `Decide` (so two curators can't both decide one item), and `MoveToldThrough`.
+	- **The told-through stamp moves to the newest item told, not to "now",** so an item committed during a run is still found by the next one.
+	- **More error codes:** `BAD_KIND`, `BAD_DATE`, `BAD_VALUE`, `NOT_FOUND`, `EMAIL_NOT_CONFIRMED` and `ALREADY_CLAIMED`, shared through `feedback_result.h`. Status codes: 401 `SIGN_IN_REQUIRED`, 403 `EMAIL_NOT_CONFIRMED` and `NOT_OWNER`, 404 `NOT_FOUND`, 429 `RATE_LIMITED`, 400 for the rest.
+	- **Three more CHECKs** than §1 lists, so the database holds the limits the helpers check: `listing_reports_effective_date_check` (a date only on `closed` and `moved`), `listing_reports_lengths_check` (path 300, title 200, message 5,000, photo 500, reply address 254) and `listing_claims_how_to_verify_check` (1,000 at most).
+	- **§4.5:** no separate anchor test. Every route is exercised through the app's routes in its own test file, which fails with a 404 if its TU isn't linked, and the test-count floor guards Release.
+	- **The photo-removal form** now sends `target_type` and `target_id` (§3.7), so its queue item names the event or series. Without them it's emailed as before and not queued.

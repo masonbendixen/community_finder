@@ -972,11 +972,34 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 				- **By default, suggestions wait for an admin** in the search-term list. An admin setting can add them automatically instead. A term decides which pages the worker fetches and spends the search budget, so a person looks first until the suggestions prove good.
 				- **A share of each day's searches goes to newer terms,** so a new term gets a fair trial before its yield judges it. The share is an admin setting, default 20%.
 				- **Yield is counted from our own records** (pages fetched, events accepted), not from stored search results.
+			- **Spacing the searches out** *(12/4, from Mason's note):* run a subset each day within the free allowance, and the best terms about weekly for fresh content.
+				- **A monthly search budget** is an admin setting, defaulting to 1,000 (Brave's $5 free credit).
+					- Each day's allowance is what's left this month divided by the days left. An unused search carries forward, and the month can't overrun.
+					- A pass stops at the allowance.
+				- **Each term has a cadence and a next-due date,** like a source's scan tier:
+					- **Proven** (it led to an accepted event in its last 4 runs): weekly.
+					- **Steady** (pages pass the screen, but no accepted events yet): every two weeks.
+					- **New:** three trial runs over its first three weeks, from the 20% share. Then it's judged.
+					- **Weak** (no accepted events in its last 6 runs): monthly. Haiku's weekly call may suggest retiring it.
+					- **Seasonal:** runs only in a window before its date, such as six weeks before Pride.
+
+					An admin can pin any term's cadence. The thresholds (4 runs, 6 runs, 3 trials) are admin settings.
+				- **Brave's `freshness` parameter keeps reruns fresh.** Each run after the first asks only for pages Brave found since that term's last run (a date range). A weekly proven term therefore returns the past week's new pages, not the same 20 results again.
+					- A term's first run has no date limit, so it can find standing pages such as a venue's calendar.
+				- **Each day's order:**
+					1. overdue proven terms;
+					2. the new-term share;
+					3. the rest, most overdue first.
+
+					Whatever the allowance doesn't reach waits for tomorrow.
+				- **One request per term per run,** returning 20 results, Brave's maximum. A further page is another request, so we don't page at first.
+				- **Sites we can't use are ruled out in the query** with `-site:` (Facebook, Instagram, Eventbrite, Meetup), so results aren't spent on them.
+				- **It fits easily.** 1,000 a month is about 33 a day. Forty proven terms weekly use about 170 a month, which leaves about 800 for everything else: room for a few hundred terms on rotation.
 			- **A result that's a whole calendar,** like a new venue's events page, becomes a suggested source for a curator to approve, not a one-off scan.
 	- *Rec: yes, as EV5's second phase,* after the source-list scanner has run for a month and the curator load is known. Use Haiku as the filter, and Jev only if volume grows a lot.
 	- *Alternative:* build it into the first version. That's more coverage at launch, but two new flows to tune at once, with no baseline for curator load.
 	- *Alternative:* not now.
-	- **What I need from you:** "second phase", "first version" or "not now". Also "agreed" on the term suggestions (approval by default, 20% for new terms), or your changes.
+	- **What I need from you:** "second phase", "first version" or "not now". Also "agreed" on the term suggestions (approval by default, 20% for new terms) and on the spacing (monthly budget, cadence tiers, freshness), or your changes.
 
 # Change Log
 
@@ -1003,4 +1026,5 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 
 	"The short answer" points to the revision. A new subsection, "Also considered: TypeSafe AI's Jev", from Mason's question: it can't do the scanner's main job, and isn't worth a second vendor for the yes/no checks. **New OQ11:** a web-search discovery pass with a cheap first filter, from Mason's follow-up note. Its search costs were then corrected from each service's own pricing page: about $0 a month at launch volume on Brave or Tavily, not "$1–7". The services' terms were added, along with Firecrawl, Gemini grounded in Google Search, Claude's web search tool, the end of Google's Custom Search API and the end of Bing's search API, from Mason's questions. Also added to OQ11:
 	- what we store comes from the fetched page, never from a snippet;
-	- Haiku suggests search terms weekly, and they wait for an admin by default. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.
+	- Haiku suggests search terms weekly, and they wait for an admin by default;
+	- spacing: a monthly search budget spread over the days left, a cadence tier per term, and Brave's `freshness` range on reruns. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.

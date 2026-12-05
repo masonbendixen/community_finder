@@ -413,8 +413,9 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 - [ ] 5.8 **Site settings** (`/admin/settings`, admins only): a "Feedback" card beside the upload limit, with honuware controls first.
 	- "Keep decided reports and tips for [365] days" (30 to 1,825). Shortening it says older decided items go at the next nightly clean-up.
 	- "Accept reports and tips from people who aren't signed in" (on).
+	- The message length and the three hourly limits (pin-downs 4 and 6).
 
-	**Specs:** loading, saving each, the range error, and the mock keeping both.
+	**Specs:** loading, saving each, the range errors, and the mock keeping them all.
 
 ### 6. test_helper
 
@@ -449,7 +450,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 *(Numbered for inline answers; recommendations included so "agreed" suffices.)*
 
-*Mason answered all eleven on 12/4. Nine are decided. OQ1 (a question back) and OQ3 (on the fence) have replies and are still open. OQ12 is new, raised by OQ2 and OQ4 together.*
+*Mason answered all eleven on 12/4, then the follow-ups on OQ1 and OQ3 and the new OQ12 the same day. All twelve are decided.*
 
 1. **Who works the queue?** Reports are about things that belong to two streams.
 	- *Rec: whoever can edit the thing, with no new permission.* `manage_events` holders get events and series. `manage_guide` holders get the guide's listings. Both get venues and tips. Admins get everything. The person who gets the report can fix it.
@@ -465,6 +466,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 		- **It earns its place only if you want people triaging whom you wouldn't trust to edit,** such as a brand-new volunteer. It can be added later: a seed line, a role, and the queue's domain filter learning "everything". Nothing in the tables depends on it.
 	- **What I need from you now:** "agreed" (curators work the queue) or "new permission".
 	- Mason- Let's just keep it based on a permission that can actually resolve the issues. Having a triage permission that can't actually make the changes seems unnecessary.
+	- **Decided (12/4): whoever can edit the thing works its queue items,** with no new permission (pin-down 10). The "if OQ1 goes the other way" line is gone from both this doc's and CM2's shared section.
 2. **Should photo-removal requests join the queue?** Today the email is the request: nothing is stored, so nobody can see whether a request was handled. The photo policy promises a day.
 	- *Rec: yes.* The form, the route and the email stay exactly as they are. The request is also stored as a `photo_removal` report, so it shows in the queue until someone resolves it.
 	- *Alternative:* leave photo removal as email only.
@@ -491,6 +493,8 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- *Alternative:* open with no switch, as first drafted.
 	- **What I need from you now:** "open with the switch", "sign-in for everything", or "open, no switch".
 	- Mason- Open with the switch.
+	- **Decided (12/4): open, with the switch,** as pin-downs 5 and 6 describe. Following Mason's CM2 instruction that numbers like these be settings, the three hourly limits are admin settings too (§3.8).
+		- CM2 left health services out of recommendations entirely (its OQ2), but its health-service suggestions still come here as tips, so the cost noted above stands if the switch is ever turned off.
 4. **How should the queue's workers hear about new items?**
 	- *Rec: one email an hour at most, per worker, listing what's new for them.* Photo removal keeps its own email at once, because it's urgent.
 	- *Alternative:* an email for every item, as photo removal does. That's simple but noisy once reports flow.
@@ -545,7 +549,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- *Alternative:* treat health reports like any other, which is simpler but ties an account to a clinic.
 	- **What I need from you:** "agreed" or "treat them the same".
 	- Mason- Agreed.
-	- **Decided (12/4): keep the rule.** RT2 has no doc yet, so the outline's RT2 entry now names this question, with CM2 OQ2's, for its counsel review.
+	- **Decided (12/4): keep the rule.** RT2 has no doc yet, so the outline's RT2 entry now names this question for its counsel review. CM2's own health question went away when its OQ2 chose "never". RT2's entry carries CM2's §0.2 questions instead.
 
 *Added 12/4 from the answers to OQ2 and OQ4.*
 
@@ -558,6 +562,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- *Alternative:* it follows each worker's pace, and the site address still gets every request at once, so someone always hears. That works only if someone reads the site inbox every day, which was CM3 OQ11's worry.
 	- **What I need from you:** "yes" or "follow the pace".
 	- Mason- Yes
+	- **Decided (12/4): yes.** The photo-removal email ignores the pace, and the pace control says so for `manage_events` holders (§5.6).
 
 # Change Log
 
@@ -571,3 +576,8 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- **OQ1:** answered Mason's question (the queue's worker also makes the fix; a queue-only role is the alternative).
 	- **OQ3:** a new recommendation written into pin-downs 5 and 6: open to everyone, with an admin switch to require sign-in, a member rate limit outside the anonymous cap, and `from_member` so the queue can show members' items alone.
 	- Also fixed: §3.3 no longer handles `photo_removal`, which only ever comes through CM3's route (§3.7).
+- **12/4/2026 (v0.3)** — **The last three decided.** Every open question is now answered.
+	- **OQ1:** curators work the queue, with no new permission. The conditional `manage_community` line is gone from the shared section, here and in CM2. CM2's items now include organizations, still `manage_guide`'s.
+	- **OQ3:** open, with the switch (pin-downs 5 and 6 as written in v0.2).
+	- **OQ12:** the photo-removal email ignores the pace (§5.6 says so).
+	- **More settings,** following Mason's CM2 instruction that numbers like these default to admin settings: the message length (2,000; the database allows 5,000) and the three hourly limits (§3.8, §5.8), plus `messageMaxLength` on the policy route.

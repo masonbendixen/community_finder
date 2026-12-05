@@ -326,26 +326,31 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 	- **Rec: announcement circles only** (`public_read` + `stewards_only`). No public-read circle where members post.
 	- **Alternative:** none at launch, and add announcement circles later.
 	- **What I need from you:** "announcement only", or "none".
+	- Mason- I'll go with your recommendation.
 4. **Reactions?** *(Q7 sub-question.)*
 	- **Background:** the brainstorm allowed "at most one low-heat reaction (or none at v1)".
 	- **Rec: none at v1.** Even one reaction becomes a score. A comment like "count me in" does the job.
 	- **Alternative:** one "thanks" reaction with no visible count, only shown to the author.
 	- **What I need from you:** "none" or "one".
+	- Mason- I've found reactions are really popular. I would like to allow them and have a variety of options.
 5. **The traction thresholds (§1.1).**
 	- **Background:** the brainstorm's Q7 rec named 1,000 newsletter subscribers. The metrics menu's Solid column has 1,000 weekly visitors; its Sustainability row has 4 hours per week.
 	- **Rec:** all four in §1.1: 1,000 subscribers, 1,000 weekly visitors for 4 weeks, curation at or under 4 hours per person per week for 4 weeks, and three groups with stewards.
 	- **Alternative:** stewards alone. If three real groups ask for it and have stewards, that's the traction that matters for a feature with no cold start.
 	- **What I need from you:** the numbers, or "agreed".
+	- Mason- I don't really understand what you are asking me here. Can you elaborate more?
 6. **The never-empty minimum.**
 	- **Background:** pin-down 2 keeps a new circle out of the directory until enough members join through its invite link.
 	- **Rec: 5 active members**, stewards included.
 	- **Alternative:** no minimum, relying on admin approval to check the group is real.
 	- **What I need from you:** a number, or "none".
+	- Let's make this an admin setting configurable thing and default to 5.
 7. **How are members named inside a circle?**
 	- **Background:** accounts have first and last names, and nothing else. Members see each other's names in a room.
 	- **Rec: first name and last initial** ("Levi K."). Enough to recognize someone from the league; less to search for.
 	- **Alternative:** a chosen display name per person, which needs a new column and a rule against impersonation; or full names.
 	- **What I need from you:** "first name + initial", "display name", or "full name".
+	- Mason- I like first names plus initials. I really hate bullshit 
 8. **Health-adjacent circles at launch?**
 	- **Background:** under MHMDA, membership in a sober or HIV-support circle is consumer health data. Pin-down 5 keeps membership private by design, but the data still exists.
 	- **Rec:** **sober circles yes** (sober is already one of the guide's scenes, and membership is private). **HIV-status and other health-condition circles not at launch;** the guide links to existing support groups instead. Counsel reviews both in §1.2.

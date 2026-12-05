@@ -4,7 +4,7 @@ Category: Claude
 Status: Active
 Authors: Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.6.1
+Version: 0.6.2
 tags:
 ---
 # Overview
@@ -56,7 +56,7 @@ Five tracks. Sizes: **S** ≈ 1–2 working sessions · **M** ≈ a focused week
 ## Track RT — Reach & trust
 
 - **RT1 — Brand & design system.** *(Rescoped 8/5 per Mason's OQ8 answer: centralize design from the start, designer friend (Ryan) involved later.)* A Claude-crafted design built **on the honuware tenant-theming machinery**, not beside it — [[Tenant Theming and Branding]] (KY vault, execution-ready 8/4) defines the token catalog (`--theme-primary/accent/…`, status-tone pairs, `--font-display/heading/body` with fonts-as-per-tenant-data, radii), content slots in `config_secrets` via extended `/api/site_info`, and framework-first placement (D11) with the `@honuware/ui` frontend lift scheduled **on CommunityFinder's clock** (its Phase 8). RT1 therefore = (a) the Beyond the Freeze **token value set** + wordmark/logo/favicon + content-slot values + OG-card design, authored in the same two-layer shape as Ryan's Figma Variables so his later involvement is a value-swap, not a rework — we are literally the theming doc's "prove it with a second studio" made real; (b) the CF-side adoption path: consume the theming machinery when its phases land (KY-first per OQ-T7), with the documented fallback of app-side static branding (exactly how KY runs today) if CF launches first. *S–M · needs the domain/name locked + coordination with the theming doc's phases · decided OQ8.* **Inherited contract (EV2 OQ4, 8/14):** the home-page `<app-upcoming-events-strip>` ships as soon as EV2 completes, whichever of EV2/RT1 lands first — EV2 mounts it directly on the current home page if first (a sanctioned exception to the shared-shell etiquette), or into the slot RT1 provides if the restyle lands first; RT1's home-page design must carry the strip. The RT1 bucket doc inherits this at draft time.
-- **RT2 — Trust & legal pages.** About ("founded and funded by"), listing policy / editorial independence (from GD1's draft), privacy policy, ToS, the counsel review (scoped: MHMDA posture + policies + trademark sanity check; it also carries CM1 OQ11's and CM2 OQ2's health-listing questions). *S + counsel turnaround · needs GD1, RT1-ish.*
+- **RT2 — Trust & legal pages.** About ("founded and funded by"), listing policy / editorial independence (from GD1's draft), privacy policy, ToS, the counsel review (scoped: MHMDA posture + policies + trademark sanity check; it also carries CM1 OQ11's health-listing question and CM2 §0.2's three referral-framing questions). *S + counsel turnaround · needs GD1, RT1-ish.*
 - **RT3 — Newsletter.** Provider pick, signup from first deploy, Thursday "This Week in Gay Seattle" digest (hand-assembled first, scheduler-assisted later), archive page. The retention spine. *M · needs EV2 live data.*
 - **RT4 — SEO & AI surface (site-wide).** Sitemap, robots.txt allowing OAI-SearchBot/PerplexityBot, Bing Webmaster + Google Search Console registration, OG-image infrastructure via the photo pipeline, structured-data conventions. (Event JSON-LD + ICS feeds moved into EV2 so Stream A is self-contained.) *S · needs a deployable site.* **Inherited contract (EV2 OQ5, 8/14):** EV2 lands **full** per-page metadata for event pages (title/description/canonical/OG tags via a shared `page-meta` helper) if it finishes first — RT4 adopts/extends that helper site-wide rather than redoing it; if RT4 lands first, EV2's pages adopt RT4's convention. Order-independent by design. RT4 keeps sitemap/robots, branded OG-image design, and the prerender/static-rendering call (client-injected OG tags are invisible to non-JS link-preview scrapers). The RT4 bucket doc inherits this at draft time. **Inherited follow-up (EV2 OQ10, 10/29): a pre-launch bundle-size pass.** Page weight affects search ranking, so it belongs with RT4. At EV2's exit the production initial bundle is 870 kB against a 500 kB budget. The pass covers two things:
 	- **The biggest file.** It is 685 kB: Angular itself, plus Angular Material and its toolkit at 303 kB. The honuware UI library is only 28 kB of it.
@@ -267,6 +267,9 @@ Naming: `Claude\Bucket <ID> — <Name>.md`. Standard structure (so you can revie
 
 # Change Log
 
+- **12/4/2026 (v0.6.2)** — Every CM1 open question is decided (v0.3). Mason answered [[Bucket CM2 — Crowd recommendations]]'s eleven, and its v0.2 has one new question, OQ12 (which groups take recommendations).
+	- CM2 drops health recommendations entirely, so RT2's entry now carries CM2 §0.2's referral-framing questions instead of a health one.
+	- **A Stream B ping from CM2 OQ3:** a `service_trades` vocabulary and a `service_listing_trades` join table, with `/api/guide/trades`. `service_kind` is unchanged. GD4's services load can file listings under trades.
 - **12/4/2026 (v0.6.1)** — Mason answered [[Bucket CM1 — Feedback loops]]'s open questions: nine decided, OQ1 and OQ3 still open with replies, and a new OQ12. The RT2 entry now lists CM1 OQ11's and CM2 OQ2's health-listing questions for its counsel review, since RT2 has no doc yet.
 - **12/4/2026 (v0.6)** — **Four bucket docs drafted** (all awaiting review), so every bucket in Tracks EV and CM now has one:
 	- [[Bucket EV5 — AI scanner & freshness verifier]]: 10 open questions. **It can't start until EV6 is built**, since it reuses EV6's `scan_runs`, fetcher and RSS reader. It departs from earlier docs in five places, listed in its "Where this departs from earlier docs" section. The two biggest:

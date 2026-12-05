@@ -873,3 +873,10 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- the code at `8e4651f`, and honuware's `service_account.h`, `api_client.h` and `http_client.h`.
 
 	It has 10 open questions and proposes one optional honuware change, **H16**. **EV6 is a hard dependency and isn't built.** "Where this departs from earlier docs" lists five departures from D5, EV1, EV4 and EV6.
+- **12/4/2026 (v0.1.1)** — **A new section, "The local-model option",** from Mason's note on OQ2. It evaluates running an open model at home instead of Claude:
+	- what the job needs, and candidate models;
+	- machines and prices, checked on the web on 12/4;
+	- the cost, and reasons for and against;
+	- how it fits the design, and a test to run before buying.
+
+	OQ2 has an answer and a revised recommendation: both backends, chosen by a setting. OQ3 and OQ8 have replies, and both wait on OQ2. Mason's other answers (OQ1, OQ4–7, OQ9 and OQ10) aren't folded in yet.

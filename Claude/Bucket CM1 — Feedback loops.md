@@ -157,7 +157,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 9. **Resolving.** A curator resolves (`resolved`) or dismisses (`dismissed`) an item, with notes. Two optional ticks:
 	- **"I checked the facts: mark the listing verified today"** (OQ8). This sets the listing's `last_verified_at_us`, the human act GD1 §5 asks for. `verified_stamped` records that it happened. Dismissing never stamps, and the tick isn't offered there.
 	- **"Let them know":** emails the reporter, if they gave an address or were signed in with a confirmed one. The email says only that we looked and what we did, in the curator's words.
-10. **Who sees what in the queue** (OQ1): each worker sees the items their permissions can act on (Shared with CM2). Admins see everything. Curators don't get the two tables in Manage Data. They use the queue page, which filters on the server.
+10. **Who sees what in the queue** (OQ1): each worker sees the items their permissions can act on (Shared with CM2). Admins see everything. Curators don't get this bucket's three tables in Manage Data. They use the queue page, which filters on the server.
 11. **Health listings.** A report about a service listing with `is_health` set **never stores `person_id`**, even when the reporter is signed in. It isn't shown under their contributions. They can still give a reply address on purpose. A report that a clinic closed isn't health data, but tying an account to a clinic could suggest it is (MHMDA). The rule stands (OQ11), and RT2's counsel review carries the question.
 12. **Telling the queue's workers: each picks their own pace** (OQ4).
 	- **Who's a worker:** everyone who holds `manage_events` or `manage_guide` through a role and has a confirmed email, each once (as photo removal's `Recipients` finds them). Admins hold both.
@@ -380,7 +380,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 ### 5. client
 
-- [ ] 5.1 **The seam:** `core/feedback-access/feedback-access.ts` (abstract), `.http.ts` and `.mock.ts`, wired in `app-access-providers.ts` and `.mock.ts`. The mock keeps reports and claims in memory so the offline demo works. **Specs:** each call over HTTP; the mock's rules match the server's.
+- [ ] 5.1 **The seam:** `core/feedback-access/feedback-access.ts` (abstract), `.http.ts` and `.mock.ts`, wired in `app-access-providers.ts` and `.mock.ts`. The mock keeps reports, claims, the worker's email pace and the two settings in memory so the offline demo works. **Specs:** each call over HTTP; the mock's rules match the server's.
 - [ ] 5.2 **`shared/components/report-listing`** (`app-report-listing`), modeled on `app-photo-removal-form`.
 	- A link, "Something wrong or out of date? Tell us", opens a short form in place: the four kinds as radio buttons, "Since when?" through `hw-simple-date` for `closed` and `moved`, the message, the optional reply address, the hidden `website` field, Send and Cancel.
 	- It checks the server's rules first, with the same words. When sent, it says "Thanks. We'll check it." If sending fails, it shows the site's address with the report written out.
@@ -422,7 +422,8 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- `list-reports [--status]`;
 	- `resolve-report --id [--dismiss] [--verify]`;
 	- `create-claim --person --target-type --target-id`;
-	- `review-claim --id --decision`.
+	- `review-claim --id --decision`;
+	- `set-email-pace --person --pace`.
 
 	**Tests:** registration, aliases and each command's output.
 
@@ -437,70 +438,133 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 	- send a tip; it says events go to the submit form;
 	- report a health listing while signed in; it isn't under "Your contributions";
 	- claim an organization, approve it in the queue, get the email, send "Everything's still right", and see it marked "from the listing's owner";
+	- claim a series, approve it, and report one of its dates cancelled; it's marked "from the listing's owner";
 	- an events curator and a guide curator each see only their own items;
-	- the digest arrives once, without any reporter's address or words, then stays quiet until something new comes in.
+	- try each email pace: "Each one" mails within five minutes per item; "At most hourly" sends one list, then stays quiet for the hour; "Never" sends nothing. No email shows a reporter's address or words;
+	- send a photo-removal request: its email arrives at once as today, and it's in the queue until resolved;
+	- turn off signed-out reports on Site settings: a signed-out visitor sees "Sign in to tell us"; turn it back on.
 
 # Open Questions
 
 *(Numbered for inline answers; recommendations included so "agreed" suffices.)*
+
+*Mason answered all eleven on 12/4. Nine are decided. OQ1 (a question back) and OQ3 (on the fence) have replies and are still open. OQ12 is new, raised by OQ2 and OQ4 together.*
 
 1. **Who works the queue?** Reports are about things that belong to two streams.
 	- *Rec: whoever can edit the thing, with no new permission.* `manage_events` holders get events and series. `manage_guide` holders get the guide's listings. Both get venues and tips. Admins get everything. The person who gets the report can fix it.
 	- *Alternative:* a new `manage_community` permission and a "Community moderator" role, so someone can work the queue without editing listings. Then that person needs a curator to make every fix.
 	- **What I need from you:** "agreed", or "new permission".
 	- Mason- Is this just approving things that are submitted to the queue without editing them?
+	- **Answer to Mason's question (12/4): under my recommendation, no. The person who works the queue also fixes the listing.**
+		- **Nothing in the queue is "approved" onto the site.** A report is a lead (pin-down 1), for example "Rosie's closed in October." The curator checks it, marks Rosie's closed in the admin editor, then resolves the report. Approving a claim changes no listing either. It only marks the owner's later updates as theirs.
+		- So the real work is the edit, and under the recommendation the same person does both.
+		- **The alternative is the "queue only" role you describe.** A `manage_community` holder could read reports, resolve or dismiss them, approve or reject claims, and add tips, but couldn't change a listing.
+			- Every real fix would go to a curator, so each report is handled twice.
+			- "I checked the facts" would let someone who can't correct a wrong fact stamp the listing verified.
+		- **It earns its place only if you want people triaging whom you wouldn't trust to edit,** such as a brand-new volunteer. It can be added later: a seed line, a role, and the queue's domain filter learning "everything". Nothing in the tables depends on it.
+	- **What I need from you now:** "agreed" (curators work the queue) or "new permission".
+	- Mason- Let's just keep it based on a permission that can actually resolve the issues. Having a triage permission that can't actually make the changes seems unnecessary.
 2. **Should photo-removal requests join the queue?** Today the email is the request: nothing is stored, so nobody can see whether a request was handled. The photo policy promises a day.
 	- *Rec: yes.* The form, the route and the email stay exactly as they are. The request is also stored as a `photo_removal` report, so it shows in the queue until someone resolves it.
 	- *Alternative:* leave photo removal as email only.
 	- **What I need from you:** "yes" or "leave it".
 	- Mason- I like the idea of putting them in the queue
+	- **Decided (12/4): yes.** Planned as §3.7. The form, the route and the email stay as they are, and the request is also stored, so it shows in the queue until resolved. Whether a worker who picks "Never" still gets its email is OQ12.
 3. **Should reporting need an account?**
 	- *Rec: no for reports and tips, yes for claims and owner updates.* The person who notices a closed bar is rarely a member. The spam trap and rate limits keep floods out, as they do for photo removal.
 	- *Alternative:* sign-in for everything, which stops drive-by abuse but loses most reports.
 	- **What I need from you:** "agreed" or "sign-in for everything".
 	- Mason- I'm on the fence here. I frequently avoid participating in community things on sites that require an account, but I also really want to push towards an account based model and unauthenticated things can be abused.
+	- **Reply (12/4): all three concerns can be met at once.** Keep the door open, make the account clearly the better way in, and keep a switch for the day abuse shows up. Pin-downs 5 and 6 now say this:
+		- **Anyone can report or tip,** so people who avoid accounts, you included, still tell us a bar closed.
+		- **The account earns its keep.**
+			- The form says "Sign in to follow this report and see our answer."
+			- Signed in, you can see, edit and withdraw what you sent, and hear back without typing an address.
+			- Members get their own rate limit (20 an hour), outside the cap that a flood of anonymous spam would fill.
+		- **Abuse has a one-click answer:** an admin switch on Site settings, "Accept reports and tips from people who aren't signed in", on by default. Turned off, a signed-out visitor sees "Sign in to tell us". No deploy is needed.
+		- **Curators can tell them apart:** the queue marks members' items and can show those alone.
+		- **The abuse risk is small to start with.** A report changes nothing on the site by itself (pin-down 1), so the worst an abuser can do is fill the queue, and the spam trap and rate limits cap that.
+		- **One cost if the switch is ever off:** CM2 sends suggestions of health services through an anonymous tip. With the switch off, that tip needs an account and is linked to it, because a tip names no listing for pin-down 11 to recognize as health. CM2 would need its own answer then.
+	- *Rec: open, with the switch.*
+	- *Alternative:* sign-in for everything. It's the same build with the switch starting off.
+	- *Alternative:* open with no switch, as first drafted.
+	- **What I need from you now:** "open with the switch", "sign-in for everything", or "open, no switch".
 4. **How should the queue's workers hear about new items?**
 	- *Rec: one email an hour at most, per worker, listing what's new for them.* Photo removal keeps its own email at once, because it's urgent.
 	- *Alternative:* an email for every item, as photo removal does. That's simple but noisy once reports flow.
 	- *Alternative:* no email, only the dashboard's count.
 	- **What I need from you:** "hourly", "every item", or "dashboard only".
 	- Mason- I'd like individual moderators to be able to configure this and have the option between email per item, one a day, one an hour, and none / login to site.
+	- **Decided (12/4): each worker picks one of four paces: each item, at most hourly, at most daily, or never.** Hourly until they choose. Planned as pin-down 12, §1.3, §3.6 and the control on `/admin/feedback` (§5.6).
+		- One job running every five minutes does all four, so "each item" arrives within five minutes and nobody waits on email while sending a report.
+		- Each worker's stamps are kept in their own row, so changing pace never re-sends old items.
 5. **What can be claimed?**
 	- *Rec: venues, organizations and service listings at launch.* Those are the businesses and groups with someone to claim them.
 	- *Alternative:* series too, for organizers of recurring nights. Series are Stream A's, and their organizer often isn't the venue. It's a small addition later.
 	- **What I need from you:** "agreed" or "add series".
 	- Mason- Let's add the series.
+	- **Decided (12/4): venues, organizations, service listings and series.** `listing_claims` gains `series_id` (§1.2), and the claim link goes on series pages (§5.4).
+		- Series claims go to `manage_events` holders, who edit series.
+		- A series claim covers its dates: an organizer's update can name one night ("this Friday is cancelled"), and their reports on its events are marked "from the listing's owner" (pin-down 8).
 6. **What does an approved claim give, and does the public see it?**
 	- *Rec:* the owner can send updates and "everything's still right", marked for curators, and sees their listings. **No public badge at launch:** "Claimed" can read like an endorsement, and the listing policy says listings are editorial.
 	- *Alternative:* a quiet "Managed with its team" line on the listing, which RT5's outreach kit could use ("claim your listing").
 	- **What I need from you:** "agreed" or "show the line".
 	- Mason- Agreed
+	- **Decided (12/4): as recommended.** Owners' updates are marked for curators, and there's no public badge.
 7. **How does a curator check a claim?**
 	- *Rec: the curator's judgment, with what they checked written in the notes.* Good signs: the claimant's confirmed email is at the business's own domain; or they post a code we give them from the business's official account; or the business answers our message at its listed contact. The form asks which they can do.
 	- *Alternative:* a phone call to the listed number for every claim. That's surer, but slow for a volunteer team.
 	- **What I need from you:** "agreed", or what you'd require.
 	- Mason- Let's go with the recommendation. Phone calls are a pain in the ass.
+	- **Decided (12/4): the curator's judgment, with what they checked written in the notes.** No phone calls. The form asks which of the three checks the claimant can do (pin-down 8).
 8. **Should resolving a report mark the listing verified?** GD1 says only a human check stamps "Verified".
 	- *Rec: only when the curator ticks "I checked the facts".* A dismissed report never stamps.
 	- *Alternative:* never from the queue; verifying stays in the admin editor only.
 	- **What I need from you:** "agreed" or "never".
 	- Mason- Agreed
+	- **Decided (12/4): only when the curator ticks "I checked the facts".** Dismissing never stamps.
 9. **How long should decided items be kept?**
 	- *Rec: a year after they're decided, then deleted by the daily job.* That's long enough to see a pattern ("this bar keeps getting reported"), with nothing kept forever. Pending items and claims stay.
 	- *Alternative:* 90 days, or forever.
 	- **What I need from you:** "a year", or another period.
 	- Mason- Let's make this a setting in the admin panel but default to a year.
+	- **Decided (12/4): a setting, 365 days by default.** It goes on the admin-only Site settings page, beside the upload limit (§3.8, §5.8).
+		- The range is 30 days to five years. "Keep forever" isn't offered, which holds the draft's "nothing kept forever".
+		- Pending items and claims are kept whatever it says.
 10. **Newsletter replies as tips (before RT3 exists).** The brainstorm's tips lane is "from newsletter replies". There's no newsletter yet.
 	- *Rec:* `/tips` now, plus "Add a tip" in the queue, so a curator can paste in a reply or an email with `source` set to `newsletter` or `email`. Automatic intake waits for RT3's provider.
 	- *Alternative:* wait for RT3 before building tips at all.
 	- **What I need from you:** "agreed" or "wait".
 	- Mason- I'll go with the recommendation.
+	- **Decided (12/4): `/tips` now, plus "Add a tip" in the queue** for pasted replies and emails. Automatic intake waits for RT3.
 11. **Reports about health services.** Pin-down 11 never ties a health-listing report to an account. The reporter can still leave an address on purpose.
 	- *Rec: keep that rule, and add it to RT2's counsel question list* with CM2's health question.
 	- *Alternative:* treat health reports like any other, which is simpler but ties an account to a clinic.
 	- **What I need from you:** "agreed" or "treat them the same".
 	- Mason- Agreed.
+	- **Decided (12/4): keep the rule.** RT2 has no doc yet, so the outline's RT2 entry now names this question, with CM2 OQ2's, for its counsel review.
+
+*Added 12/4 from the answers to OQ2 and OQ4.*
+
+12. **Should a worker who picks "Never" still get photo-removal emails?**
+	- **Background:**
+		- CM3 emails every photo-removal request at once to the site address and to everyone holding `manage_events`, because the photo policy promises a picture comes down within a day. OQ2 kept that email as it is.
+		- OQ4 lets each worker choose "Never (I'll check the site)".
+		- Photo-removal items are already left out of the paced emails, so nobody gets a request twice.
+	- *Rec: yes. The photo-removal email ignores the pace.* It's rare and urgent, and it's about a real person's picture. The pace control says so: "Photo-removal requests still email you at once."
+	- *Alternative:* it follows each worker's pace, and the site address still gets every request at once, so someone always hears. That works only if someone reads the site inbox every day, which was CM3 OQ11's worry.
+	- **What I need from you:** "yes" or "follow the pace".
 
 # Change Log
 
 - **12/4/2026 (v0.1)** — Initial draft from the outline's CM1 blurb, the brainstorm's Pillar 5 and freshness architecture, GD1 §5 and §8, GD2's listing tables, GD3's pages, and CM3's photo-removal form (OQ8, Phase 2 §12). Written together with [[Bucket CM2 — Crowd recommendations]]: the shared tables, targets, permission rule, pages, client seam and rate limiter are pinned identically in both. One finding: GD1 §8.5's report mailto was never built, so no listing page has a report path today. No honuware change is needed. Eleven open questions.
+- **12/4/2026 (v0.2)** — **Mason's answers.** Nine decided; OQ1 and OQ3 still open with replies; OQ12 new.
+	- **OQ2:** photo removal is also stored as a queue item (§3.7). Its email is unchanged.
+	- **OQ4:** each worker picks their own email pace (each item, hourly, daily, never). A new table, `feedback_email_paces` (§1.3), holds each worker's choice and stamps. The job now runs every five minutes, and the global `config_secrets` stamp is gone.
+	- **OQ5:** series are claimable (`listing_claims.series_id`). A series claim covers its dates.
+	- **OQ9:** the keeping period is a Site settings value, 365 days by default (§3.8, §5.8).
+	- **OQ6, OQ7, OQ8, OQ10, OQ11:** as recommended. OQ11's question is now listed on the outline's RT2 entry.
+	- **OQ1:** answered Mason's question (the queue's worker also makes the fix; a queue-only role is the alternative).
+	- **OQ3:** a new recommendation written into pin-downs 5 and 6: open to everyone, with an admin switch to require sign-in, a member rate limit outside the anonymous cap, and `from_member` so the queue can show members' items alone.
+	- Also fixed: §3.3 no longer handles `photo_removal`, which only ever comes through CM3's route (§3.7).

@@ -329,23 +329,27 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 	- *Rec: no.* Order stays editorial. Sorting by count makes the count worth gaming, and it drifts toward the ranked directory the listing policy says we're not.
 	- *Alternative:* a "Most recommended" sort the visitor can choose, never the default.
 	- **What I need from you:** "no" or "an optional sort".
-	- Mason- I'll go with your recommendation. The
+	- Mason- I'll go with your recommendation. These things are too easy to game.
 8. **Tips: how long, and how strict?**
 	- *Rec: 280 characters, checked before they show, positive or practical only, no tips on health listings.* "Positive or practical only" keeps tips from becoming the reviews we're not doing yet.
 	- *Alternative:* no tips at all in v1. Just the count.
 	- **What I need from you:** "agreed" or "no tips".
+	- Mason- Let's make this configurable and default to 280 characters. In general, I want to be able to change this based on usage without needing to change code.
 9. **Who can suggest a business, and does suggesting count as recommending?**
 	- *Rec: signed-in members who pass the recommendation rules. "I recommend them" is ticked by default, and counts only once the listing exists and the rules still pass.* Anyone can still send an anonymous tip through CM1.
 	- *Alternative:* suggestions never recommend. The person has to come back and press the button.
 	- **What I need from you:** "agreed" or "never automatic".
+	- Mason- Agreed
 10. **What happens to an owner's recommendation when their claim is approved?**
 	- *Rec: it's withdrawn, with its tip, and the claim email says why.* Otherwise "recommend, then claim" gets around the self-recommendation rule.
 	- *Alternative:* keep recommendations made before the claim.
 	- **What I need from you:** "agreed" or "keep them".
+	- Mason- Agreed.
 11. **One counsel engagement or two?** RT2 already plans a counsel review before launch.
 	- *Rec: add §0.2's four questions to RT2's engagement.* It's one bill, and CM2's answer then arrives when RT2's does.
 	- *Alternative:* a separate engagement just for CM2, so it isn't tied to RT2's timing.
 	- **What I need from you:** "with RT2" or "separate".
+	- Mason- Go with recommendation.
 
 # Change Log
 

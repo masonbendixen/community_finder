@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.1.1
+Version: 0.1.2
 tags:
 ---
 
@@ -140,6 +140,7 @@ The launch assumptions:
 	Those guards are what make a smaller model safe to try. Its mistakes cost curator time, not public errors.
 - **On cost alone, a machine at home doesn't pay off at this volume.** Claude's small model would cost well under a dollar a month (below). The reasons to go local are other ones.
 - **Rec (OQ2):** build the worker to talk to either kind of model, test candidates on 20 real pages before buying anything, and let a setting pick which one runs.
+	- *Revised 12/4, after Mason's note that Haiku is probably enough:* Claude only, on Haiku 5.5, with the client left open for a local backend if a machine is bought for other reasons. The rest of this section stays as the reference for that case.
 
 ### What the job asks of a model
 
@@ -784,6 +785,19 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- *Alternative:* local only. With no Claude client there's a little less to build, but no fallback when the machine is down or a page is too long for it.
 	- *Alternative:* Claude only, starting on Haiku 5.5. It's the least to build, needs no hardware, and costs under a dollar a month.
 	- **What I need from you now:** "both", "local only" or "Claude only", and whether the test plan's pass bar looks right.
+	- Mason- I'm guessing Haiku would be more than good enough for this pretty small task.
+	- **Reply (12/4): very likely, yes.**
+		- The claude-api reference describes Haiku 5.5 as the model for high-volume extraction and classification, which is this job. It supports the same JSON-schema output.
+		- **The model's part is narrow.** It copies quotes, returns times as text and fills in a recurrence rule. Code checks the quotes and computes the dates (pin-downs 9–10).
+		- **Where Haiku could fall short** is recall on messy prose pages: events it doesn't notice. That shows up as curators entering events the scanner missed, not as wrong events on the site. The test set measures it.
+		- **Cost:** under a dollar a month at launch, and about $1 even if every page hit the 30,000-token cap. Every page stays under 100K tokens, so Haiku's lower rate applies.
+	- *Rec (revised again): Claude only, on Haiku 5.5.*
+		- The model and effort become scanner settings on the Event settings page, sent with the work like the budget (pin-down 21). They default to Haiku 5.5 at `medium`. Moving to Sonnet is a settings change.
+		- The client stays a `model_client` interface with one backend, `claude`. If you buy a machine for other reasons, a `local` backend is a small add later; nothing else in the design assumes Claude.
+		- The 20-page test set stays, as the launch check and the regression test when models change. It runs on Haiku for cents. If Haiku misses the bar, try Sonnet next.
+		- No hardware purchase in EV5.
+	- *Alternative:* "both", as recommended above.
+	- **What I need from you now:** "Claude only (Haiku)" or "both", and whether the pass bar looks right. When it's decided I'll update pin-down 5 (model and prices), the cost table, OQ3 (drop batches) and OQ8 (a $5 default cap).
 
 3. **Call the API directly, or use the Batches API?**
 	- **Background:** batches cost half and come back within 24 hours. Nothing here is urgent. But a batch means submitting, polling, collecting the results, and recovering a batch the worker lost track of after a restart.
@@ -880,3 +894,10 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- how it fits the design, and a test to run before buying.
 
 	OQ2 has an answer and a revised recommendation: both backends, chosen by a setting. OQ3 and OQ8 have replies, and both wait on OQ2. Mason's other answers (OQ1, OQ4–7, OQ9 and OQ10) aren't folded in yet.
+- **12/4/2026 (v0.1.2)** — **OQ2 revised again,** from Mason's note that Haiku is probably enough:
+	- Claude only, on Haiku 5.5;
+	- the model and effort become admin settings;
+	- the client is left open for a local backend later;
+	- the 20-page test set stays as the launch check.
+
+	"The short answer" points to the revision. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.

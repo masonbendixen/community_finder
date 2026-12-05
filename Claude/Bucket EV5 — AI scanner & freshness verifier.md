@@ -260,6 +260,30 @@ Model names change every few months, so check this list again when testing.
 4. **Pick the smallest model that passes, then the cheapest machine that holds it.** If only Claude passes, start on Haiku or Sonnet.
 5. **Timing:** EV5 waits on EV6, so nothing needs buying yet. That gives memory prices time to settle and models time to improve.
 
+### Also considered: TypeSafe AI's Jev (12/4)
+
+*From Mason's question. Checked on the web on 12/4; the performance figures are the company's own.*
+
+- **What it is:** a hosted "decision model" that launched in September 2026. It doesn't write text. It answers set questions about the input:
+	- yes/no, with a probability;
+	- a pick from up to 255 fixed options;
+	- a score on a fixed scale.
+
+	It answers in about 100 ms and costs $0.042 per million input tokens, with output free.
+- **It can't do the scanner's main job.** It returns no free text, no lists of varying length and no quotes from the page, and its guide says it's weak at comparing dates. Reading a calendar into events needs all four, plus quotes for pin-down 9.
+- **Where it could fit:** yes/no gates, such as:
+	- "does this news item announce an event?";
+	- "does this listing page say the place closed?";
+	- "is this likely 18+?"
+
+	At about 240 calls a month, Haiku does these in the same call for cents, so a second vendor isn't worth it here.
+- **Other limits:**
+	- It's hosted only, with no weights to run at home.
+	- Zero data retention is only on enterprise plans, so it's no help with private data.
+	- Its SDKs are JavaScript and Python only.
+	- New signups were paused on 9/22 because of demand.
+- **Where it might earn a place later:** an instant check while someone is filling in a form, such as screening a submission or a CM2 recommendation for spam, where 100 ms matters and Haiku's few seconds don't fit. That would be a later bucket's decision.
+
 ### Sources (checked 12/4)
 
 - **Local models for JSON:** [insiderllm.com](https://insiderllm.com/guides/structured-output-local-llms/), [sysart.consulting](https://sysart.consulting/insights/best-open-weight-llms-2026/), [LLMStructBench](https://arxiv.org/pdf/2602.14743)
@@ -268,6 +292,7 @@ Model names change every few months, so check this list again when testing.
 - **Graphics cards:** [gpupoet.com](https://gpupoet.com/gpu/market-report/gpu-market-report-november-2026), [openclawdc.com (RTX 3090)](https://openclawdc.com/gear/rtx-3090/)
 - **The memory shortage:** [PC Gamer](https://pcgamer.com/hardware/memory/ram-and-storage-is-ridiculously-expensive-right-now-because-of-drumroll-ai-of-course-and-theres-little-reason-to-think-prices-will-drop-any-time-soon), [Tom's Guide](https://www.tomsguide.com/computing/ram-price-crisis-2026-everything-you-need-to-know)
 - **Claude's prices:** the claude-api reference (§Findings).
+- **TypeSafe's Jev:** [flaviocopes.com](https://flaviocopes.com/jev.md), [Vercel](https://vercel.com/i/what-is-jev), [InfoQ](https://infoq.com/news/2026/10/typesafe-ai-jev-released)
 
 The sources disagree on some prices, and several are vendor or aggregator blogs. Check the seller's own price before buying.
 
@@ -900,4 +925,4 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- the client is left open for a local backend later;
 	- the 20-page test set stays as the launch check.
 
-	"The short answer" points to the revision. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.
+	"The short answer" points to the revision. A new subsection, "Also considered: TypeSafe AI's Jev", from Mason's question: it can't do the scanner's main job, and isn't worth a second vendor for the yes/no checks. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.

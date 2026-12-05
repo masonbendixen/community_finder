@@ -919,6 +919,10 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 			| **Brave Search** | $5 per 1,000, with $5 free each month | **$0**: the free credit covers 1,000 | ~$10 |
 			| **Tavily** | 1,000 free a month, then $0.008 each | **$0** | ~$16 |
 			| **Serper** (Google's results) | $50 for 50,000, which expire after 6 months | **~$8**: most of the pack expires unused | ~$8 |
+			| **Firecrawl** | 2 credits per 10 results; 1,000 free credits a month, then plans from about $19 | **~$0–19**: the free credits cover about 500 searches | a larger plan |
+			| **Gemini, grounded in Google Search** | 5,000 searches a month free, then $14 per 1,000, plus Gemini's tokens | **$0** plus tokens | $0 plus tokens |
+			| **Claude's web search tool** | $10 per 1,000, plus tokens | ~$9 | ~$30 |
+			| **Google's Custom Search API** | closed to new customers; ends 1/1/2027 | — | — |
 
 			- *Corrected 12/4:* the first draft said "$1–7 a month". That came from comparison sites' per-1,000 rates, which leave out Brave's and Tavily's free allowances and Serper's $50 minimum.
 			- Serper is cheapest per search, but only above about 2,700 searches a month.
@@ -931,7 +935,21 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 			- It also adds a second vendor, and its signups are paused.
 			- It becomes worth it at hundreds of thousands of results a month.
 		- **To settle if we build it:**
-			- **The search provider's terms** on keeping results and using them with AI.
+			- **Which search service, and its terms.** The terms differ more than the prices:
+				- **Brave** runs its own index. Its standard terms forbid storing or caching results beyond what the app needs while it runs; storing them takes a custom plan. So the worker would keep results only for the length of a pass. It would deduplicate against our own data instead: sources we scan, events we've created and pages we've fetched ourselves. A repeat result is just screened again, for a fraction of a cent.
+				- **Serper** resells Google's results. Google sued SerpApi, a similar service, in December 2025 for getting around Google's bot protections. The case is ongoing.
+				- **Google itself** no longer sells plain search results to new developers.
+					- Its Custom Search API is closed to new customers and ends on 1/1/2027.
+					- Its replacement, Vertex AI Search, searches only up to 50 sites you name, which is no use for discovery.
+					- Whole-web results are "contact Google".
+				- **Gemini grounded in Google Search** is the one official way in, and it's free at this volume.
+					- But it returns Gemini's written answer with source links, not a list of results to screen one by one.
+					- It would add a third AI company, and its terms on using grounded results aren't read yet.
+					- Firebase AI Logic is the app-side way to call the same Gemini feature; a server-side worker would call the Gemini API directly.
+				- **Firecrawl** is a scraping service with a search endpoint. Its page-fetching half doesn't fit: the worker fetches pages itself under its own name (pin-down 18).
+				- **Claude's web search tool** keeps it to one AI company, at ~$9 a month. Like Gemini, it puts the results inside the model's reply rather than handing the worker a list.
+				- **Tavily's and Firecrawl's** terms aren't read yet.
+				- *Lean: Brave.* It's its own index, the free credit covers launch volume, and there's no pack to expire. Its storage clause needs counsel's read (RT2) before we build.
 			- **Fetching a result's page** still follows pin-downs 17–18.
 			- **The search terms are a list admins can add to, edit and delete.** The cadence, the daily cap and the threshold are admin settings.
 			- **A result that's a whole calendar,** like a new venue's events page, becomes a suggested source for a curator to approve, not a one-off scan.
@@ -963,4 +981,4 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- the client is left open for a local backend later;
 	- the 20-page test set stays as the launch check.
 
-	"The short answer" points to the revision. A new subsection, "Also considered: TypeSafe AI's Jev", from Mason's question: it can't do the scanner's main job, and isn't worth a second vendor for the yes/no checks. **New OQ11:** a web-search discovery pass with a cheap first filter, from Mason's follow-up note. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.
+	"The short answer" points to the revision. A new subsection, "Also considered: TypeSafe AI's Jev", from Mason's question: it can't do the scanner's main job, and isn't worth a second vendor for the yes/no checks. **New OQ11:** a web-search discovery pass with a cheap first filter, from Mason's follow-up note. Its search costs were then corrected from each service's own pricing page: about $0 a month at launch volume on Brave or Tavily, not "$1–7". The services' terms were added, along with Firecrawl, Gemini grounded in Google Search, Claude's web search tool and the end of Google's Custom Search API, from Mason's question. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.

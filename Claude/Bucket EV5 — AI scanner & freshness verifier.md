@@ -282,7 +282,9 @@ Model names change every few months, so check this list again when testing.
 	- Zero data retention is only on enterprise plans, so it's no help with private data.
 	- Its SDKs are JavaScript and Python only.
 	- New signups were paused on 9/22 because of demand.
-- **Where it might earn a place later:** an instant check while someone is filling in a form, such as screening a submission or a CM2 recommendation for spam, where 100 ms matters and Haiku's few seconds don't fit. That would be a later bucket's decision.
+- **Where it might earn a place later:**
+	- **As the first filter on web search results** (OQ11), if the volume grows to hundreds of thousands of results a month.
+	- **As an instant check while someone fills in a form,** such as screening a submission or a CM2 recommendation for spam. There 100 ms matters, and Haiku's few seconds don't fit. That would be a later bucket's decision.
 
 ### Sources (checked 12/4)
 
@@ -463,6 +465,7 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 **Out:**
 - **Managed Agents hosting.** D5 puts it after deploy.
 - **The Batches API** (OQ3), until volume grows.
+- **Web search discovery** (OQ11): recommended as a second phase.
 - **Pages that need scripts to render.** No headless browser.
 - **Instagram and Facebook, ever** (brainstorm Appendix A, "Blocked/never").
 - **Meetup and Eventbrite pages.** Their terms forbid it (EV6 OQ5).
@@ -902,6 +905,41 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- **What I need from you:** "agreed" or "drop them".
 	- Mason- Agreed
 
+11. **Should the scanner also search the web for events it doesn't know about?**
+	- **Background:** *from Mason's note (12/4):* run many web searches, ask a cheap model "is this an LGBTQ+ event listing?" of each result, and pass only the yeses to the slower, costlier model.
+		- As drafted, EV5 reads only a curated list of sources. That misses one-off events at general venues, like a Pride night at a brewery. It also misses new parties and groups until a curator hears of them.
+		- **The shape is right: a cheap filter first, a careful reading second.** It has three stages:
+			1. **Code first:** drop results whose URL we've seen before, or that belong to a source we already scan. After the first few weeks, most results will be repeats.
+			2. **A cheap yes/no** on each remaining result's title and snippet: "Is this an upcoming LGBTQ+ event in the Seattle area, or a page listing such events?" The threshold leans toward yes. A false yes costs one more model call; a false no loses an event.
+			3. **The full reading** (pin-downs 9–10) on the pages that pass. Results land pending as usual.
+		- **The searches, from each service's own pricing page (12/4):**
+
+			| Service | As listed | ~900 searches a month (30 a day) | ~3,000 a month (100 a day) |
+			|---|---|---|---|
+			| **Brave Search** | $5 per 1,000, with $5 free each month | **$0**: the free credit covers 1,000 | ~$10 |
+			| **Tavily** | 1,000 free a month, then $0.008 each | **$0** | ~$16 |
+			| **Serper** (Google's results) | $50 for 50,000, which expire after 6 months | **~$8**: most of the pack expires unused | ~$8 |
+
+			- *Corrected 12/4:* the first draft said "$1–7 a month". That came from comparison sites' per-1,000 rates, which leave out Brave's and Tavily's free allowances and Serper's $50 minimum.
+			- Serper is cheapest per search, but only above about 2,700 searches a month.
+		- **The rest, at about 30 searches a day:**
+			- **The filter,** on perhaps 3,000–5,000 new results a month: about 3 cents on Jev, and about 20 cents on Haiku, at 25 results per call.
+			- **The full reading** of the ~10% that pass: about $1 on Haiku. **This is the largest bill, and it's small.**
+			- **The real cost is curator time** on what passes.
+		- **So at this scale, Haiku can be the cheap filter.**
+			- Jev's advantages are speed and a calibrated probability to set the threshold on. Neither matters much for a background job at this volume.
+			- It also adds a second vendor, and its signups are paused.
+			- It becomes worth it at hundreds of thousands of results a month.
+		- **To settle if we build it:**
+			- **The search provider's terms** on keeping results and using them with AI.
+			- **Fetching a result's page** still follows pin-downs 17–18.
+			- **The search terms are a list admins can add to, edit and delete.** The cadence, the daily cap and the threshold are admin settings.
+			- **A result that's a whole calendar,** like a new venue's events page, becomes a suggested source for a curator to approve, not a one-off scan.
+	- *Rec: yes, as EV5's second phase,* after the source-list scanner has run for a month and the curator load is known. Use Haiku as the filter, and Jev only if volume grows a lot.
+	- *Alternative:* build it into the first version. That's more coverage at launch, but two new flows to tune at once, with no baseline for curator load.
+	- *Alternative:* not now.
+	- **What I need from you:** "second phase", "first version" or "not now".
+
 # Change Log
 
 - **12/4/2026 (v0.1)** — First draft. Sources:
@@ -925,4 +963,4 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 	- the client is left open for a local backend later;
 	- the 20-page test set stays as the launch check.
 
-	"The short answer" points to the revision. A new subsection, "Also considered: TypeSafe AI's Jev", from Mason's question: it can't do the scanner's main job, and isn't worth a second vendor for the yes/no checks. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.
+	"The short answer" points to the revision. A new subsection, "Also considered: TypeSafe AI's Jev", from Mason's question: it can't do the scanner's main job, and isn't worth a second vendor for the yes/no checks. **New OQ11:** a web-search discovery pass with a cheap first filter, from Mason's follow-up note. The doc is still v0.1.x until OQ2 is decided and the other answers are folded in.

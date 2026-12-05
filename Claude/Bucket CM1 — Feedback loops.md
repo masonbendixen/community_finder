@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/4/2026
-Version: 0.1
+Version: 0.2
 tags:
 ---
 
@@ -14,7 +14,7 @@ tags:
 **Needs:**
 - GD2 and GD3 (done): the listing tables and the public pages the report link sits on.
 - EV2 and EV3 (done): the event and series pages, and the submit form that stays the only way in for new events.
-- EV4 (done): the scheduler, for the queue digest and the clean-up job (§4.6).
+- EV4 (done): the scheduler, for the workers' emails and the clean-up job (§4.6).
 - CM3 Phase 2 (done): the photo-removal form, its rate limiter, its spam trap and its CSRF exemption, which this bucket generalizes.
 - Accounts (done), for claims.
 
@@ -32,7 +32,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 
 **Why it matters:** the site's claim is freshness. Today a reader who spots a closed bar has no way to tell us.
 - GD1 §8.5 promised "the report path (a mailto at launch; CM1's flag button later)" on every page. **The mailto was never built:** no guide page has a report link today. CM1 supplies the real one.
-- CM3 OQ8 made photo removal a stand-in "until CM1's report flag". It became a server-sent form (CM3 Phase 2 §12). OQ2 decides whether it joins this queue.
+- CM3 OQ8 made photo removal a stand-in "until CM1's report flag". It became a server-sent form (CM3 Phase 2 §12). It joins this queue too (OQ2), and its email stays as it is.
 
 **What already exists to reuse:**
 - `business_logic/events/photo_removal_request_helper.{h,cpp}`: the checks, the HTML escaping, the on-site page link, the in-memory rate limiter (per visitor and site-wide), the recipient list and one email per recipient.
@@ -48,11 +48,13 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 **In:**
 - reports on any listing, event or series page: closed, moved, out of date, something new (§1–§5);
 - tips about things we don't list yet, from a site-wide page;
-- claims for venues, organizations and service listings, approved by a curator;
+- claims for venues, organizations, service listings and series, approved by a curator (OQ5);
 - owner updates and "everything's still right" confirmations from approved claimants;
 - one admin queue page for all of it, and a "Your contributions" page for the people who sent things;
-- an hourly digest to the people who work the queue, and a yearly clean-up (§4.6);
-- photo removal stored in the queue too, if OQ2 says so.
+- email about new items to the people who work the queue, each at the pace they choose (OQ4);
+- a clean-up of decided items after a period an admin sets, a year by default (OQ9; §4.6);
+- photo removal stored in the queue too (OQ2);
+- two site settings for admins: the keeping period, and whether people who aren't signed in may report (OQ3).
 
 **Out:**
 - **anything that changes a listing by itself.** A report never edits a listing or its status. A curator does, in the admin editor. A claimant never edits a listing directly either.
@@ -61,7 +63,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 - **Circles and their reports** (CM4);
 - **reading newsletter replies automatically** (RT3; OQ10);
 - **a public "claimed" badge** (OQ6);
-- **claims on places, guide pages and series** (OQ5).
+- **claims on places and guide pages** (OQ5).
 
 # Interface contracts this bucket must honor
 
@@ -70,6 +72,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- client: `/tips`, `/account/contributions`, `/admin/feedback`.
 2. **Shared-file etiquette (Contract 4).** One-line additions to `create_app_tables.cpp`, `web_app.cpp`, the CMakeLists, `app.routes.ts`, `admin.routes.ts` and the scheduler's job catalog.
 	- **It also touches other streams' page templates,** one line each: the freshness footer gets the report link (§5.2), so each page passes its listing to the footer. The event page and the services cards get the link directly. GD3 planned for this ("CM1 flag buttons attach to these pages").
+		- The claim link goes on the venue, organization and series pages and the services cards (§5.4). The Site settings page gains a Feedback card (§5.8).
 3. **Freshness (Contract 3, GD1 §5).** `last_verified_at_us` changes only by a human verification act. A report never bumps it. A curator resolving a report may stamp it, and only by ticking "I checked the facts" (pin-down 9).
 4. **Privacy (brainstorm, MHMDA).** No address a person gives is ever public. No IP address is stored. Nothing about a health listing is tied to an account (pin-down 11).
 
@@ -106,7 +109,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	Three more kinds come from elsewhere:
 	- `tip`: from `/tips`, about something we don't list (pin-down 7);
 	- `owner_update` and `owner_confirmed`: from an approved claimant (pin-down 8);
-	- `photo_removal`: from CM3's form, if OQ2 says yes.
+	- `photo_removal`: from CM3's form (OQ2, §3.7). It never comes through the report form.
 3. **Every kind except `tip` names exactly one target.** A `tip` names none. The database's CHECK enforces it.
 4. **What a visitor gives:**
 	- the kind;
@@ -115,40 +118,65 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- an optional reply address (254 at most).
 
 	The page sends the target, the page's site-relative path and its title, as the photo-removal form does.
-5. **No sign-in to report or tip** (OQ3). The person who notices a closed bar is rarely a member.
-	- A signed-in reporter's report is linked to their account, so they can see, edit and withdraw it while it's `new` (full CRUD).
+5. **Signing in is optional for reports and tips, and worth doing** (OQ3, still open; this is its new recommendation).
+	- Signed out, anyone can report or tip. The person who notices a closed bar is rarely a member.
+	- The form says what an account adds: "Sign in to follow this report and see our answer."
+	- A signed-in reporter's report is linked to their account, so they can see, edit and withdraw it while it's `new` (full CRUD). "Let them know" reaches them without their typing an address.
 	- An anonymous report can't be edited or withdrawn later, and the form says so.
-	- **Claims and owner updates need a signed-in account with a confirmed email.**
+	- **An admin switch on Site settings, "Accept reports and tips from people who aren't signed in",** is on by default. If abuse shows up, an admin turns it off, with no deploy. While it's off, a signed-out visitor sees "Sign in to tell us" instead of the form.
+	- The switch never touches photo removal (§3.7): a person asking us to take down a picture of themselves never needs an account.
+	- **Claims and owner updates always need a signed-in account with a confirmed email.**
 6. **Spam and floods**, as photo removal does it:
 	- the hidden `website` field: filled in means accepted and dropped;
-	- the rate limits, counted only after the checks pass: **5 an hour per visitor** (by client IP, in memory, never stored) and **60 an hour for the whole site**;
-	- the CSRF exemption for `POST /api/listing_reports` only. A signed-in person's other feedback calls keep the CSRF check.
+	- the rate limits, counted only after the checks pass:
+		- **signed out: 5 an hour per visitor** (by client IP, in memory, never stored), and **60 an hour for all signed-out reports together**;
+		- **signed in: 20 an hour per account,** outside the 60, so a flood of anonymous spam never locks members out;
+	- the CSRF exemption for `POST /api/listing_reports` only. A signed-in person's other feedback calls keep the CSRF check;
+	- the queue marks items sent by signed-in members and can show those alone (`from_member`, §1.1).
 7. **Tips.** `/tips` ("Tell us what we're missing") asks what it is and where, in one message box.
 	- It says plainly that **events go through the submit form**, and links to it.
 	- A curator who adds the listing resolves the tip.
 	- A curator can also add a tip by hand from the queue, with `source` set to `newsletter` or `email` (OQ10).
-8. **Claims.** A signed-in member says "this is mine": which listing, their relationship (`owner`, `manager`, `organizer`, `staff` or `other`), and how we can check (OQ7).
+8. **Claims.** A signed-in member says "this is mine": which listing, their relationship (`owner`, `manager`, `organizer`, `staff` or `other`), and how we can check.
+	- **The check is the curator's judgment, with what they checked written in the notes** (OQ7). No phone calls. The form asks which of these the claimant can do:
+		- their confirmed email is at the business's own domain;
+		- they post a code we give them from the business's official account;
+		- the business answers our message at its listed contact.
 	- A curator approves or rejects it, with notes. The claimant gets an email either way.
 	- **An approved claimant can:**
 		- send an `owner_update` ("our hours changed");
 		- send an `owner_confirmed` ("everything's still right");
 		- see their listings under "Listings you manage".
 	- Those items are marked "from the listing's owner" in the queue, so a curator can act faster. **They still don't change the listing by themselves.**
+	- **No public badge** (OQ6). The claim shows only to the claimant and the curators.
 	- Several people may hold approved claims on one listing (a league's board). One person has at most one live claim per listing.
 	- A claimant can withdraw a pending claim or let go of an approved one (both delete the row). A curator can revoke one (status `revoked`, kept for the record).
-	- **Claimable at launch:** venues, organizations and service listings (OQ5).
+	- **Claimable at launch:** venues, organizations, service listings and series (OQ5).
+	- **A series claim covers its dates.** An organizer's update can name the series or one of its events ("this Friday is cancelled"), and any report they send about one of its events is marked "from the listing's owner".
+	- Claims go to whoever can edit what they're about (pin-down 10): series to `manage_events`, organizations and service listings to `manage_guide`, venues to either.
 9. **Resolving.** A curator resolves (`resolved`) or dismisses (`dismissed`) an item, with notes. Two optional ticks:
-	- **"I checked the facts: mark the listing verified today."** This sets the listing's `last_verified_at_us`, the human act GD1 §5 asks for. `verified_stamped` records that it happened.
+	- **"I checked the facts: mark the listing verified today"** (OQ8). This sets the listing's `last_verified_at_us`, the human act GD1 §5 asks for. `verified_stamped` records that it happened. Dismissing never stamps, and the tick isn't offered there.
 	- **"Let them know":** emails the reporter, if they gave an address or were signed in with a confirmed one. The email says only that we looked and what we did, in the curator's words.
 10. **Who sees what in the queue** (OQ1): each worker sees the items their permissions can act on (Shared with CM2). Admins see everything. Curators don't get the two tables in Manage Data. They use the queue page, which filters on the server.
-11. **Health listings.** A report about a service listing with `is_health` set **never stores `person_id`**, even when the reporter is signed in. It isn't shown under their contributions. They can still give a reply address on purpose. A report that a clinic closed isn't health data, but tying an account to a clinic could suggest it is (MHMDA).
-12. **Telling the queue's workers** (OQ4):
-	- an hourly digest job, `notify_feedback_queue`, emails each worker once, listing the new items they can act on since the last run;
-	- it shows counts, kinds and listing names, and links to `/admin/feedback`;
-	- **it never shows a reporter's address or message;**
-	- the stamp moves forward in `config_secrets` (`feedback_queue_last_notified_us`), as `notify_admin_alerts` does;
-	- photo removal keeps its own email at once (OQ2).
-13. **Keeping things** (OQ9): a daily job, `purge_old_feedback`, deletes resolved and dismissed items a year after they were decided. Pending items and claims are kept.
+11. **Health listings.** A report about a service listing with `is_health` set **never stores `person_id`**, even when the reporter is signed in. It isn't shown under their contributions. They can still give a reply address on purpose. A report that a clinic closed isn't health data, but tying an account to a clinic could suggest it is (MHMDA). The rule stands (OQ11), and RT2's counsel review carries the question.
+12. **Telling the queue's workers: each picks their own pace** (OQ4).
+	- **Who's a worker:** everyone who holds `manage_events` or `manage_guide` through a role and has a confirmed email, each once (as photo removal's `Recipients` finds them). Admins hold both.
+	- **The four paces,** chosen on `/admin/feedback` ("Email me about new items"):
+		- `every_item`: one email per item;
+		- `hourly`: at most one email an hour, listing what's new;
+		- `daily`: at most one email a day, listing what's new;
+		- `none`: no email; the worker checks the site, where the dashboard tile shows the count.
+	- **The default is `hourly`** until a worker chooses.
+	- **One job does all four:** `notify_feedback_queue` runs every five minutes. For each worker it finds the new items in their domains since their own stamp, then sends per their pace. So "each one" arrives within five minutes, and a busy afternoon of reports never slows the person sending one (photo removal's email takes seconds, inline).
+	- "At most one an hour" means the first item after a quiet spell goes out at the next run, and later ones wait for the hour to pass. "A day" works the same way.
+	- **Every email shows kinds, counts and listing names, and links to `/admin/feedback`. It never shows a reporter's address or message.**
+	- **Each worker's stamps live in their own row** (`feedback_email_paces`, §1.3): how far they've been told, and when the last email went. A worker seen for the first time starts from now, so nobody gets a backlog. The queue page still shows everything.
+	- **`photo_removal` items are left out** of these emails, because CM3's email has already gone to the same people at once (OQ2). Whether the `none` pace should also silence that email is OQ12.
+	- The job is written to take other item kinds, so CM2's tabs can join it.
+13. **Keeping things** (OQ9): a daily job, `purge_old_feedback`, deletes resolved and dismissed items once they've been decided longer than the keeping period.
+	- The period is a site setting: **365 days by default, from 30 to 1,825 (five years)**, set on the admin-only Site settings page. "Keep forever" isn't offered.
+	- Shortening it deletes the older decided items at the next daily run, and the card says so.
+	- Pending items and claims are kept whatever the setting.
 
 # Layered work items
 
@@ -168,7 +196,8 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	| `effective_date_us` | BIGINT NULL | "since when", for `closed` and `moved` |
 	| `reply_email` | TEXT | `''` default |
 	| `person_id` | BIGINT NULL | FK → `people`, ON DELETE CASCADE; never set for a health listing (pin-down 11) |
-	| `from_owner` | BOOLEAN | false; set when the sender holds an approved claim on the target |
+	| `from_owner` | BOOLEAN | false; set when the sender holds an approved claim on the target, or on the series of the event it names (pin-down 8) |
+	| `from_member` | BOOLEAN | false; set when sent signed in, even when `person_id` stays empty for a health listing (pin-down 6) |
 	| `source` | TEXT | CHECK in (`site`, `newsletter`, `email`), default `site` |
 	| `status` | TEXT | CHECK in (`new`, `resolved`, `dismissed`), default `new` |
 	| `reviewed_by`, `reviewed_us`, `review_notes` | | EV1's reviewer quartet, as `events` has them |
@@ -183,7 +212,7 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	|---|---|---|
 	| `id` | BIGSERIAL | |
 	| `person_id` | BIGINT NOT NULL | FK → `people`, ON DELETE CASCADE |
-	| `venue_id`, `organization_id`, `service_listing_id` | BIGINT NULL | exactly one set; FKs, ON DELETE CASCADE |
+	| `venue_id`, `organization_id`, `service_listing_id`, `series_id` | BIGINT NULL | exactly one set; FKs, ON DELETE CASCADE |
 	| `relationship` | TEXT NOT NULL | CHECK in (`owner`, `manager`, `organizer`, `staff`, `other`) |
 	| `how_to_verify` | TEXT | 1,000 at most |
 	| `status` | TEXT | CHECK in (`pending`, `approved`, `rejected`, `revoked`), default `pending` |
@@ -192,14 +221,27 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 
 	- **CHECK `listing_claims_exactly_one_target`.**
 	- **One live claim per person per listing:** a partial unique index per target column, on (`person_id`, target) where `status` is `pending` or `approved`.
-- [ ] 1.3 **`create_app_tables.cpp`:** the three places (`MakeAppTables`, `AppTableCreationOrder`, `PopulateAppTables`), admin column labels, and admin enums for every CHECK list (GD4 §1's pattern, if it has landed). Both tables are admin-only in Manage Data (pin-down 10).
-- [ ] 1.4 **Tests:**
+- [ ] 1.3 **`feedback_email_paces`** (`db_schema/feedback_email_paces.{h,cpp}`), one row per queue worker (pin-down 12):
+
+	| Column | Type | Notes |
+	|---|---|---|
+	| `id` | BIGSERIAL | |
+	| `person_id` | BIGINT NOT NULL UNIQUE | FK → `people`, ON DELETE CASCADE |
+	| `pace` | TEXT NOT NULL | CHECK in (`every_item`, `hourly`, `daily`, `none`), default `hourly` |
+	| `told_through_us` | BIGINT | the newest item's `created_us` this worker has been told about |
+	| `last_sent_us` | BIGINT | when their last email went; 0 for never |
+	| `created_us`, `updated_us` | BIGINT | |
+
+	The worker changes their pace whenever they like (create and update). The row goes when their account does. Someone who loses the permissions keeps the row, and the job skips them.
+- [ ] 1.4 **`create_app_tables.cpp`:** the three places (`MakeAppTables`, `AppTableCreationOrder`, `PopulateAppTables`), admin column labels, and admin enums for every CHECK list (GD4 §1's pattern, if it has landed). All three tables are admin-only in Manage Data (pin-down 10).
+- [ ] 1.5 **Tests:**
 	- every CHECK refuses an unknown value;
 	- `ReportTargetMatchesKind`: a tip with a target, and an `out_of_date` without one, are both refused;
-	- `ClaimNeedsExactlyOneTarget`;
+	- `ClaimNeedsExactlyOneTarget`, across all four target columns;
 	- `OneLiveClaimPerPersonPerListing`: a second pending claim is refused, but a new one after a rejection is allowed;
+	- `OneEmailPacePerPerson`;
 	- deleting a listing cascades its reports and claims;
-	- deleting a person cascades theirs.
+	- deleting a person cascades their reports, claims and email pace.
 
 	Then the live `--recreate_database` check (Mason runs it).
 
@@ -209,9 +251,9 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- `Insert`;
 	- `GetById`;
 	- `ListForPerson(personId)`, newest first;
-	- `ListForQueue(statusFilter, domains, limit, offset)`, where `domains` is the set the caller may see (pin-down 10);
+	- `ListForQueue(statusFilter, domains, membersOnly, limit, offset)`, where `domains` is the set the caller may see (pin-down 10);
 	- `CountNewByDomain()`, for the dashboard badge;
-	- `ListNewSince(createdAfterUs, domains)`, for the digest;
+	- `ListNewSince(createdAfterUs, domains)`, oldest first and without `photo_removal`, for the workers' emails;
 	- `UpdateMessage(id, personId, …)`, only while `new` and only the sender's;
 	- `DeleteOwn(id, personId)`, only while `new`;
 	- `Decide(id, status, reviewerId, notes, verifiedStamped)`;
@@ -229,11 +271,18 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- **`HasApprovedClaim(personId, target)`**, the one CM2 calls;
 	- `ListApprovedForPerson(personId)`.
 
-	**Tests:** each, including `HasApprovedClaim` false for pending, rejected and revoked claims.
+	**Tests:** each, including `HasApprovedClaim` false for pending, rejected and revoked claims, and a series claim found for the series itself.
+- [ ] 2.3 `TableHelpers::FeedbackEmailPaces` (`sql_util/table_helpers/feedback_email_paces.{h,cpp}`):
+	- `GetForPerson(personId)`;
+	- `SetPace(personId, pace)`: inserts or updates;
+	- `StartFrom(personId, nowUs)`: the first-seen row, with the default pace;
+	- `RecordSent(personId, toldThroughUs, lastSentUs)`.
+
+	**Tests:** each, and a second `SetPace` updating the same row.
 
 ### 3. business_logic (`business_logic/feedback/`)
 
-- [ ] 3.1 **`visitor_rate_limiter.{h,cpp}`:** `Feedback::VisitorRateLimiter`, moved from `PhotoRemovalRateLimiter` with the same behavior. Photo removal keeps its own instance and limits (3 and 20). Reports get a shared one (5 and 60). **Tests:** the photo-removal tests still pass unchanged, plus the new limits.
+- [ ] 3.1 **`visitor_rate_limiter.{h,cpp}`:** `Feedback::VisitorRateLimiter`, moved from `PhotoRemovalRateLimiter` with the same behavior. Photo removal keeps its own instance and limits (3 and 20). Signed-out reports get a shared one (5 and 60), and signed-in reports one keyed by account (20, with no site-wide cap; pin-down 6). **Tests:** the photo-removal tests still pass unchanged, plus the new limits, and a full signed-out cap leaving a member free to send.
 - [ ] 3.2 **`listing_target.{h,cpp}`:** `ListingTarget { type, id }`, with:
 	- `Parse(typeText, id)`;
 	- `ColumnFor(type)`;
@@ -242,55 +291,69 @@ Implements [[Initial Project Implementation Outline]] bucket CM1: "'Report stale
 	- `IsHealth(transaction, target)`: a service listing with `is_health`;
 	- `PublicPath(transaction, target)`: the page's path, from its slug or id;
 	- `StampVerified(transaction, target, nowUs)`: sets `last_verified_at_us` on the right table. A venue report stamps the venue row. Events have no stamp, so it's a no-op that says so.
+	- `SeriesOf(transaction, target)`: an event's series, if it has one, for pin-down 8's series claims.
 
 	**Tests:** every type both ways, an unknown type, a missing row, health and not, each path, and the stamp on each table.
 - [ ] 3.3 **`report_helper.{h,cpp}`** (`Feedback::ReportHelper`):
-	- **`Submit(transaction, request, viewer, limiter, visitor, nowUs)`**, in this order:
+	- **`Submit(transaction, request, viewer, limiters, visitor, nowUs)`**, in this order:
 		- the spam trap;
-		- the checks: kind, target and length rules, a site-relative path, a reply address that looks like one, and `effective_date_us` only for `closed` and `moved`;
-		- the owner kinds require an approved claim on the target;
-		- the rate limit;
-		- the insert, with `person_id` left empty for a health target;
-		- for `photo_removal`, CM3's email still goes at once (OQ2).
+		- signed out while the switch is off (§3.8): refused with `SIGN_IN_REQUIRED`;
+		- the checks: kind (never `photo_removal`), target and length rules, a site-relative path, a reply address that looks like one, and `effective_date_us` only for `closed` and `moved`;
+		- the owner kinds require an approved claim on the target, or on its series for an event;
+		- the rate limit, by visitor or by account;
+		- the insert, with `person_id` left empty for a health target, and `from_member` and `from_owner` set.
 	- `UpdateOwn`, `DeleteOwn` and `ListOwn` for "Your contributions".
-	- Error codes as photo removal names them (`REQUIRED`, `TOO_LONG`, `BAD_PAGE`, `BAD_EMAIL`, `RATE_LIMITED`), plus `BAD_TARGET`, `NOT_OWNER` and `NOT_EDITABLE`.
+	- Error codes as photo removal names them (`REQUIRED`, `TOO_LONG`, `BAD_PAGE`, `BAD_EMAIL`, `RATE_LIMITED`), plus `BAD_TARGET`, `NOT_OWNER`, `NOT_EDITABLE` and `SIGN_IN_REQUIRED`.
 
 	**Tests:**
 	- each kind accepted;
 	- each error code;
 	- the spam trap dropped quietly;
-	- a signed-in report on a health listing stored without `person_id`;
+	- with the switch off, signed out refused and signed in accepted;
+	- a signed-in report on a health listing stored without `person_id` but with `from_member`;
 	- an owner update refused without an approved claim, and marked `from_owner` with one;
+	- a series claimant's report on one of its events marked `from_owner`;
 	- edit and withdraw refused once decided, and refused for someone else's report.
-- [ ] 3.4 **`claim_helper.{h,cpp}`** (`Feedback::ClaimHelper`): `Submit` (signed in, confirmed email, claimable type, no live claim), `UpdateOwn`, `DeleteOwn`, `ListOwn`, and `Review(id, decision, notes, reviewer)` with the claimant's email (`FormatString` templates, `NormalizeCrLf`, `::Mail::LoadSenderAddress`). **Tests:** each rule, both emails, and revoking.
+- [ ] 3.4 **`claim_helper.{h,cpp}`** (`Feedback::ClaimHelper`): `Submit` (signed in, confirmed email, claimable type (venue, organization, service listing or series), no live claim), `UpdateOwn`, `DeleteOwn`, `ListOwn`, and `Review(id, decision, notes, reviewer)` with the claimant's email (`FormatString` templates, `NormalizeCrLf`, `::Mail::LoadSenderAddress`). **Tests:** each rule, both emails, and revoking.
 - [ ] 3.5 **`feedback_queue_helper.{h,cpp}`:**
 	- `ListForWorker(transaction, viewer)`: reports and claims the viewer may act on;
 	- `Resolve(id, outcome, notes, stampVerified, notify, reviewer)`: decides, stamps through `ListingTarget::StampVerified` when asked, and sends the "we looked" email when asked and possible;
 	- `Summary(viewer)`.
 
 	**Tests:** domain filtering per kind of curator, an admin seeing all, the stamp set only when ticked, the email only when ticked, and a decided item refused a second decision.
-- [ ] 3.6 **`feedback_digest.{h,cpp}`:**
-	- `RunFeedbackDigest(transaction, db, secrets, mail, nowUs)`: one email per worker with new items in their domains since the stamp, then the stamp moves forward;
-	- `PurgeOldFeedback(nowUs)`: pin-down 13.
+- [ ] 3.6 **`feedback_notifications.{h,cpp}`** (pin-down 12):
+	- `Workers(transaction)`: everyone holding `manage_events` or `manage_guide` through a role, with a confirmed email, each once, with their domains;
+	- `GetEmailPace(viewer)` and `SetEmailPace(viewer, pace)`, for the worker's own choice;
+	- `RunFeedbackNotifications(transaction, db, secrets, mail, nowUs)`: for each worker, the new items in their domains since `told_through_us`, sent per their pace, then their stamps move forward;
+	- `PurgeOldFeedback(transaction, secrets, nowUs)`: pin-down 13, reading the keeping period from §3.8.
 
 	**Tests:**
-	- nothing new means no mail and the same stamp;
-	- each worker gets only their domains;
+	- nothing new means no mail and the same stamps;
+	- `every_item` sends one email per item; `hourly` and `daily` send one listing, then nothing until the period passes; `none` sends nothing but still moves `told_through_us`;
+	- a worker seen for the first time gets no backlog;
+	- each worker gets only their domains, and a worker who lost the permissions gets nothing;
+	- `photo_removal` items never appear;
 	- no reporter address or message in any email;
-	- a mail failure records an admin alert and still moves the stamp;
-	- the purge keeps pending items and claims.
-- [ ] 3.7 **Photo removal joins the queue** (only if OQ2 says yes): `PhotoRemovalRequestHelper::Send` also inserts a `photo_removal` report, with the event or series as its target. The email goes exactly as today. **Tests:** CM3's tests unchanged, plus the stored row.
+	- a mail failure records an admin alert and still moves that worker's stamps;
+	- the purge follows the setting, and keeps pending items and claims.
+- [ ] 3.7 **Photo removal joins the queue** (OQ2): `PhotoRemovalRequestHelper::Send` also inserts a `photo_removal` report, with the event or series as its target and the photo named. The email goes exactly as today. A curator takes the photo down in the event editor, then resolves the item. **Tests:** CM3's tests unchanged, plus the stored row, and the row stored even when every email fails.
+- [ ] 3.8 **`feedback_settings.{h,cpp}`:** `Feedback::LoadFeedbackSettings` and `SaveFeedbackSettings`, as `Events::LoadGallerySettings` does it (`config_secrets`, keys in `app_secret_keys.h`):
+	- `feedback_keep_days`: 365 by default, 30 to 1,825 (pin-down 13), else `KEEP_DAYS_OUT_OF_RANGE`;
+	- `feedback_accept_signed_out`: true by default (pin-down 5).
+
+	A missing or malformed value reads as the default. **Tests:** the defaults, a bad stored value, each end of the range, and saving one setting leaving the other alone.
 
 ### 4. endpoints
 
 All thin: check, authorize, call business_logic. Each TU is anchored in `RegisterAllEndpoints()` with the `volatile` anchor.
 - [ ] 4.1 **`listing_reports.{h,cpp}`:**
 	- `POST /api/listing_reports`: public, with the CSRF exemption for this path only, `Auth::ResolveClientIp` as the visitor, and the signed-in person if there is one;
+	- `GET /api/listing_reports/policy`: public, `{ acceptsSignedOut }`, so the form knows what to show (pin-down 5);
 	- `GET /api/listing_reports/mine`;
 	- `PATCH /api/listing_reports/<int>`;
 	- `DELETE /api/listing_reports/<int>`.
 
-	**Tests:** sent signed out and signed in; past the CSRF guard on this route and nowhere else; the spam trap; the rate limit (429 with `RATE_LIMITED`); a 400 naming the field; and someone else's report is a 404.
+	**Tests:** sent signed out and signed in; signed out with the switch off (401 with `SIGN_IN_REQUIRED`); the policy route both ways; past the CSRF guard on this route and nowhere else; the spam trap; the rate limit (429 with `RATE_LIMITED`); a 400 naming the field; and someone else's report is a 404.
 - [ ] 4.2 **`listing_claims.{h,cpp}`:**
 	- `POST /api/listing_claims`;
 	- `GET /api/listing_claims/mine`;
@@ -299,17 +362,21 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 	**Tests:** signed-out is a 401; an unconfirmed email is refused; edit and delete only your own.
 - [ ] 4.3 **`admin_feedback.{h,cpp}`:**
-	- `GET /api/admin/feedback/reports?status=&limit=&offset=`;
+	- `GET /api/admin/feedback/reports?status=&members_only=&limit=&offset=`;
 	- `POST /api/admin/feedback/reports/<int>/resolve`;
 	- `POST /api/admin/feedback/reports`: a curator adds a tip by hand (OQ10);
 	- `GET /api/admin/feedback/claims`;
 	- `POST /api/admin/feedback/claims/<int>/review`;
-	- `GET /api/admin/feedback/summary`.
+	- `GET /api/admin/feedback/summary`;
+	- `GET` and `PUT /api/admin/feedback/email_pace`: the caller's own pace (pin-down 12).
 
-	Each needs `manage_events` or `manage_guide`, and the helpers filter by domain. **Tests:** a member is a 403; each kind of curator sees and decides only their items; an admin sees all.
+	Each needs `manage_events` or `manage_guide`, and the helpers filter by domain.
+	- `GET` and `PATCH /api/admin/feedback/settings`: the keeping period and the signed-out switch (§3.8). These need `admin_portal`, as honuware's upload-limit setting does, because they're site policy.
+
+	**Tests:** a member is a 403; each kind of curator sees and decides only their items; an admin sees all; a curator can set their own pace but not another's; a curator is a 403 on the settings, and an out-of-range period is a 400 naming the field.
 - [ ] 4.4 **The job routes:** `POST /api/admin/notify_feedback_queue` and `POST /api/admin/purge_old_feedback`, gated by `run_scheduled_jobs` like EV4's. **Tests:** the permission, and the counts returned.
 - [ ] 4.5 **Tests across the routes:** `FeedbackRoutesAreAnchored` (each route answers in a Release-style build, which the test-count floor also guards).
-- [ ] 4.6 **The scheduler:** two rows in the helper's job catalog (EV4 §4's table): `notify_feedback_queue` every 3,600 seconds and `purge_old_feedback` every 86,400. **Tests:** the catalog test lists both.
+- [ ] 4.6 **The scheduler:** two rows in the helper's job catalog (EV4 §4's table): `notify_feedback_queue` every 300 seconds (pin-down 12) and `purge_old_feedback` every 86,400. **Tests:** the catalog test lists both.
 
 ### 5. client
 
@@ -317,29 +384,36 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 - [ ] 5.2 **`shared/components/report-listing`** (`app-report-listing`), modeled on `app-photo-removal-form`.
 	- A link, "Something wrong or out of date? Tell us", opens a short form in place: the four kinds as radio buttons, "Since when?" through `hw-simple-date` for `closed` and `moved`, the message, the optional reply address, the hidden `website` field, Send and Cancel.
 	- It checks the server's rules first, with the same words. When sent, it says "Thanks. We'll check it." If sending fails, it shows the site's address with the report written out.
+	- Signed out, the form carries "Sign in to follow this report and see our answer" (`returnUrl` back to the page). While the switch is off, a signed-out visitor sees only "Sign in to tell us" (pin-down 5).
 	- **Where it goes:**
 		- inside `app-freshness-footer`, which gains optional `targetType`, `targetId` and `pageTitle` inputs. With them, the footer shows the link. One line per page passes them: venue, organization, place, guide article, scene landing, neighborhood and series;
 		- on the event page directly, since it has no footer;
 		- on each card of `/guide/services`.
 
-	**Specs:** each kind, the date shown only for two kinds, the server's errors, the fallback, the footer with and without a target, and each page passing its target.
+	**Specs:** each kind, the date shown only for two kinds, the server's errors, the fallback, signed out with the switch on and off, the footer with and without a target, and each page passing its target.
 - [ ] 5.3 **`/tips`:** a page with the tip form and the "events go through the submit form" link. It's linked from the site footer (one line in Stream C's chrome). **Specs.**
 - [ ] 5.4 **Claims:**
-	- "Is this yours? Claim it" on the venue and organization pages and on each services card.
-	- It opens a short form: relationship, how to check, and Send. Signed out, it sends the visitor to sign in and back (`returnUrl`, as `/events/submit` does).
+	- "Is this yours? Claim it" on the venue, organization and series pages and on each services card.
+	- It opens a short form: relationship, which of the three checks they can do (pin-down 8), and Send. Signed out, it sends the visitor to sign in and back (`returnUrl`, as `/events/submit` does).
 
 	**Specs.**
 - [ ] 5.5 **`/account/contributions`** ("Your contributions"), with two tabs:
 	- **Reports & tips:** each with its status; edit and withdraw while `new`.
-	- **Listings you manage:** pending claims (edit, withdraw), approved ones ("Send an update", "Everything's still right", "Stop managing this"), and rejected or revoked ones with the curator's note.
+	- **Listings you manage:** pending claims (edit, withdraw), approved ones ("Send an update", "Everything's still right", "Stop managing this"), and rejected or revoked ones with the curator's note. A series' update can pick one of its upcoming dates.
 
 	The header's account menu gains "Your contributions". **Specs:** each state, and the empty states.
 - [ ] 5.6 **`/admin/feedback`,** behind `AdminAreaGuard`, with two tabs:
-	- **Reports & tips:** filter by status. Each row shows its kind, the listing (linking to its public page), the message, "from the listing's owner" when it is, and the reply address for curators only. Resolve and Dismiss open the notes box and the two ticks (pin-down 9). "Add a tip" covers OQ10.
+	- **Reports & tips:** filter by status, and "Members only". Each row shows its kind, the listing (linking to its public page), the message, "from the listing's owner" or "from a member" when it is, and the reply address for curators only. Resolve and Dismiss open the notes box and the two ticks (pin-down 9). "Add a tip" covers OQ10. A photo-removal row names the photo and links to the event editor.
 	- **Claims:** approve, reject or revoke, with notes.
+	- **"Email me about new items"** at the top: Each one · At most hourly · At most daily · Never (I'll check the site). It saves at once (pin-down 12).
 
-	**Specs:** each action, and a curator seeing only their own items. The server filters; the spec checks the page shows what it's given.
+	**Specs:** each action, the filter, the pace control, and a curator seeing only their own items. The server filters; the spec checks the page shows what it's given.
 - [ ] 5.7 **The dashboard:** a "Feedback" tile for everyone the admin door lets in, with a count of new items from `/api/admin/feedback/summary`. **Specs:** the tile per role and the count.
+- [ ] 5.8 **Site settings** (`/admin/settings`, admins only): a "Feedback" card beside the upload limit, with honuware controls first.
+	- "Keep decided reports and tips for [365] days" (30 to 1,825). Shortening it says older decided items go at the next nightly clean-up.
+	- "Accept reports and tips from people who aren't signed in" (on).
+
+	**Specs:** loading, saving each, the range error, and the mock keeping both.
 
 ### 6. test_helper
 

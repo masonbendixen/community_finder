@@ -298,32 +298,38 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 	- *Rec: service listings only, at launch.* That's the gap the idea came from: "who to hire". Bars and leagues already have their editorial profile, and "recommended" on a bar invites a popularity contest.
 	- *Alternative:* organizations too (a recommended league or chorus), using the same table with an `organization_id` column. It's a small addition later.
 	- **What I need from you:** "agreed" or "add organizations".
-	- Mason
+	- Mason- Add organizations
 2. **Health services: recommend them at all?** The outline says counts only, never names. But even an unnamed record that an account recommended an HIV clinic is health data under MHMDA, because we could tie it back.
 	- *Rec: build the keyed-hash design (pin-down 6), but leave it switched off until counsel answers (§0.2).* The rest of CM2 doesn't wait on it.
 	- *Alternative:* never take recommendations on health services; editorial covers them.
 	- *Alternative:* store them like the others, with a consent step and privacy-policy language. Counsel would have to bless that, and it's the most exposure.
 	- **What I need from you:** "agreed", "never", or "with consent".
+	- Mason- Never seems like the safer option legally.
 3. **How do we tell a barber from a realtor?** Every non-health trade is `everyday-service` today, so the page can't group them and a suggestion can't say what it is.
 	- *Rec: add trade values to `service_kind`:* `barber-salon`, `realtor`, `contractor-trades`, `massage-bodywork`, `tattoo-piercing`, `photographer`, `fitness-trainer`, `legal-financial`, `pet-care`, keeping `everyday-service` as "other". It's Stream B's list and you own Stream B, so it's one ping. GD4's entry uses them from the start.
 	- *Alternative:* a separate trades vocabulary table, which an admin can add to without a code change, but which is one more table and join.
 	- **What I need from you:** "agreed" (and any trades to add or drop), or "a table".
+	- Mason- The table sounds more flexible. Let's do that.
 4. **How old must an account be before it can recommend?**
 	- *Rec: 14 days, plus a confirmed email.* That's long enough to make fake accounts a chore, and short enough that a real newcomer isn't put off.
 	- *Alternative:* 30 days, or no age rule and rely on the daily cap.
 	- **What I need from you:** a number of days.
+	- Mason- Let's make this an admin setting but default to 14 days.
 5. **When does a count show?**
 	- *Rec: from 3 up.* One or two recommendations could point to a person ("my ex is the only one who'd recommend that tattoo artist"), and a "1" looks weak anyway.
 	- *Alternative:* any count from 1.
 	- **What I need from you:** "3", or another number.
+	- Mason- Let's make this and admin configurable setting and default to 3. In general, please add a memory for these kinds of things to default to admin configurable with a sensible default.
 6. **Do names ever show?**
 	- *Rec: never.* Counts are unnamed, and tips say "a member". On a gay site, which barber you recommend can say more than it seems.
 	- *Alternative:* a first name and last initial on non-health tips, which reads warmer.
 	- **What I need from you:** "never" or "first name".
+	- Mason- Never
 7. **Should counts change the order of the cards?**
 	- *Rec: no.* Order stays editorial. Sorting by count makes the count worth gaming, and it drifts toward the ranked directory the listing policy says we're not.
 	- *Alternative:* a "Most recommended" sort the visitor can choose, never the default.
 	- **What I need from you:** "no" or "an optional sort".
+	- Mason- I'll go with your recommendation. The
 8. **Tips: how long, and how strict?**
 	- *Rec: 280 characters, checked before they show, positive or practical only, no tips on health listings.* "Positive or practical only" keeps tips from becoming the reviews we're not doing yet.
 	- *Alternative:* no tips at all in v1. Just the count.

@@ -432,7 +432,7 @@ All thin: check, authorize, call business_logic. Each TU is anchored in `Registe
 
 ### 7. Gates
 
-- [ ] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end. *(12/4: Linux 2,799 passed against the floor of 2,562. Windows hasn't run yet because there wasn't enough free memory. Once it passes, raise the floor and tick this.)*
+- [x] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end. *(12/5: Windows: 2,799 passed. Linux: 2,799 passed. Floor raised from 2,562 to 2,789 in `build_and_test.sh`.)*
 - [x] 7.2 Vitest green with the count. `ng build` for local, development and production. *(12/4: 84 files, 703 tests; all three builds succeed. Production's initial-bundle budget warning predates CM1, at 913.92 kB against 911 kB on 11/12.)*
 - [ ] 7.3 Live seed check after §1 (destructive, announced; Mason runs it).
 - [ ] 7.4 **Manual loop (Mason), on a phone as well as desktop:**

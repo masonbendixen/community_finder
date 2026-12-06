@@ -659,8 +659,8 @@ So this bucket adds the **submitter's side** (the form, "my submissions," and th
 	- **knottyyoga** gets all of this when it moves to 0.7.0. See OQ14.
 	- **The release:** `honuware-web-components` is shared with a knottyyoga session (Beta feedback Phase 12), which is adding its own `@honuware/ui` changes. That session says you've given it standing permission to commit and tag honuware.
 		- Its plan: my files go in one commit, its own in another, and one 0.7.0 tag once both pass.
-		- CF then moves from 0.6.0 to 0.7.0 (`npm install @honuware/ui@0.7.0 --save-exact` in `ui`).
-		- Until then CF's `package.json` stays on 0.6.0. The walkthrough ran against a local build, installed without saving.
+		- *Done 12/6:* this work is `b6c5f6f`, its own is `9b534c4`, and the release is `5a89453`, tagged `v0.7.0` and on npm.
+		- CF's `ui` is on `@honuware/ui` 0.7.0 (`package.json` and the lock file, uncommitted). The walkthrough ran against a local build of the same code. With the published package, the vitest suite (743) and all three builds pass again, and the Manage Data checks pass at both sizes.
 - [x] 8.15 **Tests and builds** *(12/6)*:
 	- **CF vitest:** 84 files, 743 passed (was 733). The new tests cover:
 		- OQ12: `nextSubmitDate`, and a second row copying 9 PM – 2 AM;
@@ -694,7 +694,7 @@ These are Mason's click-by-click steps for §8, including OQ11–OQ13. On 12/6, 
 
 - **Use the offline demo.** It needs no server or database. In `ui`, run `npx ng serve` (the offline demo is its default) and open http://localhost:4201. The header says "CommunityFinder (mock)".
 	- If your `ng serve -c development` is already using 4201, run `npx ng serve --port 4211` and open http://localhost:4211 instead.
-- **Part 8.11.4 needs `@honuware/ui` 0.7.0.** Until it's published, your `ui/node_modules` has the local build I installed without saving. `npm ci` or `npm install` would put 0.6.0 back, and Manage Data would show the old form.
+- **Part 8.11.4 needs `@honuware/ui` 0.7.0,** which `ui/package.json` now asks for, and which your `ui/node_modules` already has. On another machine, run `npm install` in `ui` first.
 - **Sign in** from the header's **Login** as `admin@communityfinder.local`, password `changeme`.
 - **Use the app's own links and buttons.** The demo keeps you signed in only in memory, so reloading the page, or typing an address, signs you out.
 - **Phone checks:** use Chrome's device toolbar (F12, then the phone icon, then "iPhone 12 Pro", which is 390×844). Each step is the same at both sizes unless it says otherwise.
@@ -902,7 +902,7 @@ There's no need to create it.
 	- **OQ13 (§8.13):** a new start date moves a set end date by as many days, so an event keeps its length.
 	- **OQ11 (§8.14):** Manage Data pairs a table's start and end columns, through a honuware change: `hw-date-time-pair`, in `@honuware/ui` 0.7.0.
 		- The walkthrough found two honuware bugs, both fixed: Manage Data's Edit page was too narrow on a phone, and its table showed every future time as "just now".
-		- The release is shared with a knottyyoga session, which committed and pushed it (`b6c5f6f` is this work). CF moves to 0.7.0 when npm has it.
+		- The release is shared with a knottyyoga session, which committed and pushed it (`b6c5f6f` is this work) and published 0.7.0. CF's `ui` is now on 0.7.0.
 	- **Results (§8.15):**
 		- CF vitest: 84 files, 743 passed (was 733). `ng build` local, development and production all succeed.
 		- honuware Karma: 620 passed alone, 628 of 631 on the shared tree. The 3 failures were the other session's, and it has since fixed them.

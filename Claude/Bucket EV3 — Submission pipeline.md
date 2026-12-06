@@ -872,6 +872,7 @@ There's no need to create it.
 	- Mason- Yes, I will go with your recommendation.
 	- Claude- Decided (12/6): keep the distance, §8.13.
 14. **knottyyoga's side of the pairing: does it keep it?** *(Added 12/6, from OQ11.)* Manage Data's pairing (§8.14) is in honuware, so knottyyoga gets it as soon as it moves to `@honuware/ui` 0.7.0, with no knottyyoga code. That move is already happening: a knottyyoga session (Beta feedback Phase 12) cut 0.7.0 with its own changes, and knottyyoga takes it in that phase.
+	- *Update 12/6:* that phase is done. knottyyoga is on `@honuware/ui` 0.7.0 and server_components `6908d29`, so the pairing below is already live there. The question is now whether to keep it.
 	- **By the naming rule, these knottyyoga forms would pair:**
 		- `event_sessions`: `start_time_us` with `end_time_us`;
 		- `provider_shifts`: `shift_start_us` with `shift_end_us`, and `lunch_start_us` with `lunch_end_us` (two pairs on one form).
@@ -894,8 +895,8 @@ There's no need to create it.
 		- review and register CF's public routes for the census test;
 		- in the client, guard `/admin/tables` with `ManageDataGuard`, and show the Manage Data tile only with `hasManageData`.
 		- Then both gates, Windows and Linux, and a live seed check.
-	- *Rec:* do it as its own slice when you next want a honuware server fix in CF, not now. Curators keep Manage Data, exactly as today.
-	- *Alternative:* re-pin now and build the slice next. That's a C++ change with both gates, outside what you asked for today.
+	- *Rec (changed 12/6, once knottyyoga's phase finished):* do it as CF's next slice. honuware is no longer changing under it, so the pin won't move mid-slice. It also brings hardening CF should have: signed-out callers are refused before their request is read, and the census check lists any CF route a signed-out caller can reach, for review. Curators keep Manage Data, exactly as today.
+	- *Alternative:* wait until CF next needs a honuware server fix. Nothing breaks meanwhile, but CF and knottyyoga stay on different server pins.
 	- **What I need from you:** "agreed" (a slice when you want the pin), or "do it now". Also say if curators shouldn't keep Manage Data.
 
 # Change Log

@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
-Last Updated: 12/5/2026
-Version: 0.11
+Last Updated: 12/6/2026
+Version: 0.12
 tags:
 ---
 
@@ -607,13 +607,16 @@ So this bucket adds the **submitter's side** (the form, "my submissions," and th
 	- the submit form's date rows, on `/events/submit` (`pages/events/submit-event.*`).
 	- The other date boxes are single dates, not pairs (a listing report's "Since when?", for one).
 	- **Manage Data's generic table editor** also edits `events.starts_at_us` and `ends_at_us`, but it's honuware's (`@honuware/ui`), so this change doesn't reach it. See OQ11.
+		- *12/6 (OQ11):* it pairs them now too, through honuware. See §8.14.
 - [x] 8.2 **The layout.** The start date sits beside the end date on one line, then the start time beside the end time, at every width.
 	- One global class, `.date-time-pair` in `styles.scss`, draws both lines in both forms: two equal columns, at most 520px wide in all.
 	- **Phone (≤600px):** at half a phone's width, a date box was too narrow and showed "12/23/20" (found in the walkthrough). The pickers' padding, gap, and calendar and clock buttons now tighten, so "12/23/2026" fits. The text stays 16px, below which iPhones zoom in on focus. The event editor's When box also has 4px less side padding on a phone.
 - [x] 8.3 **New dates start at 10 AM – 11 AM**, with the dates blank:
 	- the New Event tab, and the form it returns to when cleared (`NEW_EVENT_FORM`, with `DEFAULT_START_TIME` and `DEFAULT_END_TIME` in `manage-events-form.ts`);
 	- every date row on the submit form, "Add another date" included (`NEW_SUBMIT_DATE` in `submit-event-form.ts`). See OQ12.
+		- *Changed 12/6 (OQ12):* "Add another date" now copies the times of the row above. See §8.12.
 - [x] 8.4 **The end date follows the start date.** A typed or picked start date becomes the end date when the end date is blank or earlier. A later end date is left alone, so a festival keeps its last day (`endDateForStartDate`). See OQ13.
+	- *Changed 12/6 (OQ13):* once both dates are set, a new start date moves the end date by as many days. See §8.13.
 - [x] 8.5 **The end time follows the start time,** by as much as the start moved (`endAfterStartTimeMove`):
 	- 10:00–11:00, start moved to 2:00 PM: ends 3:00 PM;
 	- 10:00–11:30, start moved to 3:00 PM: ends 4:30 PM;

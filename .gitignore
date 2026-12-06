@@ -10,6 +10,10 @@ Thumbs.db
 .obsidian/cache/
 .obsidian/plugins/obsidian-git/*-log.json
 
+# Walkthrough recordings and their screenshots: large, and replaceable by
+# rerunning the walkthrough. The notes that embed them stay versioned.
+Claude/Review/media/
+
 # Obsidian trash (if enabled)
 .obsidian/trash/
 .trash/

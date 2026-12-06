@@ -84,47 +84,51 @@ There's no admin-portal way to make a guide curator either: there's no seeded ro
 
 ### 1. Server: the honuware `6908d29` pin
 
-- [ ] 1.1 `CMakeLists.txt` `GIT_TAG` → `6908d29af728fcecfaf961c374507c823a11e128`.
-- [ ] 1.2 **Seed:** `create_database.cpp` `PopulateRoleAssignments` gives the Developer role to the three seeded admins.
-- [ ] 1.3 **The guide curator role:**
+- [x] 1.1 `CMakeLists.txt` `GIT_TAG` → `6908d29af728fcecfaf961c374507c823a11e128`.
+- [x] 1.2 **Seed:** `create_database.cpp` `PopulateRoleAssignments` gives the Developer role to the three seeded admins.
+- [x] 1.3 **The guide curator role:**
 	- `PopulateAppPermissions` adds `guide_curator`, holding only `manage_guide`, looked up by name like `curator`. **Test:** in `create_app_tables_test`.
 	- App migration `0001_guide_curator_role` adds it to an existing database, and does nothing when it's there already. **Tests:** both cases.
-- [ ] 1.4 **Public routes:** `endpoints/app_public_routes_test.cpp` registers CF's reviewed public routes with `RouteCensus::PublicRouteRegistrar`, each with its reason. **Test:** each entry is well formed.
-- [ ] 1.5 **The tests the pin changes:**
+- [x] 1.4 **Public routes:** `endpoints/app_public_routes_test.cpp` registers CF's reviewed public routes with `RouteCensus::PublicRouteRegistrar`, each with its reason. **Test:** each entry is well formed.
+- [x] 1.5 **The tests the pin changes:**
 	- `crud_test`: `AdminGetDbSchemaReturnsShape` grants `manage_data`.
 	- `EachCuratorsTableListHoldsOnlyTheirOwnTables` becomes two tests. First, curators get 403 from `get_db_schema` and a developer gets 200. Second, each kind of curator's table grants (read through the generic CRUD) still reach their own tables and not the other's.
 	- Any test expecting a signed-out 400 from the four routes signs in first.
-- [ ] 1.6 Raise the test-count floor. Run both gates, Windows and Linux, then the strict pinned gate.
+	- *Done another way, 12/6: the census also caught CF's own admin create-user and reset-password endpoints answering a signed-out caller 400 (they read the body first). They now check sign-in first, as honuware's do, and use `crow::HTTPMethod::Post` (they had the SCREAMING_CASE `POST`). **Test:** `SignedOutIsRefusedBeforeTheBodyIsRead`. Linux, 12/6: 2848 passed.*
+- [ ] 1.6 Raise the test-count floor. Run both gates, Windows and Linux, then the strict pinned gate. *(12/6: waits on the code review's fixes.)*
 
 ### 2. Client: Manage Data for developers
 
-- [ ] 2.1 `/admin/tables` takes `ManageDataGuard`. The Manage Data tile and the header link show only with `hasManageData`. **Specs:** the routes, the dashboard and the header.
-- [ ] 2.2 Manage Data shows `hw-developer-tool-banner`.
-- [ ] 2.3 The feedback queue's gallery-photo link opens the event's editor (`/admin/events?edit=<id>`), where the gallery lives. **Spec.**
-- [ ] 2.4 **The offline demo:**
+- [x] 2.1 `/admin/tables` takes `ManageDataGuard`. The Manage Data tile and the header link show only with `hasManageData`. **Specs:** the routes, the dashboard and the header.
+	- *Done another way, 12/6: CF reads the permission with its own `canManageData`, as it reads `manage_events` and `manage_guide`: a session whose permission list is missing holds none. honuware's `hasManageData` assumes the list is there.*
+- [x] 2.2 Manage Data shows `hw-developer-tool-banner`.
+- [x] 2.3 The feedback queue's gallery-photo link opens the event's editor (`/admin/events?edit=<id>`), where the gallery lives. **Spec.**
+	- *12/6: a series' photo report opens the series editor (`/admin/edit/series/<id>`), which now holds the series' gallery. The email to curators says the same.*
+- [x] 2.4 **The offline demo:**
 	- the demo admin holds `manage_data` (Developer) and `manage_guide`, as the live seed's admins do;
 	- a demo curator account (`curator@communityfinder.local`) shows the curator's view.
+	- *12/6: and a demo guide curator (`guide@communityfinder.local`).*
 
 ### 3. Client: the curator editors
 
-- [ ] 3.1 `pages/admin/curation/curation-kinds.ts`: each kind's table, names, fields, choices, links to other records, scenes and categories, links, photos, and delete warning, plus who may use it. **Spec:** each kind's fields and choices match the server's columns and checks.
-- [ ] 3.2 `CurationListPage`:
+- [x] 3.1 `pages/admin/curation/curation-kinds.ts`: each kind's table, names, fields, choices, links to other records, scenes and categories, links, photos, and delete warning, plus who may use it. **Spec:** each kind's fields and choices match the server's columns and checks.
+- [x] 3.2 `CurationListPage`:
 	- the kind's sibling tabs, a search box and "Add …";
 	- rows showing the name, a short line and a status chip.
 	- **Specs.**
-- [ ] 3.3 `CurationEditPage`:
+- [x] 3.3 `CurationEditPage`:
 	- **the form:** fields by kind, the slug filled in from the name, and "Mark verified now";
 	- **saving:** a new record goes to its own page once it's saved, so photos and links can be added;
 	- **the extras:** scene and category checkboxes written as assignments, guide links (add, edit, remove), photos;
 	- **delete** with an on-page confirmation.
 	- **Specs.**
-- [ ] 3.4 Routes, guards and dashboard tiles. **Specs:** each kind of person sees and reaches only their own.
-- [ ] 3.5 **The offline demo:** the mock store holds every table the editors use, seeded from the demo's events and guide data.
+- [x] 3.4 Routes, guards and dashboard tiles. **Specs:** each kind of person sees and reaches only their own.
+- [x] 3.5 **The offline demo:** the mock store holds every table the editors use, seeded from the demo's events and guide data.
 
 ### 4. Checks
 
-- [ ] 4.1 A thorough code review before any testing, as a picky senior developer. Fix what it finds.
-- [ ] 4.2 Tests and builds: CF vitest, the three `ng build`s, and the server on Linux and Windows.
+- [ ] 4.1 A thorough code review before any testing, as a picky senior developer. Fix what it finds. *(12/6: running, as two independent reviews, one of the server slice and one of the client.)*
+- [ ] 4.2 Tests and builds: CF vitest, the three `ng build`s, and the server on Linux and Windows. *(12/6, before the review: vitest 89 files, 800 tests; all three builds succeed, production with its old initial-bundle budget warning; Linux 2848 passed.)*
 - [ ] 4.3 **Live walkthrough** on a throwaway copy of the database, at desktop and phone sizes, with screenshots and a captioned recording. It covers:
 	- the developer and Manage Data;
 	- an events curator with no Manage Data, using the new pages;

@@ -884,10 +884,13 @@ There's no need to create it.
 	- `GET /api/get_db_schema`, which Manage Data reads, now needs a new framework permission, `manage_data`. The admin role doesn't imply it.
 	- honuware's migration `0006_manage_data_permission` makes the permission and a "Developer" role holding it, and gives that role to everyone with the admin role, the first time it runs.
 	- A new honuware test, `RouteCensusTest.EverySignedOutRouteIsRefusedUnlessPublic`, runs in CF's test exe too. It fails on any route a signed-out caller can reach that isn't on a reviewed public list, and CF would register its own list.
+	- Signed out, `add_item`, `add_item_fetch_primary_key`, `update_item` and `update_user_password` now answer 401 before reading the body. A test that posts to them signed out and expects a 400 must sign in first; honuware had 11 such tests. In CF, only `crud_test.cpp` and `roles_permissions_test.cpp` call those routes.
+	- On the `permissions` table, adding or deleting a row, or renaming one, now needs the admin role.
+	- **The pin with all of this:** server_components `6908d29` (pushed 12/6; knottyyoga moves to it).
 	- **Not affected now:** CF stays pinned at `0925eec` until you move it. The 0.7.0 client works with that pin: the new `hasManageData` and `ManageDataGuard` are optional. So CF takes the 0.7.0 client for §8.14 without any of this.
 	- **When CF does move the pin, it needs a slice of its own:**
 		- grant `manage_data` to CF's Administrator role and both curator roles, so curators keep Manage Data (CM3 §12.5, OQ24). That goes in the seed (`PopulateAppPermissions`) and in an idempotent app migration;
-		- grant it in `crud_test`'s two `get_db_schema` tests;
+		- grant it in `crud_test`'s two `get_db_schema` tests, and sign in first in any test that expects a signed-out 400 from those four routes;
 		- review and register CF's public routes for the census test;
 		- in the client, guard `/admin/tables` with `ManageDataGuard`, and show the Manage Data tile only with `hasManageData`.
 		- Then both gates, Windows and Linux, and a live seed check.

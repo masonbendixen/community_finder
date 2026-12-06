@@ -758,10 +758,14 @@ There's no need to send it.
 	- *Rec:* leave Manage Data as it is. Changing it is a honuware change: the generic editor would have to know which columns pair up. That means a new `@honuware/ui` release and a re-pin, for a screen curators shouldn't need for events.
 	- *Alternative:* ask for a honuware change that lets an app mark a start/end column pair, so the generic editor lays them out and follows the start the same way. It would help knottyyoga's tables too.
 	- **What I need from you:** "agreed", or say if you want the honuware change.
+	- Mason- Let's update honuware. I am fine with the repin. The bigger change will be syncing it with knotty yoga.
+	- Claude- Decided (12/6): the honuware change, §8.14. Manage Data pairs a table's start and end date columns by name and follows the same rules. It's client only (`@honuware/ui` 0.7.0); the C++ pin doesn't move. knottyyoga's side is OQ14.
 12. **Should "Add another date" copy the row above's times?** *(Added 12/5, from §8.3.)* As you asked, every new row on the submit form starts at 10:00 AM – 11:00 AM with no date. But the form's hint asks people with a regular thing to add its next few dates, and those almost always share their hours. A weekly 9 PM – 2 AM night means re-picking both times on each new row.
 	- *Rec:* a new row copies the start and end times of the row above it, and the dates stay blank. The first row, and a row added when the one above has no times, still start at 10–11.
 	- *Alternative:* keep 10–11 on every row, as built.
 	- **What I need from you:** "agreed" for copying the times, or "keep 10–11".
+	- Mason- Yes, I'll go with your recommendation.
+	- Claude- Decided (12/6): copy the times, §8.12.
 13. **When the start date moves, should the end date keep its distance?** *(Added 12/5, from §8.4.)* As you asked, a new start date sets the end date only when the end date is blank or earlier. So a one-day event moved a week earlier becomes a week-long event:
 	- an event on 12/18 – 12/18, with its start date changed to 12/11, keeps the end date 12/18. Nothing warns, because the end is still after the start, so it saves as ending a week after it starts.
 	- A three-day festival moved later loses its length the other way: 12/18 – 12/20, start changed to 12/22, becomes 12/22 – 12/22.
@@ -769,6 +773,8 @@ There's no need to send it.
 	- *Rec:* once both dates are set, moving the start date moves the end date by the same number of days, so a one-day event stays one day and a festival keeps its length. A blank end date still takes the start date, as now.
 	- *Alternative:* keep your rule as built: the end date changes only when it's blank or earlier.
 	- **What I need from you:** "agreed" to keep the distance, or "keep it as built".
+	- Mason- Yes, I will go with your recommendation.
+	- Claude- Decided (12/6): keep the distance, §8.13.
 
 # Change Log
 

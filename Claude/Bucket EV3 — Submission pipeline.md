@@ -881,6 +881,8 @@ There's no need to create it.
 	- *Rec:* keep it. These are the same start/end entries you asked to pair "every where", and the rules are the same ones you set for CF. I've told the Phase 12 session which forms change, so its walkthrough can check them.
 	- *Alternative:* an opt-out for a table whose columns shouldn't pair: a list of column pairs to leave alone, given to the row editor. It's about an hour in honuware and a new release.
 	- **What I need from you:** "agreed", or name the knottyyoga tables that shouldn't pair.
+	- Mason- I'll go with OQ14's recommendation.
+	- Claude- Decided (12/6): keep the pairing in knottyyoga. No change needed.
 15. **The next honuware server pin needs CF changes.** *(Added 12/6. It isn't EV3's, but it came out of the shared 0.7.0 release.)* The same knottyyoga session has changed honuware's server too. It's pushed, but CF isn't pinned to it yet:
 	- `GET /api/get_db_schema`, which Manage Data reads, now needs a new framework permission, `manage_data`. The admin role doesn't imply it.
 	- honuware's migration `0006_manage_data_permission` makes the permission and a "Developer" role holding it, and gives that role to everyone with the admin role, the first time it runs.
@@ -898,6 +900,8 @@ There's no need to create it.
 	- *Rec (changed 12/6, once knottyyoga's phase finished):* do it as CF's next slice. honuware is no longer changing under it, so the pin won't move mid-slice. It also brings hardening CF should have: signed-out callers are refused before their request is read, and the census check lists any CF route a signed-out caller can reach, for review. Curators keep Manage Data, exactly as today.
 	- *Alternative:* wait until CF next needs a honuware server fix. Nothing breaks meanwhile, but CF and knottyyoga stay on different server pins.
 	- **What I need from you:** "agreed" (a slice when you want the pin), or "do it now". Also say if curators shouldn't keep Manage Data.
+	- Mason- For OQ15, yes, let's move to the new server version. I only want manage data to be a developer hack. If there is anything that curators need it for, let's add that functionality through the admin portal instead of needing manage data to do it.
+	- Claude- Decided (12/6): re-pin now. Curators don't get `manage_data`. Everything they used Manage Data for gets an admin-portal editor. The plan is its own bucket, [[Bucket AD1 — Curator tools, Manage Data for developers]].
 
 # Change Log
 

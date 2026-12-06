@@ -636,21 +636,73 @@ So this bucket adds the **submitter's side** (the form, "my submissions," and th
 	- **Builds:** `ng build` local, development and production all succeed. The initial bundle is 916.65 kB (914.26 kB before); the production budget warning is the old one (§7.2).
 	- No C++ changed, so there was no Windows or Linux run.
 - [x] 8.10 **Checked in Playwright,** at 1440×900 and 390×844, on the offline demo: New Event, Edit Event (Leather Night), and Submit an event with two rows. Every rule in 8.3–8.7 behaved, at both sizes. The two phone bugs (8.2's clipped date, 8.8's remove button) were fixed and re-checked.
-- [ ] 8.11 **Manual check (Mason):** the steps below.
+- [ ] 8.11 **Manual check (Mason):** the steps below, or the recording of them.
+- [x] 8.12 **"Add another date" copies the times of the row above** (OQ12, 12/6). The new row's dates stay blank.
+	- The first row, and a row added under one with no start time, still start at 10:00 AM – 11:00 AM.
+	- A row above with no end time gives the new row none (`nextSubmitDate` in `submit-event-form.ts`).
+- [x] 8.13 **A new start date keeps the end date as far after it** (OQ13, 12/6). Once both dates are set, moving the start date moves the end date by the same number of days:
+	- a one-day event stays one day;
+	- a three-day festival keeps three;
+	- an overnight event keeps ending the morning after.
+	- A blank end date still takes the start date, and the end never lands before the start (`endDateForStartDate(start, end, previousStart)` in `manage-events-form.ts`).
+	- **While typing,** the distance is measured from the last whole start date, so a half-typed one (12/1 on the way to 12/18) doesn't lose it. The event editor keeps one (`lastStartDate`); the submit form keeps one per row.
+- [x] 8.14 **Manage Data pairs a table's start and end columns too** (OQ11, 12/6). It's a honuware change, `@honuware/ui` 0.7.0. It's client only, so the C++ pin doesn't move.
+	- **`hw-date-time-pair`** (`@honuware/ui/controls`) is a new control: start date beside end date, then start time beside end time, with §8's rules. A new row starts at 10–11, the end date and time follow the start, and the distance is kept. The rules are shared helpers in `@honuware/ui/foundation` (`endDateForStartDate`, `endAfterStartTimeMove`, `findStartEndColumns`).
+	- **The generic row editor** (`hw-composite-row-control`) pairs two columns by name: the first `start` or `starts` word swapped for `end` or `ends`. So `starts_at_us` pairs with `ends_at_us`, and `lunch_start_us` with `lunch_end_us`.
+		- Both must be shown, editable date columns, with no foreign key and no computed-date rule.
+		- The pair sits where the start column was, and the rest of the form is unchanged.
+		- Its time lists step by 20 minutes, like every honuware time box (CF's own forms step by 15).
+	- **In CF,** `events.starts_at_us` and `ends_at_us` pair as "Starts" and "Ends". The offline demo's events table now has the server's labels and date type (`events-crud-mock.ts`), so the demo shows the pair too.
+	- **Two honuware bugs, found in the walkthrough and fixed:**
+		- *On a phone,* Manage Data's Edit page nested five padded boxes and left a 212px form, which clipped every field. The Edit and New pages now drop their side padding at 600px and under, which gives the form 292px.
+		- *The table showed every future time as "just now"* (`formatMicroseconds`), so no upcoming event showed its date. A time more than a minute ahead now shows its date.
+	- **knottyyoga** gets all of this when it moves to 0.7.0. See OQ14.
+	- **The release:** `honuware-web-components` is shared with a knottyyoga session (Beta feedback Phase 12), which is adding its own `@honuware/ui` changes. That session says you've given it standing permission to commit and tag honuware.
+		- Its plan: my files go in one commit, its own in another, and one 0.7.0 tag once both pass.
+		- CF then moves from 0.6.0 to 0.7.0 (`npm install @honuware/ui@0.7.0 --save-exact` in `ui`).
+		- Until then CF's `package.json` stays on 0.6.0. The walkthrough ran against a local build, installed without saving.
+- [x] 8.15 **Tests and builds** *(12/6)*:
+	- **CF vitest:** 84 files, 743 passed (was 733). The new tests cover:
+		- OQ12: `nextSubmitDate`, and a second row copying 9 PM – 2 AM;
+		- OQ13: a day moved earlier, a festival moved later, overnight across a year end and across spring DST, a half-typed date, and each row on its own;
+		- the demo's Starts and Ends columns.
+	- Type checks for the app and the specs are clean. `ng build` local, development and production all succeed; the initial bundle is 920.64 kB.
+	- **honuware Karma:** 620 passed before the walkthrough's two fixes. With them, 631 ran on the shared tree: 628 passed. The 3 failures are the knottyyoga session's new developer-tool banner, still in progress; I told that session.
+		- My new specs cover `date-time-pair` (the helpers and the control), the row editor's pairing, and the future-time format.
+		- Lint is clean, and `ng build` succeeds.
+	- No C++ changed, so there was no Windows or Linux run.
+- [x] 8.16 **Checked in Playwright, and recorded** *(12/6)*, at 1440×900 and 390×844, on the offline demo: New Event, Edit Event, Submit an event and Manage Data.
+	- The walkthrough asserts each step's Expect: desktop 34, phone 35, all passed.
+	- It records the run, with a caption box that names each step and says what it does, and a red dot for the mouse (the knottyyoga review-packet recipe).
+	- The recordings and every step's screenshot are in `Claude/Review/media/ev3-dt/`. The vault's `.gitignore` now leaves that folder out of git, as knottyyoga's vault does.
+	- The two honuware bugs in §8.14 were found on the way and fixed.
 
 #### 8.11 Manual verification steps
 
-These are Mason's click-by-click steps for §8. On 12/5, Claude ran each of them in Playwright, at desktop (1440×900) and phone (390×844) sizes, on the offline demo. The two phone bugs it found are fixed (8.2, 8.8), so these steps describe what the screen shows now. The pictures come from that run.
+These are Mason's click-by-click steps for §8, including OQ11–OQ13. On 12/6, Claude ran each of them in Playwright on the offline demo, at desktop (1440×900) and phone (390×844) sizes, and recorded the runs. The bugs that run found are fixed (§8.14), so these steps describe what the screen shows now.
+
+**The recording** (2¼ minutes; each step's caption says what to do and what follows):
+
+![[Claude/Review/media/ev3-dt/ev3-dt-walkthrough-desktop.mp4]]
+
+- **On a phone:** [[Claude/Review/media/ev3-dt/ev3-dt-walkthrough-phone.mp4|the same walkthrough at 390×844]].
+- **A clip per part** is at the top of each section below.
+- **Screenshots:** every step's screenshot, at both sizes, is in `Claude/Review/media/ev3-dt/`.
+- **Only on this PC:** the recordings and the screenshots in that folder aren't in git. The pictures in these steps are, in `Sources/Images`.
 
 ##### Before you start
 
 - **Use the offline demo.** It needs no server or database. In `ui`, run `npx ng serve` (the offline demo is its default) and open http://localhost:4201. The header says "CommunityFinder (mock)".
+	- If your `ng serve -c development` is already using 4201, run `npx ng serve --port 4211` and open http://localhost:4211 instead.
+- **Part 8.11.4 needs `@honuware/ui` 0.7.0.** Until it's published, your `ui/node_modules` has the local build I installed without saving. `npm ci` or `npm install` would put 0.6.0 back, and Manage Data would show the old form.
 - **Sign in** from the header's **Login** as `admin@communityfinder.local`, password `changeme`.
 - **Use the app's own links and buttons.** The demo keeps you signed in only in memory, so reloading the page, or typing an address, signs you out.
 - **Phone checks:** use Chrome's device toolbar (F12, then the phone icon, then "iPhone 12 Pro", which is 390×844). Each step is the same at both sizes unless it says otherwise.
-- **The pickers:** click a time box for a list of times every 15 minutes, and click one. Click a date box's calendar button to pick a day, or type the date (like 12/18/2026) and press Tab.
+- **The pickers:** click a time box for a list of times, and click one. The event editor's and the submit form's lists step by 15 minutes, and Manage Data's by 20. Click a date box's calendar button to pick a day, or type the date (like 12/18/2026) and press Tab.
 
 ##### 8.11.1 New Event
+
+![[Claude/Review/media/ev3-dt/ev3-dt-desktop-part-A.mp4]]
 
 1. Open your account menu ("Demo", at the right of the purple header), then **Admin Dashboard**, then the tile **Review, add, and edit events**.
 2. Scroll past the review queue to the **New Event** tab, and click it if it isn't already the selected one.
@@ -667,17 +719,30 @@ These are Mason's click-by-click steps for §8. On 12/5, Claude ran each of them
 6. Pick **Start time** 11:30 PM.
 	- *You'll see:* **End time** 1:00 AM, and **End date** 12/19/2026.
 7. Click **Start date**'s calendar button and pick December 23.
-	- *You'll see:* **End date** 12/23/2026, since 12/19 was earlier than the new start. Under the times: "Ends the next day: Thu, Dec 24, 1:00 AM."
+	- *You'll see:* **End date** 12/24/2026. It moved the same 5 days as the start (OQ13), so the event still ends the night after. There's no note under the times, because the end date already says the next day.
 	- *On a phone:* the dates and times show in full, like "12/23/2026" and "11:30 PM".
 
 ![[ev3-dt-new-event-next-day-phone.png|320]]
 
+8. Pick **Start time** 10:00 AM.
+	- *You'll see:* **End time** 11:30 AM, and **End date** back to 12/23/2026. The end moved back 13½ hours with the start.
+9. In **Start date**, type `12/16/2026` and press Tab.
+	- *You'll see:* **End date** 12/16/2026. A one-day event moved a week earlier stays one day. *(Before OQ13, the end date stayed on 12/23, a week later.)*
+10. In **End date**, type `12/18/2026` and press Tab, making it a three-day festival. Then in **Start date**, type `12/22/2026` and press Tab.
+	- *You'll see:* **End date** 12/24/2026. The festival keeps its three days.
+
+![[ev3-dt-festival-desktop.png|640]]
+
 ##### 8.11.2 Edit Event: an overnight event
 
+![[Claude/Review/media/ev3-dt/ev3-dt-desktop-part-B.mp4]]
+
 1. On the same page, click the **Edit Event** tab.
-2. In **Find an event to edit**, type `Leather`, and pick **Leather Night**, the one marked "Approved". (The demo puts it at 9:00 PM on this weekend's Friday, or the coming weekend's. While it's still ahead, it's under **Coming up** too.)
+2. In **Find an event to edit**, type `Leather`, and pick **Leather Night**, the one marked "Approved". (The demo puts it at 9:00 PM on this weekend's Friday, or the coming weekend's: on 12/6 that was Friday 12/4. While it's still ahead, it's under **Coming up** too.)
 	- *You'll see:* **Start date** that Friday beside **End date** the Saturday after, and **Start time** 9:00 PM beside **End time** 2:00 AM.
-3. Pick **Start time** 10:00 PM.
+3. In **Start date**, type the Friday a week later (on 12/6, `12/11/2026`) and press Tab.
+	- *You'll see:* **End date** the Saturday after it (12/12/2026). The times don't change.
+4. Pick **Start time** 10:00 PM.
 	- *You'll see:* **End time** 3:00 AM. **End date** stays on the Saturday.
 
 ![[ev3-dt-edit-event-phone.png|320]]
@@ -686,29 +751,57 @@ There's no need to save.
 
 ##### 8.11.3 Submit an event
 
+![[Claude/Review/media/ev3-dt/ev3-dt-desktop-part-C.mp4]]
+
 1. Click **Events** in the header, then the **Submit an event** button.
 	- *You'll see:* under **When**, a hint that includes "The end follows the start as you pick it; clear the end time if it has no set end.", then a date row: **Start date** and **End date** empty, **Start time** 10:00 AM, **End time** 11:00 AM.
-2. Type **Start date** `1/8/2027` and press Tab, then type **End date** `1/10/2027` and press Tab. Now type **Start date** `1/9/2027` and press Tab.
-	- *You'll see:* **End date** stays 1/10/2027, since a later end date is left alone.
-3. Type **Start date** `1/12/2027` and press Tab.
-	- *You'll see:* **End date** 1/12/2027, since 1/10 was earlier.
-4. Pick **End time** 11:30 AM, then **Start time** 3:00 PM.
-	- *You'll see:* **End time** 4:30 PM.
-5. Click **Add another date**.
-	- *You'll see:* a second row, below a thin line, with its dates empty and 10:00 AM – 11:00 AM. The first row keeps 1/12/2027, 3:00 PM – 4:30 PM.
+2. Type **Start date** `1/15/2027` and press Tab. Pick **Start time** 9:00 PM, then **End time** 2:00 AM.
+	- *You'll see:* **End date** 1/15/2027. While you pick, the 9:00 PM start moves the end to 10:00 PM, until you pick 2:00 AM.
+	- Under the row: "Ends the next day: Sat, Jan 16, 2:00 AM."
+3. Click **Add another date**.
+	- *You'll see:* a second row, below a thin line, with its dates empty and the times of the row above: 9:00 PM – 2:00 AM (OQ12).
 	- *On a desktop:* each row has an × at its right.
 	- *On a phone:* under each row is a **× Remove date 1** / **× Remove date 2** button instead.
-6. In the second row, type **Start date** `1/15/2027` and press Tab. Pick **Start time** 9:00 PM, then **End time** 2:00 AM.
-	- *You'll see:* the second row's **End date** 1/15/2027, its **End time** 2:00 AM, and under its times "Ends the next day: Sat, Jan 16, 2:00 AM." The first row hasn't changed.
 
 ![[ev3-dt-submit-desktop.png|640]]
 
+4. In the second row, type **Start date** `1/22/2027` and press Tab.
+	- *You'll see:* its **End date** 1/22/2027, and under it "Ends the next day: Sat, Jan 23, 2:00 AM."
+5. In the first row, type **Start date** `1/8/2027` and press Tab.
+	- *You'll see:* the first row's **End date** 1/8/2027, and under it "Ends the next day: Sat, Jan 9, 2:00 AM." The second row stays on 1/22/2027.
+
 ![[ev3-dt-submit-phone.png|320]]
 
-7. Remove the first row: its × on a desktop, or **Remove date 1** on a phone.
-	- *You'll see:* one row left, 1/15/2027 – 1/15/2027, 9:00 PM – 2:00 AM.
+6. Remove the first row: its × on a desktop, or **Remove date 1** on a phone.
+	- *You'll see:* one row left, 1/22/2027 – 1/22/2027, 9:00 PM – 2:00 AM.
 
 There's no need to send it.
+
+##### 8.11.4 Manage Data
+
+![[Claude/Review/media/ev3-dt/ev3-dt-desktop-part-D.mp4]]
+
+1. Open your account menu, then **Admin Dashboard**, then the tile **Manage Data** ("Browse and edit every admin table" in the demo). Under **Table**, choose **Events**.
+	- *You'll see:* Leather Night (id 103), with **starts_at_us** "Dec 4, 2026, 9:00 PM" and **ends_at_us** "Dec 5, 2026, 2:00 AM": that Friday and Saturday. The upcoming events show their dates too; none says "just now".
+	- *On a phone:* swipe the table left to see those two columns.
+2. Click Leather Night's pencil.
+	- *You'll see:* the edit form, with **Starts date** beside **Ends date**, then **Starts time** beside **Ends time**: that Friday – Saturday, 9:00 PM – 2:00 AM. The other fields are as before.
+3. In **Starts date**, type the Friday a week later (on 12/6, `12/11/2026`) and press Tab. Then pick **Starts time** 10:00 PM.
+	- *You'll see:* **Ends date** the Saturday after it (12/12/2026), and **Ends time** 3:00 AM.
+	- *On a phone:* all four boxes show their whole value.
+
+![[ev3-dt-manage-data-desktop.png|640]]
+
+![[ev3-dt-manage-data-phone.png|320]]
+
+4. Click **Update**.
+	- *You'll see:* the table again, with Leather Night at "Dec 11, 2026, 10:00 PM" and "Dec 12, 2026, 3:00 AM". (The demo keeps the change in memory only.)
+5. Click **New Item**.
+	- *You'll see:* **Starts date** and **Ends date** empty, **Starts time** 10:00 AM, **Ends time** 11:00 AM.
+6. In **Starts date**, type `12/18/2026` and press Tab.
+	- *You'll see:* **Ends date** 12/18/2026.
+
+There's no need to create it.
 
 # Open Questions
 
@@ -778,8 +871,49 @@ There's no need to send it.
 	- **What I need from you:** "agreed" to keep the distance, or "keep it as built".
 	- Mason- Yes, I will go with your recommendation.
 	- Claude- Decided (12/6): keep the distance, §8.13.
+14. **knottyyoga's side of the pairing: does it keep it?** *(Added 12/6, from OQ11.)* Manage Data's pairing (§8.14) is in honuware, so knottyyoga gets it as soon as it moves to `@honuware/ui` 0.7.0, with no knottyyoga code. That move is already happening: a knottyyoga session (Beta feedback Phase 12) cut 0.7.0 with its own changes, and knottyyoga takes it in that phase.
+	- **By the naming rule, these knottyyoga forms would pair:**
+		- `event_sessions`: `start_time_us` with `end_time_us`;
+		- `provider_shifts`: `shift_start_us` with `shift_end_us`, and `lunch_start_us` with `lunch_end_us` (two pairs on one form).
+	- The read-only period columns on `subscriptions` and `subscription_charges` don't pair, because read-only columns are left alone.
+	- knottyyoga also gets the two honuware fixes: Manage Data fits a phone, and future times show their dates.
+	- *Rec:* keep it. These are the same start/end entries you asked to pair "every where", and the rules are the same ones you set for CF. I've told the Phase 12 session which forms change, so its walkthrough can check them.
+	- *Alternative:* an opt-out for a table whose columns shouldn't pair: a list of column pairs to leave alone, given to the row editor. It's about an hour in honuware and a new release.
+	- **What I need from you:** "agreed", or name the knottyyoga tables that shouldn't pair.
+15. **The next honuware server pin needs CF changes.** *(Added 12/6. It isn't EV3's, but it came out of the shared 0.7.0 release.)* The same knottyyoga session has changed honuware's server too. It's pushed, but CF isn't pinned to it yet:
+	- `GET /api/get_db_schema`, which Manage Data reads, now needs a new framework permission, `manage_data`. The admin role doesn't imply it.
+	- honuware's migration `0006_manage_data_permission` makes the permission and a "Developer" role holding it, and gives that role to everyone with the admin role, the first time it runs.
+	- A new honuware test, `RouteCensusTest.EverySignedOutRouteIsRefusedUnlessPublic`, runs in CF's test exe too. It fails on any route a signed-out caller can reach that isn't on a reviewed public list, and CF would register its own list.
+	- **Not affected now:** CF stays pinned at `0925eec` until you move it. The 0.7.0 client works with that pin: the new `hasManageData` and `ManageDataGuard` are optional. So CF takes the 0.7.0 client for §8.14 without any of this.
+	- **When CF does move the pin, it needs a slice of its own:**
+		- grant `manage_data` to CF's Administrator role and both curator roles, so curators keep Manage Data (CM3 §12.5, OQ24). That goes in the seed (`PopulateAppPermissions`) and in an idempotent app migration;
+		- grant it in `crud_test`'s two `get_db_schema` tests;
+		- review and register CF's public routes for the census test;
+		- in the client, guard `/admin/tables` with `ManageDataGuard`, and show the Manage Data tile only with `hasManageData`.
+		- Then both gates, Windows and Linux, and a live seed check.
+	- *Rec:* do it as its own slice when you next want a honuware server fix in CF, not now. Curators keep Manage Data, exactly as today.
+	- *Alternative:* re-pin now and build the slice next. That's a C++ change with both gates, outside what you asked for today.
+	- **What I need from you:** "agreed" (a slice when you want the pin), or "do it now". Also say if curators shouldn't keep Manage Data.
 
 # Change Log
+
+- **12/6/2026 (v0.12)** — **OQ11, OQ12 and OQ13 built, with a recorded walkthrough,** at Mason's request.
+	- **OQ12 (§8.12):** "Add another date" copies the times of the row above.
+	- **OQ13 (§8.13):** a new start date moves a set end date by as many days, so an event keeps its length.
+	- **OQ11 (§8.14):** Manage Data pairs a table's start and end columns, through a honuware change: `hw-date-time-pair`, in `@honuware/ui` 0.7.0.
+		- The walkthrough found two honuware bugs, both fixed: Manage Data's Edit page was too narrow on a phone, and its table showed every future time as "just now".
+		- The release is shared with a knottyyoga session, which committed and pushed it (`b6c5f6f` is this work). CF moves to 0.7.0 when npm has it.
+	- **Results (§8.15):**
+		- CF vitest: 84 files, 743 passed (was 733). `ng build` local, development and production all succeed.
+		- honuware Karma: 620 passed alone, 628 of 631 on the shared tree. The 3 failures were the other session's, and it has since fixed them.
+		- No C++ changed.
+	- **The walkthrough (§8.16, §8.11):** Playwright ran §8.11's steps at both sizes and asserted every Expect: desktop 34/34, phone 35/35. It recorded them with a caption on each step.
+		- The recordings are embedded in §8.11, with a clip per part.
+		- They live in `Claude/Review/media/ev3-dt/`, which the vault's `.gitignore` now leaves out.
+		- §8.11's steps are rewritten for the new rules, with a new part for Manage Data.
+	- **New questions:**
+		- OQ14: knottyyoga's side of the pairing;
+		- OQ15: the CF changes the next honuware server pin needs.
 
 - **12/5/2026 (v0.11)** — **Date and time entry (§8, new), at Mason's request.** Client only.
 	- In the event editor (New Event and Edit Event) and the submit form, the start date now sits beside the end date, then the start time beside the end time.

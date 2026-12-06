@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/6/2026
-Version: 0.1
+Version: 0.2
 tags:
 ---
 
@@ -95,7 +95,7 @@ There's no admin-portal way to make a guide curator either: there's no seeded ro
 	- `EachCuratorsTableListHoldsOnlyTheirOwnTables` becomes two tests. First, curators get 403 from `get_db_schema` and a developer gets 200. Second, each kind of curator's table grants (read through the generic CRUD) still reach their own tables and not the other's.
 	- Any test expecting a signed-out 400 from the four routes signs in first.
 	- *Done another way, 12/6: the census also caught CF's own admin create-user and reset-password endpoints answering a signed-out caller 400 (they read the body first). They now check sign-in first, as honuware's do, and use `crow::HTTPMethod::Post` (they had the SCREAMING_CASE `POST`). **Test:** `SignedOutIsRefusedBeforeTheBodyIsRead`. Linux, 12/6: 2848 passed.*
-- [ ] 1.6 Raise the test-count floor. Run both gates, Windows and Linux, then the strict pinned gate. *(12/6: after the review's fixes, strict pinned Linux 2849 and Windows 2849 passed, and the floor went to 2839. After 3.6, strict pinned Linux 2855 passed and the floor is 2845; Windows is next.)*
+- [x] 1.6 Raise the test-count floor. Run both gates, Windows and Linux, then the strict pinned gate. *(12/6: after the review's fixes, 2849 on both and a floor of 2839. Final, after 1.7: **Windows 2855 passed; strict pinned Linux 2855 passed** at `6908d29`, against the new floor of 2845.)*
 - [x] 1.7 *Added 12/6, found while preparing the walkthrough:* `GET /api/curation/record_references/<table>/<id>`, the curator editors' delete check (see 3.6).
 	- `business_logic/record_references`: `Curation::CountReferences` gives one count for every foreign key that points at the table, read from the schema, so a table added later is counted with no change. It refuses a table the schema doesn't have.
 	- It's gated like a delete: 401 signed out, 403 without write access to the table, 400 for an unknown table.
@@ -138,6 +138,11 @@ There's no admin-portal way to make a guide curator either: there's no seeded ro
 - [x] 3.7 *Added 12/6, from the walkthrough's screenshots:*
 	- the form's fields are top-aligned. A field next to one with a longer hint had grown a taller box: Section beside Slug, and Status beside Re-check cadence on a new guide page.
 	- "Add a link" has room above and below. It sat on the first field's label.
+- [x] 3.8 *Added 12/6, found by the walkthrough:* **a date typed into Goes public was lost.**
+	- On a guide page, a date typed key by key into **Goes public** ended up empty, so Add said "Give Goes public both a date and a time."
+	- The date box was bound to the form's live value, and `hw-simple-date` re-sets its box whenever that binding changes, so each keystroke re-set the half-typed date.
+	- Now the boxes take their starting values once per load (`pickerStarts`), as the event editor and the submit form already did. CF's other `hw-simple-date`s were checked: none is bound live.
+	- **Spec:** "keeps a date typed key by key". It fails with the live binding (the box ends up empty) and passes with the fix.
 
 ### 4. Checks
 
@@ -168,17 +173,142 @@ There's no admin-portal way to make a guide curator either: there's no seeded ro
 	- *Follow-ups for honuware, not fixed here:*
 		- `hasPermission` assumes the session's permission list is there.
 		- `hw-fk-picker` can't clear a nullable reference.
-- [ ] 4.2 Tests and builds: CF vitest, the three `ng build`s, and the server on Linux and Windows. *(12/6, after the review and 3.6–3.7: vitest 92 files, 845 tests passed; all three builds succeed, production with its old initial-bundle budget warning; strict pinned Linux 2855 passed. Windows is next.)*
-- [ ] 4.3 **Live walkthrough** on a throwaway copy of the database, at desktop and phone sizes, with screenshots and a captioned recording. It covers:
+- [x] 4.2 Tests and builds: CF vitest, the three `ng build`s, and the server on Linux and Windows. *(12/6, final, after 3.8: **vitest 92 files, 846 tests passed**; tsc clean; all three builds succeed. Production still warns that the initial bundle is over its budget: 423 KB over, against 418 KB before AD1. **Windows 2855 passed; strict pinned Linux 2855 passed.**)*
+- [x] 4.3 **Live walkthrough** on a throwaway copy of the database, at desktop and phone sizes, with screenshots and a captioned recording. It covers:
 	- the developer and Manage Data;
 	- an events curator with no Manage Data, using the new pages;
 	- a guide curator;
 	- the server refusing a curator the schema.
+	- *12/6: done. Both sizes pass all 34 of the script's checks. What it found is fixed (3.6, 3.7, 3.8), except OQ1, which predates AD1.*
 - [ ] 4.4 **Manual check (Mason):** the steps below, or the recording.
 
 #### 4.4 Manual verification steps
 
-*Written from the walkthrough once it has run.*
+These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them in Playwright against the live server, on a throwaway database built from the sample data, at desktop (1440×900) and phone (390×844) sizes, and recorded the runs. The bugs that run found are fixed (3.6–3.8), so these steps describe what the screen shows now.
+
+**The recording** (about 3 minutes; each step's caption says what to do and what follows):
+
+![[Claude/Review/media/ad1/ad1-walkthrough-desktop.mp4]]
+
+- **On a phone:** [[Claude/Review/media/ad1/ad1-walkthrough-phone.mp4|the same walkthrough at 390×844]].
+- **A clip per part** is at the top of each section below.
+- **Screenshots:** every step's screenshot, at both sizes, is in `Claude/Review/media/ad1/`.
+- **Only on this PC:** the recordings and the screenshots in that folder aren't in git. The pictures in these steps are, in `Sources/Images`.
+
+##### Before you start
+
+- **Use the live server, not the offline demo.** The 403 and the delete check's counts come from the server. (The demo has the editors and the curator accounts of 2.4, for a quick look without a server.)
+- **Build, then migrate your database once.**
+	- Build the server at the new pin (`x64-Debug` in Visual Studio) and stop your running server.
+	- Run `communityfinder_database_helper --migrate`. It's in `src\database_helper` under the build folder.
+	- *Rehearsed 12/6 on a copy of your database* (the copy was dropped afterwards, so your own database hasn't been migrated yet):
+		- Your database has no migrations recorded, so it applies all seven: honuware `0001`–`0006` and the app's `0001`. A second run skips all seven.
+		- Your three admins, persons 1–3, get the new **Developer** role, which holds only `manage_data`.
+		- A new **guide_curator** role holds only `manage_guide`. Nobody has it yet.
+- **Start the server and `npx ng serve -c development`** as usual, and open http://localhost:4201.
+- **Two test accounts.** The steps call them Robin (to become an events curator) and Sky (a guide curator).
+	- The walkthrough registered them with the header's **Register** and activated each from its email. Use two addresses you can read mail at.
+	- Or use two non-admin accounts you already have. Not an admin: an admin sees everything anyway.
+- **Phone checks:** use Chrome's device toolbar (F12, then the phone icon, then "iPhone 12 Pro", which is 390×844). Each step is the same at both sizes unless it says otherwise.
+- **What it changes:** the steps delete everything they add. The two roles stay; step 4.4.3's last step takes them off.
+- **The numbers:** the counts and dates below are your database's, checked 12/6. The recording used fresh sample data, so there Beat the Freeze goes public Sun, Dec 13, not Sat, Dec 12.
+
+##### 4.4.1 You, as the developer
+
+![[Claude/Review/media/ad1/ad1-desktop-part-A.mp4]]
+
+1. Click **Login** in the header and sign in as yourself. Open your account menu (your first name, at the right of the purple header), then **Admin Dashboard**.
+	- *You'll see:* the **Manage Data** tile, last, described "Developer tool: the raw tables, with no undo".
+2. Click **Manage Data**.
+	- *You'll see:* its first table, admin_alerts, under a yellow banner: "**Developer tool:** this edits the raw tables, with no undo and no checks beyond the database's own. Curators use the editors on the Admin Dashboard."
+
+![[ad1-mv-manage-data-banner-desktop.png|640]]
+
+3. Click **Admin Dashboard** (above the title), then **Roles & Permissions**. Pick the Role **curator**. In **Add a person**, type Robin's name, pick Robin from the list, and click **Add**.
+	- *You'll see:* Robin under **People with this role**, as "name - address". On a phone the address is cut short.
+4. Pick the Role **guide_curator**, and add Sky the same way.
+	- *You'll see:* Sky under **People with this role**. That's all a curator needs: there's no Manage Data step.
+5. Open the account menu, then **Logout**.
+
+##### 4.4.2 Robin, an events curator
+
+![[Claude/Review/media/ad1/ad1-desktop-part-B.mp4]]
+
+1. Sign in as Robin, then account menu ▸ **Admin Dashboard**.
+	- *You'll see:* the menu has **Admin Dashboard** and no **Manage Data**.
+	- The tiles are **Events, Venues, Series, Lists, Event sources** and **Feedback**. There's no Manage Data, Roles, Users, Guide or Site settings.
+
+![[ad1-mv-events-curator-dashboard-phone.png|320]]
+
+2. In the address bar, open http://localhost:4201/admin/tables.
+	- *You'll see:* the home page, still signed in as Robin.
+3. Open http://localhost:4201/api/get_db_schema.
+	- *You'll see:* the server's refusal, `{"detail":"Missing required permission","status":403,"title":"Not Authorized","type":"not_authorized"}`.
+4. Go back to the site and open the Admin Dashboard, then **Venues** ▸ **The Lantern Room** ▸ **Delete venue** (below the form, after Save changes and Cancel).
+	- *You'll see:* "**Delete The Lantern Room?** It can't be deleted while 5 events, 1 series and 1 guide profile use it. When a venue has gone, set its status to Closed instead." There's no **Delete it**, only **Close**.
+	- Before 3.6, an events curator couldn't count the guide profile, so they could never delete a venue, used or not.
+
+![[ad1-mv-venue-in-use-desktop.png|640]]
+
+5. Click **Close**. Then Admin Dashboard ▸ **Series** ▸ **Bear Happy Hour**. Replace **Video (YouTube or Vimeo)** with `https://example.org/clip` and click **Save changes**.
+	- *You'll see:* "Only YouTube and Vimeo videos can be shown. Put other links in the website field." Nothing is saved.
+6. Click **Cancel**. Then Admin Dashboard ▸ **Lists** (it opens on Categories) ▸ **Add category**, and type the Name `Bar nights`.
+	- *You'll see:* the Slug fills in as `bar-nights`.
+7. Replace the Slug with `bar`, and click **Add category**.
+	- *You'll see:* "Another category already has that slug. Pick another."
+8. Click **Cancel**, then **Add category** again. Type the Name `Zines` (the Slug fills in as `zines`), and click **Add category**.
+	- *You'll see:* the page now titled **Zines**. A new record opens its own page once it's saved.
+9. Click **Delete category**.
+	- *You'll see:* "**Delete Zines?** Nothing uses it. This can't be undone.", with **Delete it** and **Keep it**.
+10. Click **Delete it**.
+	- *You'll see:* the Categories list, without Zines.
+11. Account menu ▸ **Logout**.
+
+##### 4.4.3 Sky, a guide curator
+
+![[Claude/Review/media/ad1/ad1-desktop-part-C.mp4]]
+
+1. Sign in as Sky, then account menu ▸ **Admin Dashboard**.
+	- *You'll see:* three tiles: **Venues, Guide** and **Feedback**.
+2. Click **Guide**.
+	- *You'll see:* the tabs **Pages, Venue profiles, Organizations, Places, Services** and **Scene links**, open on Pages. **Beat the Freeze** reads "Freeze · Goes public Sat, Dec 12": a page waiting for its date says when it goes public.
+	- *On a phone:* only Pages and Venue profiles fit. The ‹ › arrows beside them page through the rest.
+3. Click the **Scene links** tab (on a phone, tap › until it shows), then **Leather & kink**.
+	- *You'll see:* "Its name and description are edited under Lists, by an events curator. Its links are below."
+	- Its name, description and coverage are plain text, with no Save or Delete.
+	- Under **Links**, one link: Leather scene chat, Discord.
+4. Under **Add a link**, type the Text `Seattle Leather Weekend`, leave Goes to as **Website**, and type the Address `https://example.org/leather-weekend`. Click **Add link**.
+	- *You'll see:* "Link added.", and the new link last in the list.
+5. Click **Up** beside Seattle Leather Weekend.
+	- *You'll see:* it's first now, and its Up is greyed out.
+
+![[ad1-mv-link-moved-phone.png|320]]
+
+6. Click **Remove** beside Seattle Leather Weekend.
+	- *You'll see:* "Remove Seattle Leather Weekend? It comes off the page right away.", with **Remove it** and **Keep it**.
+7. Click **Remove it**.
+	- *You'll see:* only Leather scene chat.
+8. Click **Scene links** above the title to go back, then the **Pages** tab (on a phone, tap ‹ until it shows), then **Add guide page**. Type the Title `After-dark etiquette`, and pick the Section **Adult (18+)**.
+	- *You'll see:* the Slug fills in as `after-dark-etiquette`, and **Re-check cadence** turns to **Monthly**, because a new page follows its section. Section is the same height as Slug beside it (3.7).
+
+![[ad1-mv-adult-page-desktop.png|640]]
+
+9. Uncheck **Draft**. Under **Goes public**, type `12/20/2026` in the date box, then click the time box and pick **10:00 AM**. Click **Add guide page**.
+	- *You'll see:* "A page in the Adult section must be marked 18+." The date box still says 12/20/2026. Before 3.8, a typed date was lost here.
+10. Check **18+**, and click **Add guide page**.
+	- *You'll see:* "Guide page added.", and the page's own editor.
+11. Click **Pages** above the title.
+	- *You'll see:* **After-dark etiquette**, "Adult (18+) · Goes public Sun, Dec 20".
+12. Click **After-dark etiquette**, then **Delete guide page**.
+	- *You'll see:* "**Delete After-dark etiquette?** Its scenes and photo go with it, and any reports about it. This can't be undone."
+13. Click **Delete it**.
+	- *You'll see:* Pages, without After-dark etiquette.
+14. Admin Dashboard ▸ **Venues** ▸ **Iron & Oak** ▸ **Delete venue**.
+	- *You'll see:* "It can't be deleted while 1 event and 1 guide profile use it." Sky can't read events, but the server counts them for the check (1.7).
+
+![[ad1-mv-guide-curator-venue-desktop.png|640]]
+
+15. Click **Close**. Sign out, sign in as yourself, and on **Roles & Permissions** take Robin and Sky off their roles (the bin beside each), unless you'd like to keep them.
 
 # Open Questions
 
@@ -198,4 +328,10 @@ The walkthrough found this; it isn't AD1's change. The refusal is honuware's gen
 
 # Change Log
 
+- **12/6/2026 (v0.2)** — Built and checked:
+	- **Added along the way:** 1.7 and 3.6 (the delete check counts on the server), 3.7 (two layout fixes) and 3.8 (a typed date was lost).
+	- **Results:** Windows 2855 and strict pinned Linux 2855 passed, with the floor at 2845. Vitest: 846 passed.
+	- **Walkthrough:** it ran at both sizes. 4.4's steps and recordings are written from it.
+	- **Migration rehearsal:** `--migrate` was rehearsed on a copy of Mason's database.
+	- **OQ1:** raised.
 - **12/6/2026 (v0.1)** — Created from EV3 OQ15, decided 12/6: re-pin honuware to `6908d29`, make Manage Data a developer's tool, and give curators admin-portal editors for everything they used it for.

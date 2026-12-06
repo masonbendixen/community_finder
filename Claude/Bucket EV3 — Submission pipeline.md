@@ -902,6 +902,7 @@ There's no need to create it.
 	- **What I need from you:** "agreed" (a slice when you want the pin), or "do it now". Also say if curators shouldn't keep Manage Data.
 	- Mason- For OQ15, yes, let's move to the new server version. I only want manage data to be a developer hack. If there is anything that curators need it for, let's add that functionality through the admin portal instead of needing manage data to do it.
 	- Claude- Decided (12/6): re-pin now. Curators don't get `manage_data`. Everything they used Manage Data for gets an admin-portal editor. The plan is its own bucket, [[Bucket AD1 — Curator tools, Manage Data for developers]].
+		- Claude- *Update 12/6:* AD1 is built and checked: Windows 2855 and Linux 2855 passed, and a recorded walkthrough ran. Your manual steps are its §4.4.
 
 # Change Log
 

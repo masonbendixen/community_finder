@@ -544,13 +544,15 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 2. **Change honuware, or keep the fetch options in this app?** Safe fetching needs a timeout, a size cap and the private-address check inside curl, and today's honuware HTTP client has none of them. The change is small and additive, and the timeout would also protect the scheduler from a hung server. But it costs a cross-repo bump. *Rec: honuware (§1), bundled with EV4's H13 change into one bump. Fallback: an app-side `FeedHttpClient` implementing the same interface on libcurl, if the bump is inconvenient. It can move to honuware later.*
 	- **Update (12/6):** H13 went out alone on 11/4, so bundling with it no longer applies. H14 is its own push, or rides with EV5's H16. The timeout part may already exist (§1.1), which makes H14 smaller. The rec stands, and H14 now also carries §1.4 (OQ10).
 3. **Should trusted feeds skip review?** A venue's own calendar is first-party: Kremwerk's 25 events would otherwise be 25 clicks a week. The risk is a feed posting something we wouldn't list. *Rec: build `auto_approve` but leave it off everywhere at launch. Turn it on per source after a month of imports a curator never had to reject.*
+	- Levi: agree with rec
 4. **What happens when an event vanishes from a feed?** It might be cancelled, or the feed might just be partial: Squarespace and The Events Calendar both page at 30. Pulling it automatically would pull real events. *Rec: list vanished events in the run's details for a curator, and act only on explicit cancellations (pin-down 8). Revisit after a few weeks of real runs.*
-	- Levi: Agree w
+	- Levi: Agree with rec
 5. **Meetup, Eventbrite, Evvnt, LeagueApps, Do206.** Meetup and Eventbrite forbid automated extraction from their pages, and their APIs need a paid plan (Meetup Pro) or our own token (Eventbrite). Evvnt needs a publisher account and has no city filter. Do206 needs a partnership. LeagueApps needs each league's key. *Rec: none in EV6.*
 	- Organizers on these platforms can submit through EV3.
 	- RT5 signs up as an Evvnt publisher, to measure what it would actually add.
 	- The LeagueApps keys are asked for in 8.2.
 	- An Eventbrite API adapter can be a later small bucket if EV3 submissions show demand.
+	- Levi: Agree with rec. Make a note and save for later.
 6. **One-venue undocumented data.** Four venues expose event data that only their own site's code uses:
 	- CC's Seattle's hidden Wix data (the visible page is 8 hours off);
 	- Stoup's events endpoint (no year in its list);
@@ -559,8 +561,9 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 	Each adapter would be bespoke, for one venue, on a structure that can change without notice. *Rec: no adapters. Their queer nights are mostly stable rituals (Board Gayme Night, CC's weekly nights), so hand-enter them as series (GD4 §4.8). EV5 reads the pages if a schedule churns.*
 7. **All-day events.** Some calendar entries have a date but no time: 22 of Pan Eros's, for example, and multi-day festivals often come this way. The events pages have no all-day display, so they'd show as midnight. *Rec: skip them at first (counted in the run), and hand-enter the few that matter. An "all day" display is a small EV2 follow-up if they pile up.*
+	- Levi: If its not a difficult follow up, implementation 
 8. **Cancelled events: disappear or show "Cancelled"?** Pin-down 8 takes a cancelled event off the site by returning it to pending. Someone who planned to go might prefer seeing "Cancelled" on it. *Rec: take it off for now. A public "Cancelled" badge needs a status EV1 doesn't have, and can come with EV2 polish if people ask.*
-	- Levi: Agreed
+	- Levi: Agree with rec
 9. **Adult events have nowhere to go yet.** The guide's venues, organizations, places and pages each have an 18+ flag and sit behind GD3's 18+ gate. **Events don't**: an approved event shows on `/events`, the home-page strip and the ICS feeds for everyone. Pan Eros's calendar, the richest feed found, is mostly kink and sex-positive education ("Men Tying Men", play parties, Consent Academy). Approving them today would put 18+ listings on the main calendar with no gate. *Rec:*
 	- **leave Pan Eros disabled for now** (8.1). Any other event a curator judges 18+ stays unapproved until the flag exists;
 	- **add an events 18+ flag as a small Stream A follow-up:**

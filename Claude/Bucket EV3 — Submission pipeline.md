@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
 Last Updated: 12/6/2026
-Version: 0.12
+Version: 0.13
 tags:
 ---
 
@@ -636,7 +636,7 @@ So this bucket adds the **submitter's side** (the form, "my submissions," and th
 	- **Builds:** `ng build` local, development and production all succeed. The initial bundle is 916.65 kB (914.26 kB before); the production budget warning is the old one (§7.2).
 	- No C++ changed, so there was no Windows or Linux run.
 - [x] 8.10 **Checked in Playwright,** at 1440×900 and 390×844, on the offline demo: New Event, Edit Event (Leather Night), and Submit an event with two rows. Every rule in 8.3–8.7 behaved, at both sizes. The two phone bugs (8.2's clipped date, 8.8's remove button) were fixed and re-checked.
-- [ ] 8.11 **Manual check (Mason):** the steps below, or the recording of them.
+- [ ] 8.11 **Manual check (Mason):** the review note [[2026-12-06 EV3 Date and time entry]] (one recording, a screenshot of every step, and what I did and why), or the steps below by hand.
 - [x] 8.12 **"Add another date" copies the times of the row above** (OQ12, 12/6). The new row's dates stay blank.
 	- The first row, and a row added under one with no start time, still start at 10:00 AM – 11:00 AM.
 	- A row above with no end time gives the new row none (`nextSubmitDate` in `submit-event-form.ts`).
@@ -674,21 +674,14 @@ So this bucket adds the **submitter's side** (the form, "my submissions," and th
 - [x] 8.16 **Checked in Playwright, and recorded** *(12/6)*, at 1440×900 and 390×844, on the offline demo: New Event, Edit Event, Submit an event and Manage Data.
 	- The walkthrough asserts each step's Expect: desktop 34, phone 35, all passed.
 	- It records the run, with a caption box that names each step and says what it does, and a red dot for the mouse (the knottyyoga review-packet recipe).
-	- The recordings and every step's screenshot are in `Claude/Review/media/ev3-dt/`. The vault's `.gitignore` now leaves that folder out of git, as knottyyoga's vault does.
+	- The recording and every step's screenshot are in the review note, [[2026-12-06 EV3 Date and time entry]]. Its media is in `Claude/Review/media/ev3-dt/`, which the vault's `.gitignore` leaves out of git, as knottyyoga's vault does.
 	- The two honuware bugs in §8.14 were found on the way and fixed.
 
 #### 8.11 Manual verification steps
 
-These are Mason's click-by-click steps for §8, including OQ11–OQ13. On 12/6, Claude ran each of them in Playwright on the offline demo, at desktop (1440×900) and phone (390×844) sizes, and recorded the runs. The bugs that run found are fixed (§8.14), so these steps describe what the screen shows now.
+These are Mason's click-by-click steps for §8, including OQ11–OQ13. On 12/6, Claude ran each of them in Playwright on the offline demo, at desktop (1440×900) and phone (390×844) sizes. The bugs that run found are fixed (§8.14), so these steps describe what the screen shows now.
 
-**The recording** (2¼ minutes; each step's caption says what to do and what follows):
-
-![[Claude/Review/media/ev3-dt/ev3-dt-walkthrough-desktop.mp4]]
-
-- **On a phone:** [[Claude/Review/media/ev3-dt/ev3-dt-walkthrough-phone.mp4|the same walkthrough at 390×844]].
-- **A clip per part** is at the top of each section below.
-- **Screenshots:** every step's screenshot, at both sizes, is in `Claude/Review/media/ev3-dt/`.
-- **Only on this PC:** the recordings and the screenshots in that folder aren't in git. The pictures in these steps are, in `Sources/Images`.
+**The recording and a screenshot of every step** are in the review note, [[2026-12-06 EV3 Date and time entry]]. The steps below are for doing it by hand.
 
 ##### Before you start
 
@@ -702,8 +695,6 @@ These are Mason's click-by-click steps for §8, including OQ11–OQ13. On 12/6, 
 
 ##### 8.11.1 New Event
 
-![[Claude/Review/media/ev3-dt/ev3-dt-desktop-part-A.mp4]]
-
 1. Open your account menu ("Demo", at the right of the purple header), then **Admin Dashboard**, then the tile **Review, add, and edit events**.
 2. Scroll past the review queue to the **New Event** tab, and click it if it isn't already the selected one.
 	- *You'll see:* under **When**, "Times are Seattle time (Pacific). The end follows the start as you pick it. Clear the end time if it has no set end." Under that, **Start date** and **End date** side by side, both empty, and under them **Start time** 10:00 AM beside **End time** 11:00 AM.
@@ -714,15 +705,11 @@ These are Mason's click-by-click steps for §8, including OQ11–OQ13. On 12/6, 
 5. Pick **Start time** 10:00 AM (the end goes to 11:00 AM), then **End time** 11:30 AM, then **Start time** 3:00 PM.
 	- *You'll see:* **End time** 4:30 PM. The dates don't change.
 
-![[ev3-dt-new-event-desktop.png|640]]
-
 6. Pick **Start time** 11:30 PM.
 	- *You'll see:* **End time** 1:00 AM, and **End date** 12/19/2026.
 7. Click **Start date**'s calendar button and pick December 23.
 	- *You'll see:* **End date** 12/24/2026. It moved the same 5 days as the start (OQ13), so the event still ends the night after. There's no note under the times, because the end date already says the next day.
 	- *On a phone:* the dates and times show in full, like "12/23/2026" and "11:30 PM".
-
-![[ev3-dt-new-event-next-day-phone.png|320]]
 
 8. Pick **Start time** 10:00 AM.
 	- *You'll see:* **End time** 11:30 AM, and **End date** back to 12/23/2026. The end moved back 13½ hours with the start.
@@ -731,11 +718,7 @@ These are Mason's click-by-click steps for §8, including OQ11–OQ13. On 12/6, 
 10. In **End date**, type `12/18/2026` and press Tab, making it a three-day festival. Then in **Start date**, type `12/22/2026` and press Tab.
 	- *You'll see:* **End date** 12/24/2026. The festival keeps its three days.
 
-![[ev3-dt-festival-desktop.png|640]]
-
 ##### 8.11.2 Edit Event: an overnight event
-
-![[Claude/Review/media/ev3-dt/ev3-dt-desktop-part-B.mp4]]
 
 1. On the same page, click the **Edit Event** tab.
 2. In **Find an event to edit**, type `Leather`, and pick **Leather Night**, the one marked "Approved". (The demo puts it at 9:00 PM on this weekend's Friday, or the coming weekend's: on 12/6 that was Friday 12/4. While it's still ahead, it's under **Coming up** too.)
@@ -745,13 +728,9 @@ These are Mason's click-by-click steps for §8, including OQ11–OQ13. On 12/6, 
 4. Pick **Start time** 10:00 PM.
 	- *You'll see:* **End time** 3:00 AM. **End date** stays on the Saturday.
 
-![[ev3-dt-edit-event-phone.png|320]]
-
 There's no need to save.
 
 ##### 8.11.3 Submit an event
-
-![[Claude/Review/media/ev3-dt/ev3-dt-desktop-part-C.mp4]]
 
 1. Click **Events** in the header, then the **Submit an event** button.
 	- *You'll see:* under **When**, a hint that includes "The end follows the start as you pick it; clear the end time if it has no set end.", then a date row: **Start date** and **End date** empty, **Start time** 10:00 AM, **End time** 11:00 AM.
@@ -763,14 +742,10 @@ There's no need to save.
 	- *On a desktop:* each row has an × at its right.
 	- *On a phone:* under each row is a **× Remove date 1** / **× Remove date 2** button instead.
 
-![[ev3-dt-submit-desktop.png|640]]
-
 4. In the second row, type **Start date** `1/22/2027` and press Tab.
 	- *You'll see:* its **End date** 1/22/2027, and under it "Ends the next day: Sat, Jan 23, 2:00 AM."
 5. In the first row, type **Start date** `1/8/2027` and press Tab.
 	- *You'll see:* the first row's **End date** 1/8/2027, and under it "Ends the next day: Sat, Jan 9, 2:00 AM." The second row stays on 1/22/2027.
-
-![[ev3-dt-submit-phone.png|320]]
 
 6. Remove the first row: its × on a desktop, or **Remove date 1** on a phone.
 	- *You'll see:* one row left, 1/22/2027 – 1/22/2027, 9:00 PM – 2:00 AM.
@@ -778,8 +753,6 @@ There's no need to save.
 There's no need to send it.
 
 ##### 8.11.4 Manage Data
-
-![[Claude/Review/media/ev3-dt/ev3-dt-desktop-part-D.mp4]]
 
 1. Open your account menu, then **Admin Dashboard**, then the tile **Manage Data** ("Browse and edit every admin table" in the demo). Under **Table**, choose **Events**.
 	- *You'll see:* Leather Night (id 103), with **starts_at_us** "Dec 4, 2026, 9:00 PM" and **ends_at_us** "Dec 5, 2026, 2:00 AM": that Friday and Saturday. The upcoming events show their dates too; none says "just now".
@@ -789,10 +762,6 @@ There's no need to send it.
 3. In **Starts date**, type the Friday a week later (on 12/6, `12/11/2026`) and press Tab. Then pick **Starts time** 10:00 PM.
 	- *You'll see:* **Ends date** the Saturday after it (12/12/2026), and **Ends time** 3:00 AM.
 	- *On a phone:* all four boxes show their whole value.
-
-![[ev3-dt-manage-data-desktop.png|640]]
-
-![[ev3-dt-manage-data-phone.png|320]]
 
 4. Click **Update**.
 	- *You'll see:* the table again, with Leather Night at "Dec 11, 2026, 10:00 PM" and "Dec 12, 2026, 3:00 AM". (The demo keeps the change in memory only.)
@@ -902,10 +871,11 @@ There's no need to create it.
 	- **What I need from you:** "agreed" (a slice when you want the pin), or "do it now". Also say if curators shouldn't keep Manage Data.
 	- Mason- For OQ15, yes, let's move to the new server version. I only want manage data to be a developer hack. If there is anything that curators need it for, let's add that functionality through the admin portal instead of needing manage data to do it.
 	- Claude- Decided (12/6): re-pin now. Curators don't get `manage_data`. Everything they used Manage Data for gets an admin-portal editor. The plan is its own bucket, [[Bucket AD1 — Curator tools, Manage Data for developers]].
-		- Claude- *Update 12/6:* AD1 is built and checked: Windows 2855 and Linux 2855 passed, and a recorded walkthrough ran. Your manual steps are its §4.4.
+		- Claude- *Update 12/6:* AD1 is built and checked: Windows 2855 and Linux 2855 passed, and a recorded walkthrough ran. Its review note is [[2026-12-06 AD1 Curator tools]].
 
 # Change Log
 
+- **12/6/2026 (v0.13)** — §8's review packet is one note, [[2026-12-06 EV3 Date and time entry]], with one recording and a screenshot of every step. 8.11 keeps the steps as text, without the clips and pictures.
 - **12/6/2026 (v0.12)** — **OQ11, OQ12 and OQ13 built, with a recorded walkthrough,** at Mason's request.
 	- **OQ12 (§8.12):** "Add another date" copies the times of the row above.
 	- **OQ13 (§8.13):** a new start date moves a set end date by as many days, so an event keeps its length.

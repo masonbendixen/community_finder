@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/6/2026
-Version: 0.2
+Version: 0.3
 tags:
 ---
 
@@ -180,20 +180,13 @@ There's no admin-portal way to make a guide curator either: there's no seeded ro
 	- a guide curator;
 	- the server refusing a curator the schema.
 	- *12/6: done. Both sizes pass all 34 of the script's checks. What it found is fixed (3.6, 3.7, 3.8), except OQ1, which predates AD1.*
-- [ ] 4.4 **Manual check (Mason):** the steps below, or the recording.
+- [ ] 4.4 **Manual check (Mason):** the review note [[2026-12-06 AD1 Curator tools]] (one recording, a screenshot of every step, and what I did and why), or the steps below by hand.
 
 #### 4.4 Manual verification steps
 
-These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them in Playwright against the live server, on a throwaway database built from the sample data, at desktop (1440×900) and phone (390×844) sizes, and recorded the runs. The bugs that run found are fixed (3.6–3.8), so these steps describe what the screen shows now.
+These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them in Playwright against the live server, on a throwaway database built from the sample data, at desktop (1440×900) and phone (390×844) sizes. The bugs that run found are fixed (3.6–3.8), so these steps describe what the screen shows now.
 
-**The recording** (about 3 minutes; each step's caption says what to do and what follows):
-
-![[Claude/Review/media/ad1/ad1-walkthrough-desktop.mp4]]
-
-- **On a phone:** [[Claude/Review/media/ad1/ad1-walkthrough-phone.mp4|the same walkthrough at 390×844]].
-- **A clip per part** is at the top of each section below.
-- **Screenshots:** every step's screenshot, at both sizes, is in `Claude/Review/media/ad1/`.
-- **Only on this PC:** the recordings and the screenshots in that folder aren't in git. The pictures in these steps are, in `Sources/Images`.
+**The recording and a screenshot of every step** are in the review note, [[2026-12-06 AD1 Curator tools]]. The steps below are for doing it by hand on your own database.
 
 ##### Before you start
 
@@ -215,14 +208,10 @@ These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them
 
 ##### 4.4.1 You, as the developer
 
-![[Claude/Review/media/ad1/ad1-desktop-part-A.mp4]]
-
 1. Click **Login** in the header and sign in as yourself. Open your account menu (your first name, at the right of the purple header), then **Admin Dashboard**.
 	- *You'll see:* the **Manage Data** tile, last, described "Developer tool: the raw tables, with no undo".
 2. Click **Manage Data**.
 	- *You'll see:* its first table, admin_alerts, under a yellow banner: "**Developer tool:** this edits the raw tables, with no undo and no checks beyond the database's own. Curators use the editors on the Admin Dashboard."
-
-![[ad1-mv-manage-data-banner-desktop.png|640]]
 
 3. Click **Admin Dashboard** (above the title), then **Roles & Permissions**. Pick the Role **curator**. In **Add a person**, type Robin's name, pick Robin from the list, and click **Add**.
 	- *You'll see:* Robin under **People with this role**, as "name - address". On a phone the address is cut short.
@@ -232,13 +221,9 @@ These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them
 
 ##### 4.4.2 Robin, an events curator
 
-![[Claude/Review/media/ad1/ad1-desktop-part-B.mp4]]
-
 1. Sign in as Robin, then account menu ▸ **Admin Dashboard**.
 	- *You'll see:* the menu has **Admin Dashboard** and no **Manage Data**.
 	- The tiles are **Events, Venues, Series, Lists, Event sources** and **Feedback**. There's no Manage Data, Roles, Users, Guide or Site settings.
-
-![[ad1-mv-events-curator-dashboard-phone.png|320]]
 
 2. In the address bar, open http://localhost:4201/admin/tables.
 	- *You'll see:* the home page, still signed in as Robin.
@@ -247,8 +232,6 @@ These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them
 4. Go back to the site and open the Admin Dashboard, then **Venues** ▸ **The Lantern Room** ▸ **Delete venue** (below the form, after Save changes and Cancel).
 	- *You'll see:* "**Delete The Lantern Room?** It can't be deleted while 5 events, 1 series and 1 guide profile use it. When a venue has gone, set its status to Closed instead." There's no **Delete it**, only **Close**.
 	- Before 3.6, an events curator couldn't count the guide profile, so they could never delete a venue, used or not.
-
-![[ad1-mv-venue-in-use-desktop.png|640]]
 
 5. Click **Close**. Then Admin Dashboard ▸ **Series** ▸ **Bear Happy Hour**. Replace **Video (YouTube or Vimeo)** with `https://example.org/clip` and click **Save changes**.
 	- *You'll see:* "Only YouTube and Vimeo videos can be shown. Put other links in the website field." Nothing is saved.
@@ -266,8 +249,6 @@ These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them
 
 ##### 4.4.3 Sky, a guide curator
 
-![[Claude/Review/media/ad1/ad1-desktop-part-C.mp4]]
-
 1. Sign in as Sky, then account menu ▸ **Admin Dashboard**.
 	- *You'll see:* three tiles: **Venues, Guide** and **Feedback**.
 2. Click **Guide**.
@@ -282,16 +263,12 @@ These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them
 5. Click **Up** beside Seattle Leather Weekend.
 	- *You'll see:* it's first now, and its Up is greyed out.
 
-![[ad1-mv-link-moved-phone.png|320]]
-
 6. Click **Remove** beside Seattle Leather Weekend.
 	- *You'll see:* "Remove Seattle Leather Weekend? It comes off the page right away.", with **Remove it** and **Keep it**.
 7. Click **Remove it**.
 	- *You'll see:* only Leather scene chat.
 8. Click **Scene links** above the title to go back, then the **Pages** tab (on a phone, tap ‹ until it shows), then **Add guide page**. Type the Title `After-dark etiquette`, and pick the Section **Adult (18+)**.
 	- *You'll see:* the Slug fills in as `after-dark-etiquette`, and **Re-check cadence** turns to **Monthly**, because a new page follows its section. Section is the same height as Slug beside it (3.7).
-
-![[ad1-mv-adult-page-desktop.png|640]]
 
 9. Uncheck **Draft**. Under **Goes public**, type `12/20/2026` in the date box, then click the time box and pick **10:00 AM**. Click **Add guide page**.
 	- *You'll see:* "A page in the Adult section must be marked 18+." The date box still says 12/20/2026. Before 3.8, a typed date was lost here.
@@ -305,8 +282,6 @@ These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them
 	- *You'll see:* Pages, without After-dark etiquette.
 14. Admin Dashboard ▸ **Venues** ▸ **Iron & Oak** ▸ **Delete venue**.
 	- *You'll see:* "It can't be deleted while 1 event and 1 guide profile use it." Sky can't read events, but the server counts them for the check (1.7).
-
-![[ad1-mv-guide-curator-venue-desktop.png|640]]
 
 15. Click **Close**. Sign out, sign in as yourself, and on **Roles & Permissions** take Robin and Sky off their roles (the bin beside each), unless you'd like to keep them.
 
@@ -328,6 +303,7 @@ The walkthrough found this; it isn't AD1's change. The refusal is honuware's gen
 
 # Change Log
 
+- **12/6/2026 (v0.3)** — The review packet is one note, [[2026-12-06 AD1 Curator tools]], with one recording and a screenshot of every step. 4.4 keeps the steps as text, without the clips and pictures.
 - **12/6/2026 (v0.2)** — Built and checked:
 	- **Added along the way:** 1.7 and 3.6 (the delete check counts on the server), 3.7 (two layout fixes) and 3.8 (a typed date was lost).
 	- **Results:** Windows 2855 and strict pinned Linux 2855 passed, with the floor at 2845. Vitest: 846 passed.

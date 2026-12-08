@@ -589,7 +589,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 	- West Seattle Bowl's widget (stale, and its host's robots.txt says `Disallow: /`).
 
 	Each adapter would be bespoke, for one venue, on a structure that can change without notice. *Rec: no adapters. Their queer nights are mostly stable rituals (Board Gayme Night, CC's weekly nights), so hand-enter them as series (GD4 §4.8). EV5 reads the pages if a schedule churns.*
-	- Mason- 
+	- Mason- Writing an adapter seems brittle and hard to maintain. Let's just manually enter for now.
 7. **All-day events.** Some calendar entries have a date but no time: 22 of Pan Eros's, for example, and multi-day festivals often come this way. The events pages have no all-day display, so they'd show as midnight. *Rec: skip them at first (counted in the run), and hand-enter the few that matter. An "all day" display is a small EV2 follow-up if they pile up.*
 	- Levi: This seems like a minor change. Is it larger than I am expecting? 
 8. **Cancelled events: disappear or show "Cancelled"?** Pin-down 8 takes a cancelled event off the site by returning it to pending. Someone who planned to go might prefer seeing "Cancelled" on it. *Rec: take it off for now. A public "Cancelled" badge needs a status EV1 doesn't have, and can come with EV2 polish if people ask.*

@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
 Last Updated: 12/7/2026
-Version: 0.3
+Version: 0.4
 tags:
 ---
 
@@ -14,7 +14,7 @@ tags:
 **Needs:**
 - EV1 (done): the ingest door, `event_sources`, and the (source, external key) upsert.
 - **EV4 (done, 11/4):** the helper process, the `run_scheduled_jobs` permission (now honuware's), the reserved `import_event_feeds` slot, honuware's shared job handler and the admin-alerts digest. "What's already built" below lists what EV6 uses.
-- **One honuware change, H14** (§1): safe fetching, plus a way to run a job outside one transaction. It's its own push, because H13 shipped alone as `4007233`. App-side fallbacks exist (OQ2, OQ10).
+- **One honuware change, H14** (§1): safe fetching, a way to run a job outside one transaction, and a small work queue. It's its own push, because H13 shipped alone as `4007233`. Decided 12/7: all of it goes in honuware, with no app-side fallback (OQ2, OQ10).
 
 **Runs before EV5.** EV6 handles every source that publishes machine-readable events; EV5's AI scanner then only has to handle the rest. **EV5 (v0.1.2, drafted 12/4) lists EV6 as a hard dependency.** It reuses most of this bucket and asks two small things of it (§4.5, §4.9).
 
@@ -81,10 +81,10 @@ EV6 was drafted on 11/1, before EV4 was built. These are the pieces EV4 left in 
 | **The Cuff Complex** (`cuffcomplex.com/events`)                                                      | Squarespace collection: 10 upcoming, to 12/19                                                                                                                                | `squarespace` | **Yes**, same path                                                                                                                                                                                            |
 | **Queer/Bar** (`thequeerbar.com/events`)                                                             | Squarespace collection: 15 upcoming. Its Ticket Tailor pages carry event markup                                                                                              | `squarespace` | **Yes**, same path. Same owners as the Cuff                                                                                                                                                                   |
 | **Unicorn** (`unicornseattle.com/events`)                                                            | Squarespace collection: exactly 30 upcoming, which is Squarespace's page size, so there may be more                                                                          | `squarespace` | **Yes**, same path                                                                                                                                                                                            |
-| **Pan Eros Foundation / SEAF / Gallery Erato**                                                       | Public Google Calendar: 5.4 MB, 2,401 entries going back years, 471 recurrence rules, 568 per-date overrides, mixed time formats. Includes non-public items ("Retail Hours") | `ics`         | **Technically yes.** The richest feed found, and the reason the recurrence expander must be real. Needs a filter, and **most of it is adult and kink education**, so it waits on an 18+ flag for events (OQ9) |
+| **Pan Eros Foundation / SEAF / Gallery Erato**                                                       | Public Google Calendar: 5.4 MB, 2,401 entries going back years, 471 recurrence rules, 568 per-date overrides, mixed time formats. Includes non-public items ("Retail Hours") | `ics`         | **Technically yes.** The richest feed found, and the reason the recurrence expander must be real. Needs a filter, and **most of it is adult and kink education**, so it waits on the 18+ events bucket (OQ9) |
 | **Club Z** (`thezclub.com`; clubzseattle.com is parked)                                              | Public Google Calendar embedded on its events page: valid, 0 events ("coming soon")                                                                                          | `ics`         | **Subscribe now.** It costs nothing until they post                                                                                                                                                           |
 | **Le Faux at Julia's** (SimpleTix)                                                                   | Event markup on each SimpleTix show page, one entry per date. All dates share one URL                                                                                        | `json_ld`     | **Yes**, one source per show page                                                                                                                                                                             |
-| **Massive** (`massive.club/calendar`)                                                                | Event markup with **dates but no times** (`"Nov 02, 2026"`). Tixr blocks automated reads                                                                                     | `json_ld`     | **No**: date-only entries are skipped (pin-down 7). Hand entry or EV5                                                                                                                                         |
+| **Massive** (`massive.club/calendar`)                                                                | Event markup with **dates but no times** (`"Nov 02, 2026"`). Tixr blocks automated reads                                                                                     | `json_ld`     | **No**: its dates aren't ISO (`Nov 02, 2026`), so the extractor skips them (4.2). Hand entry or EV5                                                                                                                                         |
 | **CC's Seattle** (renamed from CC Attle's; `ccsseattle.com`)                                         | Wix CMS records embedded in the calendar page as JSON: 29 events, about 4 weeks                                                                                              | none (OQ6)    | Not by EV6. Undocumented and brittle. **The rendered page shows times 8 hours off; only the embedded data is right**                                                                                          |
 | Pony, Seattle Eagle, Wildrose, Union, Crescent Lounge, Boombox, Lumber Yard, Steamworks, Madison Pub | No machine-readable events. Instagram, posters, or prose ("1st Fridays BEEFCAKE")                                                                                            | none          | No. Prose recurring nights become hand-entered series (GD4 §4.8)                                                                                                                                              |
 
@@ -139,7 +139,7 @@ Doghouse Leathers' RSS is new products, not events.
 
 | Source | What it publishes | EV6 format | Usable today? |
 |---|---|---|---|
-| **Gallery Erato** | The same Pan Eros Google Calendar as above (10 future entries located at the gallery) | `ics` | One source with Pan Eros, not two. **Mostly adult and kink education**, so it waits on an 18+ flag for events (OQ9) |
+| **Gallery Erato** | The same Pan Eros Google Calendar as above (10 future entries located at the gallery) | `ics` | One source with Pan Eros, not two. **Mostly adult and kink education**, so it waits on the 18+ events bucket (OQ9) |
 | **Rendezvous / Jewelbox Theater** (`rendezvous.squarespace.com/events`) | Squarespace collection: 19 upcoming. General venue; the drag brunch and a queer holiday show are in it | `squarespace` with an include filter | **Yes** |
 | **El Sueñito Brewing** (Wix) | An event-pages sitemap (720 URLs, past included, each with a last-modified date). Every event page has event markup and a per-event ICS. Some events are at its Bellingham taproom | `json_ld_list` over the sitemap, excluding `Bellingham` | **Yes**: Queer Book Club, drag brunch and bingo |
 | **Stoup Brewing (Capitol Hill)** | An undocumented JSON endpoint behind its events page: 650 entries about three years ahead, **list entries without a year** | none (OQ6) | No adapter. Board Gayme Night is a stable weekly: a hand-entered series |
@@ -199,11 +199,12 @@ Doghouse Leathers' RSS is new products, not events.
 
 1. **Deterministic only.** EV6 parses formats; it never guesses. Anything that needs judgment (prose, posters, a page without markup) is EV5's. A source is EV6's when its new **`feed_format`** column is set, whatever its `kind`. `kind` says what the source *is*; `feed_format` says how to *read* it. EV5 skips any source with a `feed_format`.
 2. **One door in.** Every imported item goes through EV1's `EventHelper::IngestEvents`, so EV6 gets the same upsert key, the same minor/major change rules and the same outcomes as EV5. New events land **pending** unless the source is trusted (pin-down 10).
-3. **Never hold a transaction across the network.**
-	1. Fetch and parse first, outside any transaction.
-	2. Then, per source, open one short transaction for the ingest, the `last_scanned_at_us` touch and the `scan_runs` row.
+3. **Never hold a transaction across the network. Each source's run is an item in a small work queue** (OQ10, §1.5):
+	1. **Start:** a short transaction adds the item, holding the source id, a copy of what the run needs (URL, format, validators, filters), a sequence id and a deadline (5 minutes, well past a tick's 60-second budget). If the source already has a live item, it's already running, and this run skips it.
+	2. **Fetch and parse** from the copy, outside any transaction.
+	3. **Finish:** a new short transaction checks that the item is still there with the same sequence id, isn't cancelled, isn't past its deadline, and that the source still exists and is enabled. Only then does it ingest, touch `last_scanned_at_us`, write the `scan_runs` row and remove the item, all in that one transaction. Otherwise it writes only a `scan_runs` row (`cancelled` or `timed_out`) and leaves the events alone.
 
-	One bad source never rolls back another.
+	One bad source never rolls back another. A crashed or hung run leaves an item behind: the next run takes it over once it's past its deadline (a new sequence id, so the old run's finish fails), and the hourly `cleanup_work_items` job removes any left over (§6.4).
 4. **The import window is now − 1 day to now + 90 days.** Recurrence is expanded only inside it. Entries outside are ignored, so Pan Eros's years of history cost parse time but write nothing.
 5. **External keys, by format:**
 	- **ICS, one-off:** the UID. For The Events Calendar (its `PRODID` names the plugin), use only the UID's leading id, the part before the first `-`, because the rest is the start and end time and changes on a reschedule.
@@ -214,8 +215,13 @@ Doghouse Leathers' RSS is new products, not events.
 	- **Every value becomes a UTC instant.** `Z` is UTC. A numeric offset (`-08:00`, `-0800`, `+00:00`) is applied as given.
 	- **Floating local time, any `TZID`, and an ICS file's `X-WR-TIMEZONE` all read as Pacific**, through `Events::kEventsTimeZone`. A feed in another zone isn't a King County feed. An unrecognized `TZID` is logged in the run's details, not guessed.
 	- **Recurrence expands in local wall-clock time** (honuware's `CalendarDateWallClockToUs` / `LocalDateTokenUs`), so a weekly 7 pm stays 7 pm across a DST change. *11/1/2026 is itself the fall-back day, which the tests use.*
-7. **Skipped, never guessed, and counted per reason in the run's details:**
-	- **all-day and date-only entries** (no start time to show);
+7. **All-day and date-only entries go to the review queue as midnight to midnight** (OQ7, 12/7). The feed has the day but not the hours, and these events often have a presale or a wristband pickup worth listing too. So:
+	- the event runs from midnight on its first day to midnight after its last, Pacific. An ICS `DTEND;VALUE=DATE` is already that midnight; a date-only JSON-LD `endDate` is the last day itself; a missing end means one day;
+	- it always lands **pending**, even from an `auto_approve` source, with the review note "All day in the feed. Look up the actual hours, and any presale or wristband pickup (add those to the description), before approving.";
+	- **a re-import compares only its first day.** While the feed's first day matches the event's start date, the start and end are left alone, so the hours a curator set survive every daily import. A new first day is a major change: the event moves to the new days, midnight to midnight, and goes back to pending with the same note. A changed last day alone isn't caught;
+	- each run counts them in its details as `all_day`.
+
+	**Everything else EV6 can't read is skipped, never guessed, and counted per reason in the run's details:**
 	- **recurrence rules using parts the expander doesn't support**;
 	- entries without a title or start;
 	- entries outside the window;

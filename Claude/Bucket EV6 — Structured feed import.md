@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
-Last Updated: 12/6/2026
-Version: 0.2
+Last Updated: 12/7/2026
+Version: 0.3
 tags:
 ---
 
@@ -35,7 +35,7 @@ The raw captures are in the session scratchpad. Their findings are below.
 
 **The short answer: the hunch is right, but RSS mostly isn't the feed.**
 - **RSS is everywhere and nearly useless for events.** Every Squarespace and WordPress site has an RSS feed, but its dates are *publish* dates, not event dates. RSS earns its keep in two other ways:
-	- finding new event pages on Squarespace sites, which is the robots.txt-friendly path (§Findings);
+	- finding event pages on a site that offers no better list (`json_ld_list`). *Squarespace sites no longer need it: EV6 reads their events list's JSON (OQ1, 12/7).*
 	- **EV5's closure monitors**, the news feeds.
 - **The real event data comes in three shapes:**
 	- **Squarespace's events collection:** four bars plus several orgs;
@@ -47,7 +47,7 @@ The raw captures are in the session scratchpad. Their findings are below.
 	- Meetup, Eventbrite and Do206 forbid automated extraction in their terms.
 	- `calendar.google.com`'s robots.txt is `Disallow: /`, even for the public calendar links Google offers for subscribing from any calendar app.
 
-	EV6 honors robots.txt for every page it reads, and fetches a subscription calendar the way a calendar app does (pin-down 11, OQ1). It also lists who to ask.
+	EV6 honors robots.txt for every page it reads. It fetches a subscription calendar the way a calendar app does, and reads a Squarespace venue's events list from its JSON unless the site's robots.txt names our crawler (pin-down 11, OQ1). It also lists who to ask.
 
 **Why a deterministic importer before the AI scanner:** a feed parse is exact, cheap, testable with fixed fixtures, and needs no model, no prompt and no per-run cost. Every source it covers is one EV5 never has to scan, and the scanner's guesses are reserved for the sources that need judgment.
 
@@ -77,7 +77,7 @@ EV6 was drafted on 11/1, before EV4 was built. These are the pieces EV4 left in 
 
 | Source                                                                                               | What it publishes                                                                                                                                                            | EV6 format    | Usable today?                                                                                                                                                                                                 |
 | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Kremwerk + Timbre Room + Cherry** (one site, `kremwerk.com/upcoming`)                              | Squarespace events collection: 25 upcoming, about 9 weeks ahead. Each event names its room. Per-event ICS works; collection ICS doesn't                                      | `squarespace` | **Yes**, through RSS plus event pages; the JSON needs permission                                                                                                                                              |
+| **Kremwerk + Timbre Room + Cherry** (one site, `kremwerk.com/upcoming`)                              | Squarespace events collection: 25 upcoming, about 9 weeks ahead. Each event names its room. Per-event ICS works; collection ICS doesn't                                      | `squarespace` | **Yes**, from the collection's JSON (OQ1)                                                                                                                                              |
 | **The Cuff Complex** (`cuffcomplex.com/events`)                                                      | Squarespace collection: 10 upcoming, to 12/19                                                                                                                                | `squarespace` | **Yes**, same path                                                                                                                                                                                            |
 | **Queer/Bar** (`thequeerbar.com/events`)                                                             | Squarespace collection: 15 upcoming. Its Ticket Tailor pages carry event markup                                                                                              | `squarespace` | **Yes**, same path. Same owners as the Cuff                                                                                                                                                                   |
 | **Unicorn** (`unicornseattle.com/events`)                                                            | Squarespace collection: exactly 30 upcoming, which is Squarespace's page size, so there may be more                                                                          | `squarespace` | **Yes**, same path                                                                                                                                                                                            |
@@ -165,12 +165,12 @@ Doghouse Leathers' RSS is new products, not events.
 
 ### What the findings mean for the design
 
-1. **Two readers, with three ways to find the pages, cover everything usable:**
+1. **Three readers cover everything usable:**
 	- **`ics`** reads whole calendars: Google Calendar, The Events Calendar, Teamup.
-	- **Event markup (JSON-LD) on event pages** is the other reader. The page list comes from:
+	- **`squarespace`** reads a Squarespace events collection's own JSON (`?format=json`), the whole list in one request: four bars, Rendezvous and the Squarespace orgs (OQ1, 12/7).
+	- **Event markup (JSON-LD) on event pages.** The page list comes from:
 		- one page itself (`json_ld`: SimpleTix, Ticket Tailor, ArtsWest);
-		- an RSS feed or sitemap whose links are event pages (`json_ld_list`: El Sueñito's Wix sitemap);
-		- Squarespace's RSS (`squarespace`, the same path with Squarespace's own key rule: four bars, Rendezvous and the Squarespace orgs).
+		- an RSS feed or sitemap whose links are event pages (`json_ld_list`: El Sueñito's Wix sitemap).
 
 	The undocumented one-venue backends (CC's Wix data, Stoup, Phoenix's Calee app) don't justify adapters (OQ6).
 2. **Recurrence is unavoidable:**
@@ -192,7 +192,7 @@ Doghouse Leathers' RSS is new products, not events.
 	- ticketing pages share one URL across dates.
 
 	Each needs its own key rule (pin-down 5).
-5. **Robots and terms decide more than technology does** (OQ1, OQ5). Cloudflare-managed robots files are spreading (Edgeworks, ma.to). They block AI crawlers by name (ClaudeBot, GPTBot) and signal `ai-train=no`. EV6's honest, non-AI user agent is matched on `*`, but **EV5 inherits the question of how an AI scanner identifies itself**.
+5. **Robots and terms decide more than technology does** (OQ1, OQ5). Cloudflare-managed robots files are spreading (Edgeworks, ma.to). They block AI crawlers by name (ClaudeBot, GPTBot) and signal `ai-train=no`. EV6's honest, non-AI user agent is matched on `*`, but **EV5 inherits the question of how an AI scanner identifies itself**. **OQ1 (12/7) draws the line:** EV6 reads what a publisher offers for subscribing or listing (calendar links, Squarespace's events JSON) the way a calendar app would. EV5's scanner reads whole sites, so it follows robots.txt to the letter.
 6. **The organizer often beats the venue.** Queer Mountaineers runs the queer night at every climbing gym, so one organizer source replaces seven booking systems. **Many of the best-known nights are stable rituals** (Board Gayme Night, Pride Skate, Flammable Sundays, the climb nights). A hand-entered series (GD4 §4.8) is cheaper than any importer for those.
 
 # Design pin-downs
@@ -208,7 +208,7 @@ Doghouse Leathers' RSS is new products, not events.
 5. **External keys, by format:**
 	- **ICS, one-off:** the UID. For The Events Calendar (its `PRODID` names the plugin), use only the UID's leading id, the part before the first `-`, because the rest is the start and end time and changes on a reschedule.
 	- **ICS, one date of a recurring series:** `UID|<that date's original start>`. The original start comes from the override's `RECURRENCE-ID` when there is one, so a moved date keeps its key.
-	- **Squarespace:** the 24-character item id, the same in both modes. A source switching from the RSS path to JSON after permission keeps its keys.
+	- **Squarespace:** the 24-character item `id` from the JSON (the same id its RSS guid and per-event ICS carry).
 	- **JSON-LD (`json_ld`, `json_ld_list`):** the markup's `@id` when present; otherwise `url|startDate`, because ticketing pages share one URL across dates.
 6. **Time rules:**
 	- **Every value becomes a UTC instant.** `Z` is UTC. A numeric offset (`-08:00`, `-0800`, `+00:00`) is applied as given.
@@ -233,8 +233,13 @@ Doghouse Leathers' RSS is new products, not events.
 
 	Because these apply only at creation, a curator's later edit to an event's categories or series survives every re-import.
 11. **Polite fetching:**
-	- **robots.txt is honored for every page EV6 reads**: RSS feeds, sitemaps and event pages, in the `squarespace`, `json_ld` and `json_ld_list` formats (OQ1). It's read once per host per run and matched on our product token and `*`, with `Allow`/`Disallow` longest-match and the `*` and `$` wildcards. A `Crawl-delay` is honored.
-	- **A subscription calendar (`ics`) is fetched the way a calendar app fetches it, with no robots check.** These are links publishers offer precisely so calendar apps can subscribe: Google's "public address in iCal format", The Events Calendar's export, a club's own "subscribe" link. `calendar.google.com`'s robots.txt is `Disallow: /`, which is aimed at crawlers of its web pages. Honoring it would refuse every Google calendar, including the ones Rain City links on its own page for subscribing. **The admin rule that goes with it:** an `ics` source is a whole-calendar subscription link the publisher offers. Never use one-event export links, such as Squarespace's per-event `?format=ical`, which its robots.txt disallows.
+	- **robots.txt is honored for every page EV6 reads**: RSS feeds, sitemaps and event pages, in the `json_ld` and `json_ld_list` formats (OQ1). It's read once per host per run and matched on our product token and `*`, with `Allow`/`Disallow` longest-match and the `*` and `$` wildcards. A `Crawl-delay` is honored.
+	- **A subscription calendar (`ics`) is fetched the way a calendar app fetches it, with no robots check.** These are links publishers offer precisely so calendar apps can subscribe: Google's "public address in iCal format", The Events Calendar's export, a club's own "subscribe" link. `calendar.google.com`'s robots.txt is `Disallow: /`, which is aimed at crawlers of its web pages. Honoring it would refuse every Google calendar, including the ones Rain City links on its own page for subscribing. **The admin rule that goes with it:** an `ics` source is a whole-calendar subscription link the publisher offers. Never use one-event export links, such as Squarespace's per-event `?format=ical`. They cost one request per event, and the collection's JSON already holds the whole list.
+	- **A Squarespace events list (`squarespace`) is read from the collection's JSON, in one request, unless the site's robots.txt names our crawler** (OQ1, 12/7). Only a group whose `User-agent` is our product token counts. If it disallows the collection's `?format=json`, the run is `robots_disallowed`. The rest of the file doesn't apply to this one request:
+		- the `*` lines Squarespace writes on every site it hosts, which disallow `?format=json` and `?format=ical`;
+		- the named AI-crawler groups (`GPTBot`, `ClaudeBot` and the like), which aren't us.
+
+		Squarespace owners can't edit robots.txt; they get two checkboxes, "hide from search engines" and "block AI crawlers." So a venue's real way to opt out is telling us. A curator then disables the source, and RT5's outreach says so (8.2). EV5 never reads a `squarespace` source (it skips any source with a `feed_format`), so this can't reach the AI scanner.
 	- **A source with a recorded `feed_permission_note`** (who said yes, and when) skips the robots check. That's the only other override.
 	- **Limits:**
 		- one request per second per host;
@@ -249,8 +254,8 @@ Doghouse Leathers' RSS is new products, not events.
 	- no private, loopback, link-local or cloud-metadata addresses (`10/8`, `172.16/12`, `192.168/16`, `127/8`, `169.254/16`, `100.64/10`, `::1`, `fc00::/7`, `fe80::/10` and their IPv4-mapped forms), **checked against the address actually connected to**, which closes DNS rebinding. That's the honuware part (§1);
 	- redirects are followed by EV6 itself, at most 3 hops, each re-checked.
 13. **Budgeted runs.** One import run (one job tick) handles due sources until **60 seconds** have passed, then returns; the rest are due on the next tick.
-	- **A feed source is due** once its `last_scanned_at_us` is more than 20 hours old, so feeds import daily whatever their volatility tier. A feed is one cheap request, and the tier is EV5's cost control.
-	- **The list paths (`squarespace`, `json_ld_list`) cost one request per event page.** So they read new links daily, re-read known future events on the source's tier, and skip links that are clearly past. A Squarespace event-date path or a sitemap's old `lastmod` is enough to tell, with no fetch. A sitemap is walked newest-`lastmod` first, so El Sueñito's 720 URLs don't eat the request cap.
+	- **A feed source is due** once its `last_scanned_at_us` is more than 20 hours old, so feeds import daily whatever their volatility tier. A feed is one cheap request, and the tier is EV5's cost control. *Daily or weekly is OQ11 (12/7).*
+	- **The list path (`json_ld_list`) costs one request per event page.** So it reads new links daily, re-reads known future events on the source's tier, and skips links that are clearly past. A sitemap's old `lastmod` is enough to tell, with no fetch. A sitemap is walked newest-`lastmod` first, so El Sueñito's 720 URLs don't eat the request cap.
 	- **The job's shape.** This is the first scheduled job that can't run inside one transaction: it fetches over the network, then writes one short transaction per source. The scheduler waits for each `POST` to return, so the 60-second budget also bounds how long the helper waits. The endpoint returns counts (sources run, totals per outcome) like EV4's jobs, logged server-side the same way (§5.1, OQ10).
 
 # Scope
@@ -298,7 +303,7 @@ Doghouse Leathers' RSS is new products, not events.
 
 	| Column | Type | Default | Meaning |
 	|---|---|---|---|
-	| `feed_format` | TEXT NULL, CHECK in (`ics`, `squarespace`, `squarespace_json`, `json_ld`, `json_ld_list`) | NULL | How EV6 reads the source; NULL = not EV6's. `squarespace_json` is the robots-disallowed JSON endpoint, so it's for permission holders only |
+	| `feed_format` | TEXT NULL, CHECK in (`ics`, `squarespace`, `json_ld`, `json_ld_list`) | NULL | How EV6 reads the source; NULL = not EV6's. `squarespace` reads the collection's JSON (OQ1) |
 	| `feed_permission_note` | TEXT | `''` | Who granted permission to read past robots.txt, and when. Non-empty is the robots override for page formats |
 	| `include_text` | TEXT | `''` | `\|`-separated, case-insensitive substrings matched against the title **and** location; empty keeps all (Rendezvous: `drag\|queer\|gay`) |
 	| `exclude_text` | TEXT | `''` | The same, applied after include (Pan Eros: `Retail Hours`; El Sueñito: `Bellingham`) |
@@ -309,7 +314,7 @@ Doghouse Leathers' RSS is new products, not events.
 
 	**The URL conventions** (in the column comment and the admin label):
 	- `ics`: the `.ics` URL, which may contain `{month}`. The importer fetches one URL per month of the window, as `YYYY-MM`.
-	- `squarespace` / `squarespace_json`: the collection URL, without `?format=`.
+	- `squarespace`: the collection URL, without `?format=`.
 	- `json_ld`: the page URL.
 	- `json_ld_list`: an RSS/Atom feed or sitemap whose links are event pages.
 - [ ] 2.2 **New table `scan_runs`** (`db_schema/scan_runs.{h,cpp}`), shared with EV5, in `kEventsDomainTables` after `event_sources`:
@@ -400,29 +405,32 @@ Doghouse Leathers' RSS is new products, not events.
 	- Built here for the list paths and **reused by EV5's monitors**.
 
 	**Tests:** RSS, Atom, a sitemap, SGN's date, a CDATA title, a missing guid falling back to the link.
-- [ ] 4.4 **`page_list_adapter`** (`squarespace`, `json_ld_list`) and **`squarespace_json`**:
-	- **The list paths:**
-		1. read the list (4.3). For `squarespace`, that's `<collection>?format=rss`;
-		2. drop links that are clearly past: a Squarespace event-date path such as `/2026/11/06/`, or a sitemap `lastmod` older than the window. Walk a sitemap newest first;
+- [ ] 4.4 **`page_list_adapter`** (`json_ld_list`) and **`squarespace_reader`** (`squarespace`):
+	- **The list path:**
+		1. read the list (4.3);
+		2. drop links that are clearly past: a sitemap `lastmod` older than the window. Walk a sitemap newest first;
 		3. fetch each remaining page and run 4.2 on it.
 
-		**`squarespace` keys** on the item id from the guid (`site:collection:item`). `json_ld_list` keys per pin-down 5.
-	- **`squarespace_json`:** one read of `?format=json`, mapping `upcoming[]`'s epoch-millisecond times, `title`, `fullUrl`, `excerpt` and `location.addressTitle` (the room).
-	- **Both Squarespace modes** trim and collapse titles (Unicorn's trailing spaces), and record a warning when the list holds exactly 30 items (a possibly capped list).
+		Keys per pin-down 5.
+	- **`squarespace`:** one read of `<collection>?format=json`, mapping `upcoming[]`'s `id` (the key), epoch-millisecond times, `title`, `fullUrl`, `excerpt` and `location.addressTitle` (the room). Titles are trimmed and collapsed (Unicorn's trailing spaces). A list of exactly 30 items records a warning (a possibly capped list).
+
+	*Changed 12/7 (OQ1):* v0.2 read Squarespace through its RSS plus every event page, with the JSON for permission holders only. That mode and `squarespace_json` are gone.
 
 	**Tests:**
 	- each path from fixtures;
-	- the same Squarespace item gives the same key in both modes;
-	- the past-link skip for both kinds of list;
+	- the past-link skip;
 	- the request cap on a long sitemap;
-	- the 30-item warning.
-- [ ] 4.5 **`robots_policy`**: parse, group selection (our token, else `*`), longest-match `Allow`/`Disallow` with `*` and `$`, and `Crawl-delay`. A missing robots.txt (404) allows all; a 5xx disallows for this run.
+	- the 30-item warning;
+	- a Squarespace title with trailing and doubled spaces.
+- [ ] 4.5 **`robots_policy`**: parse, group selection (our token, else `*`; or our token only, for `squarespace`), longest-match `Allow`/`Disallow` with `*` and `$`, and `Crawl-delay`. A missing robots.txt (404) allows all; a 5xx disallows for this run.
 	- **It also returns the file's `Content-Signal` lines** (EV5's second ask: EV5 pin-down 18 honors `ai-input=no`). EV6 itself ignores them.
 
-	**Tests:** Squarespace's default file blocks `?format=json` and allows `?format=rss`; TRACTION's `/wp-json/` disallow; an empty `Disallow:`; the wildcard and `$` cases. **Plus the fetcher's rule (4.6):** an `ics` source is fetched even when its host's robots.txt is `Disallow: /`, as Google's is, and a page format on that same host is refused.
+	**Tests:** Squarespace's default file blocks `?format=json` for `*`, and the token-only selection finds no group in it, so it allows; TRACTION's `/wp-json/` disallow; an empty `Disallow:`; the wildcard and `$` cases. **Plus the fetcher's rules (4.6):**
+	- an `ics` source is fetched even when its host's robots.txt is `Disallow: /`, as Google's is, and a page format on that same host is refused;
+	- a `squarespace` source is read under Squarespace's default file, and refused when a group naming our token disallows its JSON.
 - [ ] 4.6 **`feed_fetcher`** (wraps `Http::HttpClientPtr`, so tests use honuware's `Http::Test::TestHttpClient` from `honuware_testing`):
 	- the URL guard;
-	- robots, cached per host per run;
+	- robots, cached per host per run, applied per format (pin-down 11): page formats use our group, else `*`; `squarespace` uses only a group naming us; `ics` has no check;
 	- the per-host one-per-second pacing (with an injectable clock and sleeper for tests);
 	- conditional-GET headers;
 	- following a 3xx up to 3 hops, each guarded;
@@ -506,7 +514,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 	Set each source's default categories and scene tags while entering it.
 - [ ] 8.2 **The asks**, for RT5's outreach (each yes recorded in `feed_permission_note`):
-	- **JSON permission** from the Squarespace venues (it's one request instead of one per event);
+	- **Tell the Squarespace venues** that we read their events list, and that a word to us stops it. They can't edit their robots.txt, so that word is their opt-out (OQ1). It's a courtesy, not an ask: the import doesn't wait on it;
 	- **Queer Mountaineers:** does it keep one calendar (Google, Eventbrite organizer, SweatPals host) for all its gym nights? One organizer source would replace seven gym booking systems;
 	- TRACTION; Queer Social Club; Charlie's Queer Books;
 	- **Seattle Quake's calendar address**;
@@ -527,7 +535,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 - [ ] 9.2 **No test touches the network.** Every fetch goes through the test HTTP client.
 - [ ] 9.3 **The strict pinned gate** after H14's push (§1.5): a fresh clone with no honuware override, on both platforms.
 - [ ] 9.4 **A live smoke run, by hand** (Levi or Mason, on a dev database). Re-check each feed first, since the Findings are from 11/1.
-	1. `import-feed` against PFLAG's ICS, Kremwerk on the RSS path, and Rain City's Kickabouts;
+	1. `import-feed` against PFLAG's ICS, Kremwerk's JSON, and Rain City's Kickabouts;
 	2. the events appear pending in `/admin/events`;
 	3. approve a few and see them on `/events`;
 	4. **compare the Kickabouts dates with the club's Google Calendar page.** The fall-back DST case is covered by tests; check across the next change (3/14/2027) once it's inside the 90-day window;
@@ -539,10 +547,31 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 *(Numbered for inline answers; recommendations included so "agreed" suffices.)*
 
-1. **Honor robots.txt, even where it's just Squarespace's default?** Squarespace blocks its own JSON and ICS links for every crawler on every site. The venues almost certainly never chose that and probably don't know. Ignoring it would be technically easy, and it's one request per venue instead of one per event. But a site that asks venues for trust shouldn't start by ignoring their sites' stated rules. *Rec: honor it for every page EV6 reads. Use the RSS-plus-event-pages path, which robots.txt allows, and ask each venue for JSON permission in RT5's "you're listed" outreach. A yes goes in `feed_permission_note`, and that source switches to the faster path with the same keys.*
+1. **Honor robots.txt, even where it's just Squarespace's default?** Squarespace blocks its own JSON and ICS links for every crawler on every site. The venues almost certainly never chose that and probably don't know. Ignoring it would be technically easy, and it's one request per venue instead of one per event. But a site that asks venues for trust shouldn't start by ignoring their sites' stated rules. *Rec (v0.2; Mason chose otherwise, below): honor it for every page EV6 reads. Use the RSS-plus-event-pages path, which robots.txt allows, and ask each venue for JSON permission in RT5's "you're listed" outreach. A yes goes in `feed_permission_note`, and that source switches to the faster path with the same keys.*
 	- **The one exception, subscription calendars.** Google's robots.txt says `Disallow: /` for all of `calendar.google.com`, including the public `.ics` links Google itself offers for "subscribe from any calendar app." Every phone's calendar app fetches those links without asking robots.txt, because robots.txt is for crawlers of web pages. *Rec: fetch an `ics` source the way a calendar app does, with no robots check, and only ever enter a whole-calendar subscription link the publisher offers (pin-down 11). If you'd rather be stricter, the cost is losing Rain City, Club Z and Pan Eros until each one says yes.*
+	- **Mason (12/7):** I don't see an issue with downloading ICS files or subscribing to their public subscription channel. We should download the JSON unless the site explicitly blocks our user agent. This isn't an AI scanner. It's a deterministic subscription service that will only run once a week and is just trying to get their event published. I don't see this being a big issue. The AI scanner is a different animal to me, since it will be scraping the whole site and should follow robots.txt to the letter. That's casting a net and finding random one-offs, versus fetching information with minimal overhead from a method designed to publish it.
+	- **Background (12/7), from Mason's question "what is Squarespace?":**
+		- **Squarespace is a website builder that also hosts the sites**, much like Wix. A venue picks a template, adds an Events page, and Squarespace runs the site. Kremwerk, the Cuff, Queer/Bar, Unicorn, Rendezvous, PNW Black Pride, Three Dollar Bill and Queer Social Club all have their sites there.
+		- **Squarespace writes each site's robots.txt itself.** An owner gets two checkboxes, "hide from search engines" and "block AI crawlers," not the file. So the lines blocking the JSON and the per-event `.ics` are Squarespace's defaults, on every site. The venues didn't write them.
+		- **Squarespace has no calendar to subscribe to.** An Events page offers four things:
+			- the whole list as JSON (`?format=json`): one request per venue, **blocked** by the default robots.txt;
+			- "Add to calendar" on each event, a one-event `.ics` (`?format=ical`): one request per event, **blocked**;
+			- an RSS feed (`?format=rss`), which lists the events but with publish dates, not event dates: one request, allowed;
+			- each event's own page, which carries the event details: one request per event, allowed.
+
+			So every automated read of a Squarespace venue is a crawl of some kind. Per-event `.ics` files cost the same requests as the event pages and add nothing. The JSON is the only one-request path. v0.2's robots-honoring path (RSS plus every event page) put more load on a venue's site, not less: about 25 requests a run for Kremwerk instead of one.
+		- **robots.txt is a convention, not a contract.** At one request per venue per run, with a user agent that names us and gives a contact link, the load is nothing. The cost was how it reads: "we follow robots.txt, except Squarespace's built-in blocks." Mason's line between a subscription reader and a whole-site scanner answers that.
+	- **What changed (v0.3):**
+		- `squarespace` now reads the JSON, unless a robots group naming our crawler disallows it (pin-down 11). "Explicitly blocks our user agent" is taken to mean a `User-agent` line naming our product token; a site-wide `*` block doesn't stop this one request.
+		- The RSS-plus-pages Squarespace mode and the `squarespace_json` format are gone (2.1, 4.4).
+		- The robots check gains a token-only mode (4.5, 4.6).
+		- RT5 tells the Squarespace venues instead of asking them (8.2).
+		- EV5 already follows robots.txt to the letter (its pin-downs 17–18), so EV5 doesn't change.
+		- The answer says "once a week"; pin-down 13 reads daily. That's OQ11.
+		- Mason- Sorry, once daily is good and not that much cost to them.
 2. **Change honuware, or keep the fetch options in this app?** Safe fetching needs a timeout, a size cap and the private-address check inside curl, and today's honuware HTTP client has none of them. The change is small and additive, and the timeout would also protect the scheduler from a hung server. But it costs a cross-repo bump. *Rec: honuware (§1), bundled with EV4's H13 change into one bump. Fallback: an app-side `FeedHttpClient` implementing the same interface on libcurl, if the bump is inconvenient. It can move to honuware later.*
 	- **Update (12/6):** H13 went out alone on 11/4, so bundling with it no longer applies. H14 is its own push, or rides with EV5's H16. The timeout part may already exist (§1.1), which makes H14 smaller. The rec stands, and H14 now also carries §1.4 (OQ10).
+	- Mason- Let's do it in webcomponents / honuware.
 3. **Should trusted feeds skip review?** A venue's own calendar is first-party: Kremwerk's 25 events would otherwise be 25 clicks a week. The risk is a feed posting something we wouldn't list. *Rec: build `auto_approve` but leave it off everywhere at launch. Turn it on per source after a month of imports a curator never had to reject.*
 	- Levi: agree with rec
 4. **What happens when an event vanishes from a feed?** It might be cancelled, or the feed might just be partial: Squarespace and The Events Calendar both page at 30. Pulling it automatically would pull real events. *Rec: list vanished events in the run's details for a curator, and act only on explicit cancellations (pin-down 8). Revisit after a few weeks of real runs.*
@@ -576,8 +605,19 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 10. *(New, 12/6)* **How does a job run outside one transaction?** EV4's jobs are quick database sweeps, so honuware's `PostScheduledJob` and CF's `Jobs::RunScheduledJob` both hand the job an open transaction. The import fetches over the network for up to 60 seconds, and pin-down 3 forbids holding a transaction across that. *Rec: (a), a honuware handler variant whose runner gets the database and opens its own transactions (§1.4), in H14. EV5's server-side endpoints and any later network job can use it too.*
 	- *(b)* CF writes its own endpoint that copies the 401/403 check and the log line. No honuware change, but a second copy of the gate that can drift, which is what EV4 §9 removed.
 	- *(c)* The job only queues work, and another process fetches. More moving parts than a 60-second budget needs.
+11. *(New, 12/7)* **How often should a feed be read: daily or weekly?** Mason's OQ1 answer says the import runs once a week. Pin-down 13 has it daily: a source is due once its last read is 20 hours old, and the job ticks hourly to look for due sources.
+	- **Background:** a run is one request per calendar or Squarespace venue (more for `json_ld_list`). Kremwerk's list runs about 9 weeks ahead, so a weekly read catches most events. But an event posted on a Monday for that Friday could wait until after it's over.
+	- *Rec: an admin setting, `feed_import_interval_hours`, default **24**.* Daily keeps short-notice events, and it's still one request a day per venue. It becomes the "due" age in pin-down 13 and `ListDueFeedSources` (3.1). Per-source intervals can wait.
+	- *Alternative:* the same setting, default **168** (weekly), as the OQ1 answer says.
+	- **What I need from you:** the default, 24 or 168.
 
 # Change Log
+
+- **12/7/2026 (v0.3)** — OQ1 answered by Mason: EV6 reads a Squarespace venue's events JSON unless the site's robots.txt names our crawler. Subscription calendars are read as before. The AI scanner (EV5) follows robots.txt to the letter.
+	- **OQ1:** Mason's answer, plus what Squarespace is and what its Events pages offer.
+	- **Pin-down 11:** the Squarespace rule (a token-only robots check; a venue's opt-out is telling us). Pin-downs 5 and 13, the Context summary and Findings items 1 and 5 follow.
+	- **§2.1:** `feed_format` loses `squarespace_json`; `squarespace` now means the JSON. **§4.4:** the Squarespace RSS-plus-pages mode is gone. **§4.5–4.6:** the token-only robots mode. **§8.2:** RT5 tells the Squarespace venues rather than asking. **§9.4:** Kremwerk's smoke run uses the JSON.
+	- **OQ11** is new: daily or weekly.
 
 - **12/6/2026 (v0.2)** — Brought up to date with EV4 as built (v0.5, 11/4) and EV5's draft (v0.1.2, 12/4). Nothing in EV6 is built yet.
 	- **New section, "What's already built":** the scheduler, the reserved slot, `run_scheduled_jobs` in honuware, the shared job handler, `Jobs::RunScheduledJob`, the digest, the archive window, and EV4's build lessons.

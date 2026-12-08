@@ -267,7 +267,7 @@ Doghouse Leathers' RSS is new products, not events.
 # Scope
 
 **In:**
-- the honuware change (§1): fetch options, plus a job handler that doesn't wrap the job in a transaction;
+- the honuware change (§1): fetch options, a job handler that doesn't wrap the job in a transaction, and a small work queue;
 - the `event_sources` feed columns and the shared `scan_runs` table (§2);
 - their helpers (§3);
 - the readers (ICS, event markup, RSS/Atom/sitemap lists, Squarespace), the robots check, the fetcher, the importer and the four create-time ingest rules (§4), with the fetch half as its own database-free library for EV5 (§4.9);
@@ -278,17 +278,25 @@ Doghouse Leathers' RSS is new products, not events.
 
 **Out:**
 - **the AI scanner and the verifier (EV5)**, including the closure-news monitors. The RSS reader is built here and reused there.
-- **an 18+ flag for events** (OQ9: a separate small Stream A follow-up);
-- **Meetup, Eventbrite, Evvnt, LeagueApps and Do206** (OQ5);
-- adapters for one venue's undocumented data (CC's, Stoup, Phoenix; OQ6);
-- all-day events (pin-down 7);
+- **18+ events** (OQ9): their own bucket, with a profile setting. Pan Eros waits for it;
+- **Meetup, Eventbrite, Evvnt, LeagueApps and Do206** (OQ5; see "Saved for later");
+- adapters for one venue's undocumented data (CC's, Stoup, Phoenix; OQ6). Their nights are hand-entered;
+- a public "all day" display. All-day entries come in as midnight to midnight for a curator to fix (pin-down 7);
 - acting on vanished events (pin-down 9);
 - outbound feeds (EV2 has them);
 - a client page for runs. Admin CRUD shows `scan_runs` read-only, and the review queue already shows each event's source.
 
+**Saved for later** (OQ5, 12/7: "make a note and save for later"). None of these is in EV6. Each says what would bring it back:
+- **Eventbrite:** an API adapter with our own OAuth token, as its own small bucket, once EV3 submissions show organizers there want it. Its pages are off limits (§13 of its terms).
+- **Meetup:** only through Meetup Pro's API, which is paid. Its terms forbid reading the pages, and per-group iCal now needs a signed token.
+- **Evvnt:** RT5 signs up as a publisher and measures what it would add. It has no city filter.
+- **LeagueApps:** each league's read-only key (OutLoud, Queer City Sports, ECSA), asked for in 8.2. With the keys, an adapter is small.
+- **Do206:** only through a partnership; its terms ban scraping.
+- **Until then,** organizers on these platforms submit through EV3.
+
 # Work items
 
-### 1. honuware: safe fetching and a transaction-free job handler (proposed ledger item **H14**)
+### 1. honuware: safe fetching, a transaction-free job handler and a work queue (proposed ledger item **H14**)
 
 *H13 shipped alone (honuware `4007233`, 11/4), so H14 is its own push. If EV5's optional H16 is decided by then, bundle the two.*
 
@@ -300,8 +308,17 @@ Doghouse Leathers' RSS is new products, not events.
 - [ ] 1.2 Redirects stay unfollowed (curl's default), so the caller can re-check each hop.
 - [ ] 1.3 **Tests** in honuware: each option's curl mapping. A live `127.0.0.1` request with `webOnly` is refused (the existing local-Crow test pattern in `http_client_test.cpp`). An over-size body fails with a clear error. A timeout fires.
 - [ ] 1.4 **A job handler without the transaction** (OQ10). `endpoints/scheduled_job_handler.h` gains a variant, e.g. `PostScheduledJobWithDatabase(…, name, runner)`, whose runner receives the database instead of an open transaction and opens its own short ones. It keeps the same 401/403 gate and the same server-side count log. **Tests:** the gate, the log line, and that no transaction is open while the runner runs.
-- [ ] 1.5 **The cross-repo bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a strict pinned build (fresh clone, no override) on both platforms → Mason commits. Everything here is additive, so knottyyoga doesn't need to re-pin.
-- [ ] 1.6 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. It isn't there yet.
+- [ ] 1.5 **A small work queue** (OQ10: Mason's "poor man's message queue"). In honuware, so EV5 and any later network job share it:
+	- **a framework table, `work_items`:** `id`; `kind` (such as `feed_import`); `item_key` (such as the source id); `payload` (JSON: the copy the run works from); `sequence_id`; `status` (`running`, `cancelled`); `created_us`; `deadline_us`. Unique on (`kind`, `item_key`), so one key runs once at a time;
+	- **`WorkQueue::Start(tx, kind, key, payload, timeoutUs)`:** adds the item and returns it with a new sequence id. When the key already has an item, it returns nothing, unless that item is past its deadline: then it takes it over with a new sequence id;
+	- **`WorkQueue::Finish(tx, id, sequenceId)`:** true only while the item is still there with that sequence id, `running` and inside its deadline. It deletes the item in the caller's transaction, so the caller's writes and the removal commit together;
+	- **`WorkQueue::Cancel(tx, id)`:** marks it `cancelled`, so that run's `Finish` fails and it writes nothing;
+	- **`WorkQueue::DeleteExpired(tx, nowUs)`:** removes items past their deadline, for the cleanup job (§6.4);
+	- **`WorkQueue::List(tx, kind)`**, for the test_helper (§7).
+
+	**Tests:** start, then finish removes the item; a second start on a live key returns nothing; a start past the deadline takes over, and the old sequence id's finish fails; a cancelled item's finish fails; a finish past the deadline fails; `DeleteExpired` keeps live items.
+- [ ] 1.6 **The cross-repo bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a strict pinned build (fresh clone, no override) on both platforms → Mason commits. Everything here is additive, so knottyyoga doesn't need to re-pin. The new `work_items` table comes with a honuware migration, since knottyyoga's database is live; knottyyoga picks it up at its next re-pin.
+- [ ] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. It isn't there yet.
 
 ### 2. db_schema
 
@@ -328,11 +345,11 @@ Doghouse Leathers' RSS is new products, not events.
 	- `source_id`, FK → `event_sources`, ON DELETE CASCADE per the house rule;
 	- `kind`, CHECK in (`feed_import`, `ai_scan`, `verify`). EV5's two kinds are defined now so EV5 needs no CHECK change on a live database;
 	- `started_us`, `finished_us`;
-	- `outcome`, CHECK in (`ok`, `not_modified`, `fetch_failed`, `robots_disallowed`, `parse_failed`, `partial`);
+	- `outcome`, CHECK in (`ok`, `not_modified`, `fetch_failed`, `robots_disallowed`, `parse_failed`, `partial`, `cancelled`, `timed_out`). The last two are a work item that failed its finish check (pin-down 3);
 	- `http_status` (nullable);
 	- `items_seen`, `created_count`, `updated_count`, `unchanged_count`, `pending_again_count`, `skipped_count`;
 	- `error_text`;
-	- `details`: a JSON text of skip reasons with counts, ignored slugs, unrecognized TZIDs and missing keys;
+	- `details`: a JSON text of skip reasons with counts, the `all_day` count, ignored slugs, unrecognized TZIDs and missing keys;
 	- an index on (`source_id`, `started_us`).
 - [ ] 2.3 **`create_app_tables.cpp`:** the three places (`MakeAppTables`, `AppTableCreationOrder`, `PopulateAppTables`), plus admin column labels and admin enums for `feed_format`, `kind` and `outcome` (GD4 §1's pattern). `scan_runs` gets read-only admin table permissions for Administrator.
 - [ ] 2.4 **Tests:** the CHECKs reject an unknown format, kind and outcome; deleting a source cascades its runs; GD4 §1's every-CHECK-has-an-enum test covers the new columns. Then the live `--recreate_database` check (Mason runs it, per the destructive-op rule).
@@ -342,6 +359,8 @@ Doghouse Leathers' RSS is new products, not events.
 - [ ] 3.1 `EventSources` gains:
 	- `ListDueFeedSources(nowUs, staleBeforeUs, limit)`: enabled, `feed_format` set, URL non-empty, and never scanned or scanned before `staleBeforeUs`, oldest first. **It skips URL-less sources**, such as the sample source from EV2 OQ11 (d);
 	- `UpdateFeedValidators(id, etag, lastModified)`.
+
+	The importer passes `staleBeforeUs` = now − (`feed_import_interval_hours` − 1 hour) (pin-down 13, §4.10).
 
 	**Tests:** due/not-due/disabled/URL-less/never-scanned ordering.
 - [ ] 3.2 `ScanRuns` (`table_helpers/scan_runs.{h,cpp}`):
@@ -359,9 +378,9 @@ Doghouse Leathers' RSS is new products, not events.
 - [ ] 4.1 **`ics_parser`** → `ParsedFeed { items, skips, warnings }`:
 	- **Lines:** unfolding (CRLF plus a space or tab; bare LF tolerated); property parameters (`TZID`, `VALUE=DATE`); text unescaping (`\,` `\;` `\n` `\\`).
 	- **Components:** `VEVENT` only; nested `VALARM` ignored.
-	- **Times:** `DTSTART`, plus `DTEND` or `DURATION`.
+	- **Times:** `DTSTART`, plus `DTEND` or `DURATION`. A `VALUE=DATE` start marks the item all-day, midnight to midnight (pin-down 7).
 	- **Text fields:**
-		- `SUMMARY` → title, with HTML entities decoded (Squarespace's ICS keeps `&amp;`);
+		- `SUMMARY` → title, with HTML entities decoded (some ICS exports keep `&amp;`);
 		- `DESCRIPTION` → plain text: tags stripped, entities decoded, capped at 4,000 characters;
 		- `URL`;
 		- `LOCATION` → location name;
@@ -376,7 +395,8 @@ Doghouse Leathers' RSS is new products, not events.
 		Expansion is in local wall-clock time and limited to the window.
 	- **Tests:**
 		- folding and unescaping;
-		- each time form (`Z`, `TZID`, floating, `VALUE=DATE` skipped);
+		- each time form (`Z`, `TZID`, floating);
+		- `VALUE=DATE` as all-day: one day, a three-day festival (`DTEND` is the midnight after its last day), and no `DTEND`;
 		- a weekly series crossing **11/1/2026's fall-back**, which keeps 7 pm local on both sides;
 		- "first Saturday" monthly;
 		- "last Friday";
@@ -394,7 +414,7 @@ Doghouse Leathers' RSS is new products, not events.
 	- walks objects, arrays and `@graph`;
 	- **keeps any `@type` ending in `Event`** (`MusicEvent`, `SocialEvent`, `ComedyEvent`, …);
 	- maps `name`, `startDate`, `endDate`, `url`, `description`, `location.name`, `eventStatus` (`EventCancelled`) and `@id`;
-	- **dates:** ISO with `Z`, `±HH:MM` or `±HHMM`, or no offset (→ Pacific); date-only and non-ISO values are skipped.
+	- **dates:** ISO with `Z`, `±HH:MM` or `±HHMM`, or no offset (→ Pacific). An ISO date-only value (`2026-11-02`) is all-day (pin-down 7). Non-ISO values are skipped.
 
 	**Tests:**
 	- several Events in one page;
@@ -404,6 +424,7 @@ Doghouse Leathers' RSS is new products, not events.
 	- a wrong offset on a right instant, which keeps the instant;
 	- `+00:00`;
 	- `"Nov 02, 2026"` skipped;
+	- `2026-11-02` as all-day, alone and with a date-only `endDate`;
 	- a malformed block skipped while the others still parse.
 - [ ] 4.3 **`link_list_reader`**: RSS 2.0, Atom and sitemaps (`<urlset>`), minimal. There's no XML library in the dependencies, so it's a small tag scanner that handles entities and CDATA.
 	- **RSS and Atom:** `guid` / `id`, `link`, `title`, and a **lenient** `pubDate` that accepts RFC 822, ISO and the JavaScript `Date.toString()` form SGN emits.
@@ -445,24 +466,28 @@ Doghouse Leathers' RSS is new products, not events.
 
 	**Tests:** every refusal (scheme, a private IP literal, a redirect to a private IP, robots); 304 handling; the hop limit; the request cap; the `If-None-Match` round trip; pacing.
 - [ ] 4.7 **`feed_importer`** (`ImportDueFeeds(nowUs, budget)`, `ImportSource(sourceId, nowUs, optional documentText)`):
-	- per source: fetch → parse → text filters → `IngestItem`s → one transaction (`IngestEvents`, `TouchLastScanned`, `UpdateFeedValidators`, a `scan_runs` row, and the "missing from the feed" list);
+	- per source, through the work queue (pin-down 3): start the item → fetch → parse → text filters → `IngestItem`s → one finishing transaction (`WorkQueue::Finish`, `IngestEvents`, `TouchLastScanned`, `UpdateFeedValidators`, a `scan_runs` row, and the "missing from the feed" list). When the finish check fails, only the `cancelled` or `timed_out` run row is written;
 	- **after 3 trailing failures it raises one admin alert** (`TableHelpers::AdminAlerts::AddAdminAlert`), which honuware's `notify_admin_alerts` job emails;
 	- **`documentText`** parses supplied text instead of fetching. That's for single-document formats only, and it's what the test_helper uses.
 
-	**Tests:** a full run over two fake sources (one ok, one failing) that leaves the good one's events and both runs; the time budget stops early and the next run resumes; the third failure raises exactly one alert; filters; `documentText`.
-- [ ] 4.8 **The ingest rules, in EV1's `EventHelper`** (same stream; pin-downs 8 and 10):
+	**Tests:** a full run over two fake sources (one ok, one failing) that leaves the good one's events and both runs; the time budget stops early and the next run resumes; the third failure raises exactly one alert; filters; `documentText`; a source with a live work item is skipped; a cancelled item, and one taken over after its deadline, write only their run rows; a source disabled mid-run writes no events.
+- [ ] 4.8 **The ingest rules, in EV1's `EventHelper`** (same stream; pin-downs 7, 8 and 10):
 	- `IngestItem.cancelled`;
+	- **`IngestItem.allDay`** (pin-down 7): always pending, even with `auto_approve`; the all-day review note; and on re-import, only the first day is compared, so a curator's hours survive;
 	- the create-time venue name match, default categories and scene tags, and series title match;
 	- `auto_approve`;
 	- new outcome constants (`cancelled_to_pending`, `skipped_cancelled`) and the review notes.
 
-	The `/api/admin/ingest_events` JSON gains an optional `cancelled`.
+	The `/api/admin/ingest_events` JSON gains optional `cancelled` and `allDay`.
 
 	**Tests:**
 	- each rule fires only at creation, and a curator's edit survives a re-ingest;
 	- the venue match picks the right room and falls back to the source's venue;
 	- a cancelled approved event becomes pending with its note, and a cancelled new one is not created;
 	- auto-approve creates approved, and a major change stays approved;
+	- an all-day item lands pending with its note, even from an auto-approve source;
+	- a curator's hours on an all-day event survive a re-import with the same first day;
+	- a new first day moves it to the new days, midnight to midnight, and back to pending;
 	- unknown default slugs are reported.
 - [ ] 4.9 **Two libraries, for EV5** (EV5's first ask). The worker EV5 plans never opens a database connection, so:
 	- **a fetch library with no database dependency:** `robots_policy`, `feed_fetcher`, `link_list_reader`, the parsers and the page-list adapters. It may link foundation's http, and nothing from table_helpers or endpoints;
@@ -539,7 +564,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 - [ ] 9.1 The docker gate green with the new test count, and the floor in `build_and_test.sh` raised. The Windows build and tests run too ("Windows: N passed. Linux: M passed.").
 - [ ] 9.2 **No test touches the network.** Every fetch goes through the test HTTP client.
-- [ ] 9.3 **The strict pinned gate** after H14's push (§1.5): a fresh clone with no honuware override, on both platforms.
+- [ ] 9.3 **The strict pinned gate** after H14's push (§1.6): a fresh clone with no honuware override, on both platforms.
 - [ ] 9.4 **A live smoke run, by hand** (Levi or Mason, on a dev database). Re-check each feed first, since the Findings are from 11/1.
 	1. `import-feed` against PFLAG's ICS, Kremwerk's JSON, and Rain City's Kickabouts;
 	2. the events appear pending in `/admin/events`;

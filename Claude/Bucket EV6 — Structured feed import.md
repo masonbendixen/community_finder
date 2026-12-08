@@ -614,6 +614,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 	- *Rec: an admin setting, `feed_import_interval_hours`, default **24**.* Daily keeps short-notice events, and it's still one request a day per venue. It becomes the "due" age in pin-down 13 and `ListDueFeedSources` (3.1). Per-source intervals can wait.
 	- *Alternative:* the same setting, default **168** (weekly), as the OQ1 answer says.
 	- **What I need from you:** the default, 24 or 168.
+	- Mason- Let's do daily.
 
 # Change Log
 

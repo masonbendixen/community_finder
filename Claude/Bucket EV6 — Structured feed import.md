@@ -317,6 +317,38 @@ Doghouse Leathers' RSS is new products, not events.
 	- **`WorkQueue::List(tx, kind)`**, for the test_helper (§7).
 
 	**Tests:** start, then finish removes the item; a second start on a live key returns nothing; a start past the deadline takes over, and the old sequence id's finish fails; a cancelled item's finish fails; a finish past the deadline fails; `DeleteExpired` keeps live items.
+- *As built (12/7, in Levi's local `server_components` at `b4da168`; nothing pushed):*
+	- **1.1 `Http::HttpRequest`** (`foundation/util/http/http_client.{h,cpp}`):
+		- `timeoutMilliseconds` already set `CURLOPT_TIMEOUT_MS`, as EV5 read.
+		- New fields: `connectTimeoutMilliseconds` (`CURLOPT_CONNECTTIMEOUT_MS`), `maxResponseBytes`, `acceptCompressed` and `webOnly`. `CURLOPT_NOSIGNAL` is now set whenever either timeout is.
+		- `maxResponseBytes` sets `CURLOPT_MAXFILESIZE_LARGE`, which stops a body whose `Content-Length` is already too big. The write callback also counts bytes *after* decompression, so a small compressed body can't inflate past the cap. Execute throws "Response from … exceeds the N-byte limit".
+		- `webOnly` restricts `CURLOPT_PROTOCOLS_STR` and `CURLOPT_REDIR_PROTOCOLS_STR` to `http,https`. Its `CURLOPT_PREREQFUNCTION` runs after the connection and before anything is sent. It refuses with "Refused to fetch …: <address> is not a public internet address".
+		- **The address rules are a public function, `Http::IsPublicInternetAddress`**, so they're tested without a network. They cover pin-down 12's list plus a few more: `0/8`, which reaches localhost on Linux; `192.0.0/24`; `198.18/15`; multicast and reserved space; IPv6 `::`, `fec0::/10` and multicast; and IPv4 embedded in IPv6, both `::ffff:a.b.c.d` and `::a.b.c.d`. Anything that doesn't parse is refused.
+	- **1.2** `CURLOPT_FOLLOWLOCATION` is now set to 0 explicitly, so a later default can't change it.
+	- **1.3 Tests** (`http_client_test.cpp`):
+		- `IsPublicInternetAddressAcceptsPublicAddresses` / `…RefusesInsideAddresses` (boundaries on both sides of every range);
+		- `WebOnlyRefusesAFileUrl`;
+		- one new live-server test, `RealClientAppliesTheSafeFetchOptions`. Its comment gives its own reason, as the file asks: these options only act on a real transfer. It covers Accept-Encoding off and on, a body under and over the cap, a 302 returned rather than followed, and `webOnly` refusing `127.0.0.1` with the route never reached. The same request without the guard does reach the route.
+		- A *connect* timeout isn't triggered live: that needs an address that never answers, which is flaky in CI. It's set on a passing request instead. The existing test still proves the total timeout fires.
+	- **1.4** `Endpoints::PostScheduledJobWithDatabase` (`platform/endpoints/scheduled_job_handler.{h,cpp}`) takes a `ScheduledJobDatabaseRunner`, which gets a `TransactionProvider&`.
+		- The 401/403 gate runs in its own transaction, which has closed before the runner starts.
+		- The 200, the JSON and the `[scheduled_job] event=job_ran` log line come from the existing `HandleScheduledJobPost`, unchanged.
+		- A second overload takes the provider explicitly, so a test can watch transactions open and close.
+		- **Tests** (`scheduled_job_handler_test.cpp`, 5 new):
+			- no transaction is open when the runner starts, and the runner's own transaction is the only one open;
+			- 401 signed out and 403 without the permission, with the runner never called;
+			- an unknown name is 500;
+			- through `HandleScheduledJobPost`: the JSON body and the log line;
+			- a runner that throws gets 500 and no count log.
+	- **1.5 The work queue:** `db_schema/work_items.{h,cpp}`, `sql_util/table_helpers/work_items.{h,cpp}` (`TableHelpers::WorkItems`), and `business_logic/work_queue/work_queue.{h,cpp}` (**`Work::WorkQueue`** and `Work::WorkItem`; the namespace is `Work`, so the class isn't `WorkQueue::WorkQueue`).
+		- **The table** has `status` CHECK `IN ('running','cancelled')` and `UNIQUE (kind, item_key)`. It's registered in `MakeFrameworkTables` and `FrameworkTableCreationOrder`, and in none of the admin lists or `allowed_tables`, since a payload can hold an admin-entered URL.
+		- **`Start` is one statement**, `INSERT … ON CONFLICT (kind, item_key) DO UPDATE … WHERE <past deadline or cancelled> RETURNING *`. So two runs starting one key at once can't both win.
+		- **Sequence ids:** a new item starts at 1, and each takeover adds one. A deleted-then-restarted key gets a new row id, so `(id, sequence_id)` never repeats.
+		- **`Finish`** is a `DELETE … WHERE id, sequence_id, running, deadline_us >= now_us()`.
+		- **`Start` refuses** an empty kind or key, and a timeout that isn't positive. Tests expire an item by moving its `deadline_us` back with SQL.
+		- **One choice beyond the list above: a *cancelled* item is taken over at once**, without waiting for its deadline. Otherwise "Import now" after a cancel would answer `already_running` for up to 5 minutes. The cancelled run still can't finish, since its sequence id is stale.
+		- **Migration `0007_work_items`** (`framework_migrations.cpp`) creates the table on a live database, and skips when it's already there, as 0001 and 0002 do.
+		- **Tests:** `work_items_test.cpp` (7: each statement's result, plus the status CHECK as a final statement). `work_queue_test.cpp` (7: every case in the list above, plus a takeover of a cancelled item and the input checks). `framework_migrations_test.cpp` gains `WorkItemsMigrationCreatesTheTable`, and its "run the chain twice" test now drops `work_items` too. `create_framework_tables_test.cpp` gains `WorkItemsIsBuiltAndKeptOutOfTheAdminLists`.
 - [ ] 1.6 **The cross-repo bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a strict pinned build (fresh clone, no override) on both platforms → Mason commits. Everything here is additive, so knottyyoga doesn't need to re-pin. The new `work_items` table comes with a honuware migration, since knottyyoga's database is live; knottyyoga picks it up at its next re-pin.
 - [ ] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. It isn't there yet.
 

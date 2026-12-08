@@ -509,7 +509,7 @@ Doghouse Leathers' RSS is new products, not events.
 - [ ] 5.2 **`POST /api/admin/event_sources/{id}/import`**, a curator's "Import now":
 	- **who:** `manage_events`;
 	- imports that one source now, due or not, and returns its run summary;
-	- the same transaction rule: fetch first, then one short transaction.
+	- the same work-queue rule (pin-down 3). A source that's already running answers with `already_running` in its summary instead of a second run.
 
 	*Why two endpoints (changed 12/6):* v0.1 had one endpoint that took either an empty body or `{"sourceId": N}`, gated on either permission. The shared job handler checks only `run_scheduled_jobs` and expects an empty body, and the scheduler account shouldn't get `manage_events`. Two routes keep each gate simple. EV5's "Scan now" has the same shape. A button in the admin source editor is a small later follow-up.
 - [ ] 5.3 **Tests:**
@@ -517,7 +517,13 @@ Doghouse Leathers' RSS is new products, not events.
 	- an empty body with nothing due;
 	- "Import now" on a source that isn't due;
 	- an unknown source gives 404;
+	- "Import now" on a source with a live work item answers `already_running`;
 	- **`ThreadPool::Shutdown()` before the database assertions**, per the testing conventions.
+- [ ] 5.4 **The read interval on the admin events settings page** (OQ11, §4.10):
+	- `GET` / `PUT /api/admin/feed_settings`, gated like `/api/admin/past_event_settings`; an out-of-range value answers 400 with the field's name;
+	- a "Feed imports" card on the events settings page (`submission-settings`), beside the past-events card: "Read each feed every [24] hours", with its offline-demo mock store.
+
+	**Tests:** 401/403, the round trip, the range error; the card's spec (shows the value, saves, shows the range error).
 
 ### 6. EV4 wiring
 
@@ -526,23 +532,25 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 - [ ] 6.1 **Turn on the import job.** In `communityfinder_job_catalog`, `importEventFeedsSeconds` defaults to **3600**, and the `--import_event_feeds_interval` flag's help drops "reserved, leave at 0." Each tick imports what's due within the 60-second budget.
 - [ ] 6.2 **Add it to `Jobs::RunScheduledJob`**, so the test_helper's `run-job --name=import_event_feeds` and the endpoint share one path. It needs §1.4's runner shape, so the entry point gains a branch (or a sibling function) for jobs that open their own transactions.
 - [ ] 6.3 **Add `cleanup_scan_runs`**, daily (86400): it deletes runs older than 180 days through `ScanRuns::DeleteOlderThan`. It's an ordinary one-transaction job, so it uses honuware's existing `PostScheduledJob`. It needs an endpoint and its anchor, a catalog field and `--cleanup_scan_runs_interval` flag, and a `Jobs::RunScheduledJob` entry. *EV5 §7.2 later widens it to `listing_checks` and resolved findings.*
-- [ ] 6.4 **Tests:** the catalog test (both jobs present at their defaults, and dropped at 0); `RunScheduledJob` on an empty database reports exactly each job's count keys; the routes test.
-- [ ] 6.5 **Leave the `run_event_scan` slot alone.** EV5 §7.1 removes it.
+- [ ] 6.4 **Add `cleanup_work_items`**, hourly (3600): the cleanup pass for the work queue (OQ10). It removes items past their deadline through `WorkQueue::DeleteExpired` and counts them. A crashed run's item is already taken over by the next run (pin-down 3), so this only clears what's left. An ordinary one-transaction job, with the same endpoint, anchor, catalog field, `--cleanup_work_items_interval` flag and `Jobs::RunScheduledJob` entry as 6.3.
+- [ ] 6.5 **Tests:** the catalog test (all three jobs present at their defaults, and dropped at 0); `RunScheduledJob` on an empty database reports exactly each job's count keys; the routes test.
+- [ ] 6.6 **Leave the `run_event_scan` slot alone.** EV5 §7.1 removes it.
 
 ### 7. test_helper commands
 
 - [ ] 7.1 **`import-feed --source_id=N [--file=path]`:** imports one source now. With `--file`, it parses the file instead of fetching, so offline development and the 11/1 captures work with no network.
 - [ ] 7.2 **`list-scan-runs [--source_id=N]`:** the latest runs with outcome, counts and details.
 - [ ] 7.3 **`create-feed-source --format=ics --url=… [--venue_id=N]`:** a source row for local testing.
-- [ ] 7.4 **`run-job --name=import_event_feeds`** and **`--name=cleanup_scan_runs`** work through §6.2, with no new command.
-- [ ] 7.5 **One-shot mode:** declare `--source_id`, `--file`, `--format`, `--url` and `--venue_id` in the test_helper's `main.cpp`, reusing any flag that already exists. EV4 §8.4 found that commands tested through the registry never notice a missing flag.
-- [ ] 7.6 **Tests** in `events_commands_test.cpp`'s style: `--file` over a small fixture creates pending events; a second run is all `unchanged`.
+- [ ] 7.4 **`run-job --name=import_event_feeds`**, **`--name=cleanup_scan_runs`** and **`--name=cleanup_work_items`** work through §6.2, with no new command.
+- [ ] 7.4a **`list-work-items`** and **`cancel-work-item --id=N`:** the queue's live items (kind, key, sequence id, age, deadline), and the cancel that OQ10 asks for. A button for curators can come with the "Import now" button (§5.2).
+- [ ] 7.5 **One-shot mode:** declare `--source_id`, `--file`, `--format`, `--url`, `--venue_id` and `--id` in the test_helper's `main.cpp`, reusing any flag that already exists. EV4 §8.4 found that commands tested through the registry never notice a missing flag.
+- [ ] 7.6 **Tests** in `events_commands_test.cpp`'s style: `--file` over a small fixture creates pending events; a second run is all `unchanged`; `cancel-work-item` marks a live item cancelled, and an unknown id says so.
 
 ### 8. Turning the feeds on (content-ops, rides GD4a)
 
 - [ ] 8.1 **Set `feed_format` on the sources the Findings marked "Yes":**
 	- **`squarespace`:** Kremwerk complex, Cuff, Queer/Bar, Unicorn, Rendezvous (with `include_text`), PNW Black Pride, Three Dollar Bill;
-	- **`ics`:** Club Z, PFLAG, Rainbow City (the concerts feed only), Rain City Soccer (Kickabouts, Programs, Ripple Effect and Skills Clinics as four sources), Entre Hermanos, ECSA. **Pan Eros / Gallery Erato is entered but left disabled** until OQ9 is settled;
+	- **`ics`:** Club Z, PFLAG, Rainbow City (the concerts feed only), Rain City Soccer (Kickabouts, Programs, Ripple Effect and Skills Clinics as four sources), Entre Hermanos, ECSA. **Pan Eros / Gallery Erato is entered but left disabled** until the 18+ events bucket ships (OQ9);
 	- **`json_ld`:** the Le Faux show page;
 	- **`json_ld_list`:** El Sueñito's event sitemap (excluding `Bellingham`; include `queer|drag`).
 
@@ -581,6 +589,8 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 *(Numbered for inline answers; recommendations included so "agreed" suffices.)*
 
+**All eleven decided, 12/7/2026** (Mason and Levi). Each ends with a "Claude- Decided" line naming where the doc changed.
+
 1. **Honor robots.txt, even where it's just Squarespace's default?** Squarespace blocks its own JSON and ICS links for every crawler on every site. The venues almost certainly never chose that and probably don't know. Ignoring it would be technically easy, and it's one request per venue instead of one per event. But a site that asks venues for trust shouldn't start by ignoring their sites' stated rules. *Rec (v0.2; Mason chose otherwise, below): honor it for every page EV6 reads. Use the RSS-plus-event-pages path, which robots.txt allows, and ask each venue for JSON permission in RT5's "you're listed" outreach. A yes goes in `feed_permission_note`, and that source switches to the faster path with the same keys.*
 	- **The one exception, subscription calendars.** Google's robots.txt says `Disallow: /` for all of `calendar.google.com`, including the public `.ics` links Google itself offers for "subscribe from any calendar app." Every phone's calendar app fetches those links without asking robots.txt, because robots.txt is for crawlers of web pages. *Rec: fetch an `ics` source the way a calendar app does, with no robots check, and only ever enter a whole-calendar subscription link the publisher offers (pin-down 11). If you'd rather be stricter, the cost is losing Rain City, Club Z and Pan Eros until each one says yes.*
 	- **Mason (12/7):** I don't see an issue with downloading ICS files or subscribing to their public subscription channel. We should download the JSON unless the site explicitly blocks our user agent. This isn't an AI scanner. It's a deterministic subscription service that will only run once a week and is just trying to get their event published. I don't see this being a big issue. The AI scanner is a different animal to me, since it will be scraping the whole site and should follow robots.txt to the letter. That's casting a net and finding random one-offs, versus fetching information with minimal overhead from a method designed to publish it.
@@ -603,19 +613,24 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 		- EV5 already follows robots.txt to the letter (its pin-downs 17–18), so EV5 doesn't change.
 		- The answer says "once a week"; pin-down 13 reads daily. That's OQ11.
 		- Mason- Sorry, once daily is good and not that much cost to them.
+	- Claude- Decided (12/7) — subscription calendars with no robots check; Squarespace's events JSON unless a robots group names our crawler; robots.txt honored for every page read; EV5's scanner follows robots.txt to the letter. Pin-down 11, §2.1, §4.4–4.6, §8.2. Read daily (OQ11).
 2. **Change honuware, or keep the fetch options in this app?** Safe fetching needs a timeout, a size cap and the private-address check inside curl, and today's honuware HTTP client has none of them. The change is small and additive, and the timeout would also protect the scheduler from a hung server. But it costs a cross-repo bump. *Rec: honuware (§1), bundled with EV4's H13 change into one bump. Fallback: an app-side `FeedHttpClient` implementing the same interface on libcurl, if the bump is inconvenient. It can move to honuware later.*
 	- **Update (12/6):** H13 went out alone on 11/4, so bundling with it no longer applies. H14 is its own push, or rides with EV5's H16. The timeout part may already exist (§1.1), which makes H14 smaller. The rec stands, and H14 now also carries §1.4 (OQ10).
 	- Mason- Let's do it in webcomponents / honuware.
+	- Claude- Decided (12/7) — honuware, as H14 (§1), with no app-side `FeedHttpClient` fallback. It's server-side C++, so it's `server_components`; `@honuware/ui` doesn't change. H14 also carries the job handler (§1.4) and the work queue (§1.5, OQ10).
 3. **Should trusted feeds skip review?** A venue's own calendar is first-party: Kremwerk's 25 events would otherwise be 25 clicks a week. The risk is a feed posting something we wouldn't list. *Rec: build `auto_approve` but leave it off everywhere at launch. Turn it on per source after a month of imports a curator never had to reject.*
 	- Levi: agree with rec
+	- Claude- Decided (12/7) — as recommended: `auto_approve` is built and off everywhere at launch (pin-down 10, §2.1). No change. All-day entries stay pending even when it's on (pin-down 7).
 4. **What happens when an event vanishes from a feed?** It might be cancelled, or the feed might just be partial: Squarespace and The Events Calendar both page at 30. Pulling it automatically would pull real events. *Rec: list vanished events in the run's details for a curator, and act only on explicit cancellations (pin-down 8). Revisit after a few weeks of real runs.*
 	- Levi: Agree with rec
+	- Claude- Decided (12/7) — as recommended: vanished events are listed in the run's details, and only explicit cancellations act (pin-downs 8 and 9). No change.
 5. **Meetup, Eventbrite, Evvnt, LeagueApps, Do206.** Meetup and Eventbrite forbid automated extraction from their pages, and their APIs need a paid plan (Meetup Pro) or our own token (Eventbrite). Evvnt needs a publisher account and has no city filter. Do206 needs a partnership. LeagueApps needs each league's key. *Rec: none in EV6.*
 	- Organizers on these platforms can submit through EV3.
 	- RT5 signs up as an Evvnt publisher, to measure what it would actually add.
 	- The LeagueApps keys are asked for in 8.2.
 	- An Eventbrite API adapter can be a later small bucket if EV3 submissions show demand.
 	- Levi: Agree with rec. Make a note and save for later.
+	- Claude- Decided (12/7) — none in EV6. The note is the new "Saved for later" list under Scope, with what would bring each one back.
 6. **One-venue undocumented data.** Four venues expose event data that only their own site's code uses:
 	- CC's Seattle's hidden Wix data (the visible page is 8 hours off);
 	- Stoup's events endpoint (no year in its list);
@@ -624,11 +639,15 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 	Each adapter would be bespoke, for one venue, on a structure that can change without notice. *Rec: no adapters. Their queer nights are mostly stable rituals (Board Gayme Night, CC's weekly nights), so hand-enter them as series (GD4 §4.8). EV5 reads the pages if a schedule churns.*
 	- Mason- Writing an adapter seems brittle and hard to maintain. Let's just manually enter for now.
+	- Claude- Decided (12/7) — no adapters; these venues' nights are hand-entered as series (GD4 §4.8). Scope's Out list says so.
 7. **All-day events.** Some calendar entries have a date but no time: 22 of Pan Eros's, for example, and multi-day festivals often come this way. The events pages have no all-day display, so they'd show as midnight. *Rec: skip them at first (counted in the run), and hand-enter the few that matter. An "all day" display is a small EV2 follow-up if they pile up.*
 	- Levi: This seems like a minor change. Is it larger than I am expecting? 
 	- Mason- Even all day events still have hours. It would be nice to create an entry for the review queue that basically has an event set from midnight to midnight with a note for the reviewer to manually look up the actual hours. Many of these type of events have a presale and wrist band pickup that is also important information.
+	- Claude- To Levi's question: a public "all day" display would touch every place an event shows (cards, the event page, the ICS feeds, the home strip), so it's bigger than it looks. Mason's approach avoids that: nothing public changes, because a curator puts in the real hours before approving. What it does need is one rule on re-import, so the next daily import doesn't overwrite those hours (below).
+	- Claude- Decided (12/7) — all-day and date-only entries come in **pending, midnight to midnight**, with a review note asking for the actual hours and any presale or wristband pickup. They stay pending even from a trusted source. A re-import compares only the first day, so a curator's hours survive. Pin-down 7, §4.1, §4.2, §4.8. Massive still can't come in: its dates aren't ISO (`Nov 02, 2026`).
 8. **Cancelled events: disappear or show "Cancelled"?** Pin-down 8 takes a cancelled event off the site by returning it to pending. Someone who planned to go might prefer seeing "Cancelled" on it. *Rec: take it off for now. A public "Cancelled" badge needs a status EV1 doesn't have, and can come with EV2 polish if people ask.*
 	- Levi: Agree with rec
+	- Claude- Decided (12/7) — as recommended: a cancelled event goes back to pending and off the site (pin-down 8). No change.
 9. **Adult events have nowhere to go yet.** The guide's venues, organizations, places and pages each have an 18+ flag and sit behind GD3's 18+ gate. **Events don't**: an approved event shows on `/events`, the home-page strip and the ICS feeds for everyone. Pan Eros's calendar, the richest feed found, is mostly kink and sex-positive education ("Men Tying Men", play parties, Consent Academy). Approving them today would put 18+ listings on the main calendar with no gate. *Rec:*
 	- **leave Pan Eros disabled for now** (8.1). Any other event a curator judges 18+ stays unapproved until the flag exists;
 	- **add an events 18+ flag as a small Stream A follow-up:**
@@ -639,16 +658,26 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 		It's EV2-sized polish, and GD10 needs it too.
 	- Then turn Pan Eros on, with its events defaulting to 18+.
 	- Mason- This is important functionality. We should have in the user profile if the user is 18+ and if they want to see 18+ events as a setting in their profile and then we can put the events in the main calendar and hide them otherwise. This is important enough that we might want to have it be an option on account registration
+	- Claude- Decided (12/7) — 18+ events become their own bucket, built to Mason's design, and Pan Eros stays disabled until it ships (8.1). EV6 itself doesn't change. What that bucket carries:
+		- `events.adult` and `series.adult` (an event inherits its series' flag), and `event_sources.default_adult` for imports;
+		- **a profile setting, "I'm 18 or older and want to see 18+ events,"** also offered on the registration form;
+		- with it on, 18+ events show in the main calendar with an "18+" badge. With it off, and for everyone signed out, they're hidden. The public ICS feeds have no signed-in person, so they leave 18+ events out.
+		- **The bucket has to settle one conflict first:** GD3 OQ1 decided the 18+ answer is never stored anywhere lasting or sent to the server (`sessionStorage` only, the MHMDA-minded posture). A profile setting stores it on the server, tied to an account. That bucket's first open question is whether to reverse GD3 OQ1 for events, and what the profile page says about it.
 10. *(New, 12/6)* **How does a job run outside one transaction?** EV4's jobs are quick database sweeps, so honuware's `PostScheduledJob` and CF's `Jobs::RunScheduledJob` both hand the job an open transaction. The import fetches over the network for up to 60 seconds, and pin-down 3 forbids holding a transaction across that. *Rec: (a), a honuware handler variant whose runner gets the database and opens its own transactions (§1.4), in H14. EV5's server-side endpoints and any later network job can use it too.*
 	- *(b)* CF writes its own endpoint that copies the 401/403 check and the log line. No honuware change, but a second copy of the gate that can drift, which is what EV4 §9 removed.
 	- *(c)* The job only queues work, and another process fetches. More moving parts than a 60-second budget needs.
 	- Mason- We can't hold the transaction open. We should put an item in a table with a timeout. Then run the job with a copy of the information and a sequence ID. When it completes, it should start a new transaction and verify that the item is valid and hasn't been operated on and then complete the work and remove the item from the work queue. We should also have timeout and cancel support and a helper thread that cleans these things up after a certain time. This is basically a poor man's message queue.
+	- Claude- Decided (12/7) — Mason's work queue, closest to (c) but run inside the same job tick. Each source's run is an item with a copy of its inputs, a sequence id and a 5-minute deadline. Start and finish are short transactions, and the finish checks the item is still valid before any write. There's cancel support, and a stuck item is taken over after its deadline. Pin-down 3, §1.5 (honuware's `work_items` and `WorkQueue`), §2.2 (`cancelled` and `timed_out` outcomes), §4.7, §5.2, §6.4, §7.4a. Choices I made, easy to change:
+		- **it lives in honuware**, beside §1.4's handler, so EV5 and any later network job share it;
+		- **the cleanup is a scheduled job, `cleanup_work_items`, run hourly by the helper process**, like every other periodic task here, rather than a thread inside the server;
+		- **cancel is a test_helper command for now** (`cancel-work-item`), with a curator's button to come alongside "Import now".
 11. *(New, 12/7)* **How often should a feed be read: daily or weekly?** Mason's OQ1 answer says the import runs once a week. Pin-down 13 has it daily: a source is due once its last read is 20 hours old, and the job ticks hourly to look for due sources.
 	- **Background:** a run is one request per calendar or Squarespace venue (more for `json_ld_list`). Kremwerk's list runs about 9 weeks ahead, so a weekly read catches most events. But an event posted on a Monday for that Friday could wait until after it's over.
 	- *Rec: an admin setting, `feed_import_interval_hours`, default **24**.* Daily keeps short-notice events, and it's still one request a day per venue. It becomes the "due" age in pin-down 13 and `ListDueFeedSources` (3.1). Per-source intervals can wait.
 	- *Alternative:* the same setting, default **168** (weekly), as the OQ1 answer says.
 	- **What I need from you:** the default, 24 or 168.
 	- Mason- Let's do daily.
+	- Claude- Decided (12/7) — the admin setting `feed_import_interval_hours`, default 24, allowed 1–168, on the events settings page. Pin-down 13, §3.1, §4.10, §5.4.
 
 # Change Log
 

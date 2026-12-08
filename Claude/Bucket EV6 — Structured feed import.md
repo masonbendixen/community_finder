@@ -604,7 +604,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 		It's EV2-sized polish, and GD10 needs it too.
 	- Then turn Pan Eros on, with its events defaulting to 18+.
-	- Mason- This is important functionality. We should have in the user profile if the user is 18+ and if they want to see 18 events as a setting in their profile and then we can put the events in the main calendar and hide them otherwise. This is important en
+	- Mason- This is important functionality. We should have in the user profile if the user is 18+ and if they want to see 18+ events as a setting in their profile and then we can put the events in the main calendar and hide them otherwise. This is important enough that we might want to have it be an option on account registration
 10. *(New, 12/6)* **How does a job run outside one transaction?** EV4's jobs are quick database sweeps, so honuware's `PostScheduledJob` and CF's `Jobs::RunScheduledJob` both hand the job an open transaction. The import fetches over the network for up to 60 seconds, and pin-down 3 forbids holding a transaction across that. *Rec: (a), a honuware handler variant whose runner gets the database and opens its own transactions (§1.4), in H14. EV5's server-side endpoints and any later network job can use it too.*
 	- *(b)* CF writes its own endpoint that copies the 401/403 check and the log line. No honuware change, but a second copy of the gate that can drift, which is what EV4 §9 removed.
 	- *(c)* The job only queues work, and another process fetches. More moving parts than a 60-second budget needs.

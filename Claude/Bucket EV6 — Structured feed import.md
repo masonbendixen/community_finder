@@ -494,6 +494,9 @@ Doghouse Leathers' RSS is new products, not events.
 	- **`business_logic/feeds`:** `feed_importer`, linking the fetch library plus table_helpers.
 
 	Register both in `honuware_layering.cmake`. **Test:** the layering check itself.
+- [ ] 4.10 **The read interval setting** (OQ11): `feed_import_interval_hours`, default **24**, allowed 1–168, in `config_secrets` with `LoadFeedSettings` / `SaveFeedSettings`, the same pattern as EV4's past-event settings (`business_logic/events/past_event_settings.h`). A missing, blank or out-of-range value reads as the default. `ImportDueFeeds` uses it for the due age (pin-down 13).
+
+	**Tests:** the default; the range; a bad stored value reads as 24; a source read 23½ hours ago is due at the default, and one read 22 hours ago isn't.
 
 ### 5. endpoints
 

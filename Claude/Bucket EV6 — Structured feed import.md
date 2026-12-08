@@ -681,6 +681,14 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 # Change Log
 
+- **12/7/2026 (v0.4)** — All eleven open questions decided by Mason and Levi, each marked with a "Claude- Decided" line. What changed:
+	- **OQ7, all-day entries:** they now come in pending, midnight to midnight, with a review note, instead of being skipped. A re-import compares only the first day (pin-down 7, §4.1, §4.2, §4.8). Scope's Out list drops all-day events. Levi's question is answered under OQ7.
+	- **OQ10, the work queue:** each source's run is a work item between two short transactions (pin-down 3). New §1.5 is honuware's `work_items` table and `WorkQueue`, so the bump and ledger items are now 1.6 and 1.7. §2.2 gains the `cancelled` and `timed_out` outcomes. New §6.4 is `cleanup_work_items`, with the tests and `run_event_scan` items now 6.5 and 6.6. New §7.4a adds `list-work-items` and `cancel-work-item`. "Import now" answers `already_running` (§5.2).
+	- **OQ11, daily:** the admin setting `feed_import_interval_hours`, default 24 (pin-down 13, §3.1, new §4.10, new §5.4 with a card on the events settings page).
+	- **OQ9, 18+:** its own bucket, with Mason's profile setting and the GD3 OQ1 conflict to settle first. Pan Eros stays disabled until it ships.
+	- **OQ5:** a new "Saved for later" list under Scope.
+	- **OQ2:** honuware, with no app-side fallback (Needs).
+	- **OQ1, OQ3, OQ4, OQ6, OQ8:** as already written; no other change.
 - **12/7/2026 (v0.3)** — OQ1 answered by Mason: EV6 reads a Squarespace venue's events JSON unless the site's robots.txt names our crawler. Subscription calendars are read as before. The AI scanner (EV5) follows robots.txt to the letter.
 	- **OQ1:** Mason's answer, plus what Squarespace is and what its Events pages offer.
 	- **Pin-down 11:** the Squarespace rule (a token-only robots check; a venue's opt-out is telling us). Pin-downs 5 and 13, the Context summary and Findings items 1 and 5 follow.

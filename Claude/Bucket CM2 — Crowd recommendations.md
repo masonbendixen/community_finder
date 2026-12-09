@@ -174,6 +174,8 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 
 ### 1. db_schema
 
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds) · migration: none · depends on: CM2 0, GD4 1
+
 - [ ] 1.1 **`listing_recommendations`** (`db_schema/listing_recommendations.{h,cpp}`):
 
 	| Column | Type | Notes |
@@ -229,6 +231,8 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 
 ### 2. table_helpers
 
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: CM2 1
+
 - [ ] 2.1 `TableHelpers::ListingRecommendations`:
 	- `Insert`;
 	- `Delete(id)`;
@@ -245,6 +249,8 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 - [ ] 2.3 `TableHelpers::ServiceTrades`: `ListEnabled()` in sort order, `GetBySlug`, `TradesForListings(listingIds)`, `File(listingId, tradeId)` and `Unfile(listingId, tradeId)`. **Tests:** each, including a switched-off trade missing from `ListEnabled` but still on its listings.
 
 ### 3. business_logic (`business_logic/recommendations/`)
+
+**Touches:** repos: communityfinder · hot files: app_secret_keys.h (adds) · migration: none · depends on: CM2 2
 
 - [ ] 3.1 **`recommendation_rules.{h,cpp}`:** `CheckCanRecommend(transaction, viewer, target, nowUs)` returns the first broken rule from pin-down 2 as a code:
 	- `NOT_SIGNED_IN`, `EMAIL_NOT_CONFIRMED`, and `ACCOUNT_TOO_NEW` with the date the account can start;
@@ -281,6 +287,8 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 
 ### 4. endpoints
 
+**Touches:** repos: communityfinder · hot files: web_app.cpp (adds), app_public_routes_test.cpp (adds) · migration: none · depends on: CM2 3
+
 Thin, each TU anchored in `RegisterAllEndpoints()`.
 - [ ] 4.1 **`listing_recommendations.{h,cpp}`:**
 	- `POST /api/listing_recommendations/toggle` with `{target_type: "service_listing" | "organization", target_id}`;
@@ -301,6 +309,8 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 - [ ] 4.5 **The trades** (Stream B's routes, a ping): `GET /api/guide/trades` (public, enabled trades in order), and `/api/guide/services` gains each listing's trades. **Tests:** a switched-off trade is missing from the list but still on its listings.
 
 ### 5. client
+
+**Touches:** repos: communityfinder · hot files: app-access-providers.ts (adds), app-access-providers.mock.ts (adds), site-settings.ts (adds) · migration: none · depends on: CM2 4
 
 - [ ] 5.1 **The seam:** `core/recommendations-access/` (abstract, HTTP, mock), wired in both `app-access-providers` files. The mock seeds a few counts and tips, on a service and on a group, so the offline demo shows both cards. **Specs.**
 - [ ] 5.2 **`shared/components/recommend-button`** (`app-recommend-button`):
@@ -330,6 +340,8 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 - [ ] 5.6 **Site settings** (`/admin/settings`, admins only): a "Recommendations" card with the five settings (pin-down 11), honuware controls first. Setting the count floor below 3 shows the warning. **Specs:** loading, saving each, the range errors, the warning, and the mock keeping them.
 
 ### 6. test_helper
+
+**Touches:** repos: communityfinder · hot files: command_runner.cpp (adds), main.cpp (adds) · migration: none · depends on: CM2 3
 
 - [ ] 6.1 Commands:
 	- `recommend --person --target-type --target-id [--tip]`;

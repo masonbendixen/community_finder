@@ -76,6 +76,8 @@ So **nothing is entered from the appendix as-is**. Every row is checked against 
 
 ### 1. Do first: dropdowns for the fixed lists (code, seed-only; owner: whoever starts entry first)
 
+**Touches:** repos: communityfinder · hot files: create_app_tables.cpp · migration: none · depends on: nothing
+
 - [ ] 1.1 In `create_app_tables.cpp`, add a `PopulateAdminEnums` that registers one honuware admin enum per fixed list, using the platform's `AdminEnums` / `AdminEnumValues` / `AdminColumnEnums` helpers (knottyyoga's `PopulateAdminEnums` in its `create_database.cpp` is the model). It links each enum to its column's `admin_column_data_info` row:
 	- **EV1:** `scene_tags.coverage` · `neighborhoods.region` · `venues.status` / `volatility_tier` · `event_sources.kind` / `volatility_tier` · `series.status` / `volatility_tier` · `events.origin` / `status`
 	- **GD2:** `venue_profiles.volatility_tier` · `organizations.org_kind` / `status` / `volatility_tier` · `places.place_kind` / `status` / `volatility_tier` · `service_listings.service_kind` / `status` / `volatility_tier` · `guide_pages.section` / `status` / `volatility_tier` · `guide_links.platform`
@@ -97,6 +99,8 @@ So **nothing is entered from the appendix as-is**. Every row is checked against 
 - [ ] 2.3 **When the appendix is wrong,** fix the row and add a dated note under the batch ("Diesel: closed Mondays now, 11/4"). The brainstorm stays as the historical snapshot; nobody edits it.
 
 ### 3. Optional: a bulk loader (OQ1, so build it only if "Agreed")
+
+**Touches:** repos: communityfinder · hot files: main.cpp (adds) · migration: none · depends on: nothing
 
 - [ ] 3.1 `business_logic/registry_loader.{h,cpp}`: `LoadRegistry(Transaction&, DatabaseHelper, const Json::Value&) → RegistryLoadReport`. It takes JSON with one array per table (`venues`, `venue_profiles` keyed by the venue's slug-to-be, `organizations`, `places`, `service_listings`, `event_sources`, `series`, `guide_links`, and scene tags by slug).
 	- **Insert-only by slug:** a row whose slug already exists is skipped and reported, never overwritten. After the first load the database is the source of truth, and edits happen in the admin editor.

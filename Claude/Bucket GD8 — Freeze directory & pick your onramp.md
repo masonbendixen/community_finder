@@ -98,6 +98,8 @@ The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightli
 
 ### 3. GD8-flow: the chooser (Stream B code, `ui/src/app/pages/guide/onramp/`)
 
+**Touches:** repos: communityfinder · hot files: guide.routes.ts (adds) · migration: none · depends on: nothing
+
 - [ ] 3.1 `onramp-catalog.ts`: the nine onramps as data. Each has a slug, title, one-line pitch, its page slug (`onramp-<name>`), and an **event filter** for the live strip, as a category slug (`sports`, `arts`) and/or a scene slug (`jock`, `geek`, `sober`, `elders`, `bipoc`). `new-in-town` and `eastside` carry no filter, so they show the soonest events (Eastside's limited to its region). **Spec:** every entry's page slug matches the `onramp-` convention; every filter slug is in the seeded vocabularies (checked against the mock's lists).
 - [ ] 3.2 `OnrampPage` at **`/guide/onramp`**, a literal route placed before any `:slug` routes in `guide.routes.ts` (the route-ordering hazard). **Three short steps, all optional after the first:**
 	1. **"What sounds fun?"**: pick up to two of sporty · arty · nerdy · outdoorsy · sober-friendly;

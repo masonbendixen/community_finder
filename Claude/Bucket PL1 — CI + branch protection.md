@@ -227,13 +227,22 @@ jobs:
 - [ ] 1.2 Measure the current suite count: one fresh run of `server/docker/build_and_test.sh` — note the `[==========] Running N tests` number (≈1517 expected). One `cd ui && npm test` run — note it passes locally on the Node version CI will use (22).
 
 ### 2. Server job
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: nothing
+
 - [ ] 2.1 Create `.github/workflows/ci.yml` from the block above; diff every conan/cmake flag against `server/docker/build_common.sh` + `build_and_test.sh` and reconcile toward the docker scripts (they are the local gate; CI must be their twin).
 - [ ] 2.2 Set `MIN_EXPECTED_TESTS` to (1.2's measured N − ~10).
 
 ### 3. UI job
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL1 2
+
 - [ ] 3.1 The `ui` job as above. Verify `npm test` runs-once under `CI=true` (add `--watch=false` if not) and that both `ng build` configurations pass on a clean `npm ci` (no local node_modules assumptions).
 
 ### 4. Floor alignment + convention
+
+**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: PL1 2
+
 - [ ] 4.1 Raise `server/docker/build_and_test.sh`'s floor (currently 1000) to the same value as CI's, so the local gate and CI agree. One-line change; note it in the PR description for the other streams.
 - [ ] 4.2 Add the standing rule to `CLAUDE.md` (one line under testing conventions): *"Raise MIN_EXPECTED_TESTS in BOTH build_and_test.sh and ci.yml to (actual − ~10) at every bucket exit."*
 
@@ -245,6 +254,9 @@ jobs:
 - [ ] 5.5 Verify with a scratch PR: checks show as **Required**, merge is blocked until green, direct push to `master` is rejected.
 
 ### 6. Documentation
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL1 3, PL1 4
+
 - [ ] 6.1 README: CI badge + a short "Contributing / how work lands" section — feature branches → PR → both checks green → merge (self-merge fine at 0 approvals); each stream owner still runs the local docker gate per slice; `--recreate_database` and other destructive DB ops stay human-run; the floor-raising rule.
 
 # Gates

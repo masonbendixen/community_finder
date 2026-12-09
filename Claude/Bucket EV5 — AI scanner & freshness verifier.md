@@ -481,6 +481,8 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 
 *Needed only if the scanner gets its own account. H13–H15 are taken, so this is H16.*
 
+**Touches:** repos: server_components, communityfinder · hot files: CMakeLists.txt · migration: none · depends on: nothing
+
 - [ ] 1.1 `Auth::EnsureServiceAccount(transaction, databaseHelper, ServiceAccountSpec{email, firstName, lastName, roleName, roleDescription}, password, permissionNames)` in `platform/business_logic/auth/service_account.{h,cpp}`.
 	- It takes the same steps as today's: the person row, the role, the permissions (each must exist, checked before writing) and the assignment.
 	- It returns at once if the person already exists.
@@ -493,6 +495,8 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 - [ ] 1.4 **The bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a fresh-clone build → Mason commits. Bundle it with H14 if EV6's bump hasn't happened yet.
 
 ### 2. db_schema
+
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds) · migration: none · depends on: EV5 1, EV6 2, GD4 1
 
 - [ ] 2.1 **`scan_runs` gains** (EV6's table, `db_schema/scan_runs.h`). Feed imports leave these at their defaults.
 
@@ -545,6 +549,8 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 
 ### 3. table_helpers
 
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: EV5 2, EV6 3
+
 - [ ] 3.1 **`EventSources` gains:**
 	- `ListDueScanSources(nowUs, limit)`: enabled, URL set, no `feed_format`, a scannable kind (pin-down 21), and either requested, never scanned, or scanned longer ago than its tier allows (less six hours of slack, so a weekly scan doesn't drift). Requested sources come first, then the oldest;
 	- `RequestScan(id, nowUs)` and `ClearScanRequest(id)`.
@@ -574,6 +580,8 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 	**Tests** for each table, at the edge of each tier.
 
 ### 4. business_logic (`business_logic/scanning/`, server side)
+
+**Touches:** repos: communityfinder · hot files: honuware_layering.cmake (adds), app_secret_keys.h (adds) · migration: none · depends on: EV5 3, EV6 4b
 
 - [ ] 4.1 **`scan_cadence`**: tier → interval (weekly 7 days, monthly 30, quarterly 91, semiannual 182, annual 365), `IsDue(lastUs, tier, nowUs)` and `IsInWindow(lastVerifiedUs, tier, nowUs)`. Pure functions. **Tests** at each tier's edge.
 - [ ] 4.2 **`EventHelper` gains** (EV1's file, same stream):
@@ -621,6 +629,8 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 
 ### 5. endpoints
 
+**Touches:** repos: communityfinder · hot files: web_app.cpp (adds) · migration: none · depends on: EV5 4
+
 Each is anchored in `RegisterAllEndpoints()` per the volatile-anchor rule. Tests for every endpoint cover 401 and 403, and call `ThreadPool::Shutdown()` before the database assertions.
 
 - [ ] 5.1 **`GET /api/admin/scan_work`** (`run_event_scan`). Optional `source_id` or `listing=<table>:<id>` narrows it to one item.
@@ -647,6 +657,8 @@ Each is anchored in `RegisterAllEndpoints()` per the volatile-anchor rule. Tests
 - a bad `table` or an unknown id is 400 or 404.
 
 ### 6. The scanner worker (`src/scanner/`)
+
+**Touches:** repos: communityfinder · hot files: honuware_layering.cmake (adds) · migration: none · depends on: EV6 4a
 
 - [ ] 6.1 **`claude_client`**: builds the request (pin-down 5), sends it through `Http::HttpClient`, and reads the reply: the text block, `stop_reason` and `usage`. Retries per pin-down 6. **Tests**, with `TestHttpClient`:
 	- success;
@@ -710,11 +722,15 @@ Each is anchored in `RegisterAllEndpoints()` per the volatile-anchor rule. Tests
 
 ### 7. EV4 wiring
 
+**Touches:** repos: communityfinder · hot files: communityfinder_job_catalog.cpp · migration: none · depends on: EV5 3, EV6 6
+
 - [ ] 7.1 **Remove the reserved `run_event_scan` job:** `runEventScanSeconds`, the `--run_event_scan_interval` flag, its field in the startup line, and the catalog test's expectation of it. The scanner runs its own loop (pin-down 2).
 - [ ] 7.2 **EV6's `cleanup_scan_runs` also deletes** `listing_checks` older than 180 days and resolved findings older than 365 days. **Tests.**
 - [ ] 7.3 **Deployment:** the worker runs beside the helper, on the same host with the same restart policy. Add it to the deploy notes.
 
 ### 8. test_helper commands
+
+**Touches:** repos: communityfinder · hot files: command_runner.cpp (adds), main.cpp (adds) · migration: none · depends on: EV5 4
 
 - [ ] 8.1 **`record-scan-result --file result.json`**: feeds a saved worker payload through the recorder. It works offline, with no API key.
 - [ ] 8.2 **`record-verify-result --file result.json`**: the same, for a listing check.
@@ -726,6 +742,8 @@ Each is anchored in `RegisterAllEndpoints()` per the volatile-anchor rule. Tests
 - [ ] 8.8 **Tests**, in the style of `events_commands_test.cpp` and `guide_commands_test.cpp`.
 
 ### 9. client
+
+**Touches:** repos: communityfinder · hot files: admin.routes.ts (adds), admin-dashboard.ts (adds), submission-settings.ts (adds), app-access-providers.ts (adds), app-access-providers.mock.ts (adds) · migration: none · depends on: EV5 5
 
 Check `@honuware/ui` before hand-rolling any control. Every date and time entry uses `hw-simple-date`.
 
@@ -763,6 +781,8 @@ Check `@honuware/ui` before hand-rolling any control. Every date and time entry 
 - [ ] 10.4 **Seed the scanner account and put the API key on the host.** Set the budget. Turn the switch on after the manual gate.
 
 ### 11. Gates
+
+**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: EV5 6, EV5 7, EV5 8, EV5 9
 
 - [ ] 11.1 **The docker gate** is green with the new test count, and the floor (2562 at this writing) is raised. The Windows build and tests run too. Report "Windows: N passed. Linux: M passed."
 - [ ] 11.2 **No test touches the network or the Claude API.** Every request goes through `TestHttpClient`.

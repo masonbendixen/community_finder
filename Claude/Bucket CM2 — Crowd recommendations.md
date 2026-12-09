@@ -354,6 +354,8 @@ Thin, each TU anchored in `RegisterAllEndpoints()`.
 
 ### 7. Gates
 
+**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: CM2 5, CM2 6
+
 - [ ] 7.1 Docker plus Windows green after each server slice ("Windows: N passed. Linux: M passed."). Raise the floor at the end.
 - [ ] 7.2 Vitest green with the count. `ng build` for local, development and production.
 - [ ] 7.3 Live seed check (destructive, announced; Mason runs it).

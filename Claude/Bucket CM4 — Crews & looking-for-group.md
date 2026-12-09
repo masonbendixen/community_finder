@@ -219,6 +219,8 @@ Brainstorm Q9's rec is a second counsel review before any UGC feature. It still 
 
 ### 2. db_schema
 
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds) · migration: none · depends on: CM4 1, GD4 1
+
 Constants and DDL in `db_schema/crews.{h,cpp}` and siblings, following EV1's patterns (house `_us` microsecond times, FKs ON DELETE CASCADE, CHECKs from shared value lists).
 
 - [ ] 2.1 **`crews`:**
@@ -255,6 +257,8 @@ Constants and DDL in `db_schema/crews.{h,cpp}` and siblings, following EV1's pat
 
 ### 3. table_helpers
 
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: CM4 2
+
 One helper per table (`sql_util/table_helpers/crews.{h,cpp}` and siblings), typed CRUD only. Tests beside each, finding rows by unique id, never by position.
 
 - [ ] 3.1 **`Crews`:** add, get by id and slug, update, set status, delete; `ListDirectory` (active, not `unlisted`); `ListRequested`; `ListForPerson(personId)`. **Tests:** status filters, slug lookup, the directory excludes `unlisted`, `requested` and `archived`.
@@ -268,6 +272,8 @@ One helper per table (`sql_util/table_helpers/crews.{h,cpp}` and siblings), type
 - [ ] 3.9 **`PurgeRemovedOlderThan(cutoffUs)`** on posts and comments, for the retention job. **Tests:** only removed items past the cutoff go.
 
 ### 4. business_logic (`business_logic/crews/`)
+
+**Touches:** repos: communityfinder · hot files: app_secret_keys.h (adds) · migration: none · depends on: CM4 3
 
 - [ ] 4.1 **Rate limits:** CM1's `Feedback::VisitorRateLimiter`, one window per action keyed by person, with the limits read from the settings (§4.13) on each check. **Tests:** each action's window, a changed setting applying at once, and independent people.
 - [ ] 4.2 **`CrewAccess`:** pure functions over a crew row and the viewer's membership: `CanSeeCrew`, `CanReadPosts`, `CanReadComments`, `CanPost`, `CanComment`, `CanReact`, `CanModerate`, `CanSeeMembers`. **Tests:** a table over every visibility × join policy × posting policy × viewer kind (signed out, signed in non-member, requested, member, steward, removed, banned, admin), checking each answer. This table is pin-downs 3–5's contract.
@@ -311,6 +317,8 @@ One helper per table (`sql_util/table_helpers/crews.{h,cpp}` and siblings), type
 
 ### 5. endpoints
 
+**Touches:** repos: communityfinder · hot files: web_app.cpp (adds), app_public_routes_test.cpp (adds), communityfinder_job_catalog.cpp (adds), scheduled_jobs.cpp (adds) · migration: none · depends on: CM4 4
+
 Thin: validate, authorize, delegate. Signed-in routes read the person from `GetSession()`. Admin routes use `RequirePermission(manage_crews)`, except the digest times, which need `admin_portal`. Each new translation unit gets a **volatile anchor** in `RegisterAllEndpoints()` (`web_app.cpp`). Errors use `ErrorResponse` with an `error_code` extension, like the photo-removal endpoint. Non-member access to hidden things is a 404 (pin-down 4).
 
 - [ ] 5.1 **Directory and membership:** `GET /api/crews` (signed out OK; listed crews only), `GET /api/crews/mine`, `GET /api/crews/<slug>`, `POST /api/crews/<slug>/join`, `.../leave`, `.../withdraw`, and `PUT /api/crews/<slug>/email` (pace and content).
@@ -327,6 +335,8 @@ Thin: validate, authorize, delegate. Signed-in routes read the person from `GetS
 	- `ThreadPool::Shutdown()` before the database assertions.
 
 ### 6. client
+
+**Touches:** repos: communityfinder · hot files: app.routes.ts (adds), app-access-providers.ts (adds), app-access-providers.mock.ts (adds), admin.routes.ts (adds), admin-dashboard.ts (adds), admin-area.guard.ts, site-settings.ts (adds) · migration: none · depends on: CM4 5
 
 Check `@honuware/ui` first for every control (confirm dialog, empty states, paging) before writing one. **`hw-simple-date` for every date and time** (the LFG activity date).
 
@@ -353,6 +363,8 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 
 ### 7. test_helper commands
 
+**Touches:** repos: communityfinder · hot files: command_runner.cpp (adds), main.cpp (adds) · migration: none · depends on: CM4 4
+
 - [ ] 7.1 **`create-crew --name … [--organization-id N] --steward-email …`:** an active crew with its steward, for local work.
 - [ ] 7.2 **`add-crew-member --crew slug --email … [--steward] [--pace …]`.**
 - [ ] 7.3 **`seed-demo-crews`:** three crews with members, posts, reactions, an LFG post and a removed comment, refusing on a database without the sample source (GD4 OQ6's rule: sample data never mixes with real data).
@@ -370,6 +382,8 @@ Check `@honuware/ui` first for every control (confirm dialog, empty states, pagi
 - [ ] 8.4 **RT2 updates:** the terms and privacy-policy additions counsel asked for in §1.2.
 
 ### 9. Gates
+
+**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: CM4 6, CM4 7
 
 - [ ] 9.1 **Docker gate green**, with the floor raised to the new count minus 10. Windows builds and tests too. Report "Windows: N passed. Linux: M passed."
 - [ ] 9.2 **Vitest green** with the count, and `ng build` for production, development and local.

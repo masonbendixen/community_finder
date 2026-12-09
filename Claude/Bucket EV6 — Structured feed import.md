@@ -300,6 +300,8 @@ Doghouse Leathers' RSS is new products, not events.
 
 *H13 shipped alone (honuware `4007233`, 11/4), so H14 is its own push. If EV5's optional H16 is decided by then, bundle the two.*
 
+**Touches:** repos: server_components, communityfinder · hot files: honuware migrations, CMakeLists.txt · migration: honuware · depends on: nothing
+
 - [ ] 1.1 Add optional fields to `Http::HttpRequest` (`foundation/util/http/http_client.h`). **The defaults keep today's behavior**, so the scheduler, knottyyoga and every current caller are unaffected.
 	- **Timeout:** `timeoutMilliseconds` already exists (per EV5's read, 12/4). Check that it sets `CURLOPT_TIMEOUT_MS`, and add a connect timeout if there isn't one;
 	- `maxResponseBytes` (0 = unlimited): the write callback aborts past it;
@@ -354,6 +356,8 @@ Doghouse Leathers' RSS is new products, not events.
 
 ### 2. db_schema
 
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds) · migration: none · depends on: GD4 1
+
 - [ ] 2.1 **`event_sources` gains** (constants in `db_schema/event_sources.h`):
 
 	| Column | Type | Default | Meaning |
@@ -387,6 +391,8 @@ Doghouse Leathers' RSS is new products, not events.
 - [ ] 2.4 **Tests:** the CHECKs reject an unknown format, kind and outcome; deleting a source cascades its runs; GD4 §1's every-CHECK-has-an-enum test covers the new columns. Then the live `--recreate_database` check (Mason runs it, per the destructive-op rule).
 
 ### 3. table_helpers
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: EV6 2
 
 - [ ] 3.1 `EventSources` gains:
 	- `ListDueFeedSources(nowUs, staleBeforeUs, limit)`: enabled, `feed_format` set, URL non-empty, and never scanned or scanned before `staleBeforeUs`, oldest first. **It skips URL-less sources**, such as the sample source from EV2 OQ11 (d);
@@ -530,7 +536,23 @@ Doghouse Leathers' RSS is new products, not events.
 
 	**Tests:** the default; the range; a bad stored value reads as 24; a source read 23½ hours ago is due at the default, and one read 22 hours ago isn't.
 
+Split for two streams (D7):
+
+#### 4a Fetch library: parsers, robots and fetcher (4.1–4.6, the fetch half of 4.9)
+
+**Touches:** repos: communityfinder · hot files: honuware_layering.cmake (adds) · migration: none · depends on: EV6 1
+
+#### 4b Ingest rules and the read interval (4.8, 4.10)
+
+**Touches:** repos: communityfinder · hot files: app_secret_keys.h (adds) · migration: none · depends on: EV6 2
+
+#### 4c The importer (4.7, the `business_logic/feeds` half of 4.9)
+
+**Touches:** repos: communityfinder · hot files: honuware_layering.cmake (adds) · migration: none · depends on: EV6 3, EV6 4a, EV6 4b
+
 ### 5. endpoints
+
+**Touches:** repos: communityfinder · hot files: web_app.cpp (adds), submission-settings.ts (adds) · migration: none · depends on: EV6 4c
 
 - [ ] 5.1 **`POST /api/admin/import_event_feeds`** (`admin_import_event_feeds.cpp`), the scheduled job:
 	- **who:** `run_scheduled_jobs` (the scheduler account and Administrator), through §1.4's handler;
@@ -559,6 +581,8 @@ Doghouse Leathers' RSS is new products, not events.
 
 ### 6. EV4 wiring
 
+**Touches:** repos: communityfinder · hot files: communityfinder_job_catalog.cpp (adds), scheduled_jobs.cpp, web_app.cpp (adds) · migration: none · depends on: EV6 5
+
 EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 - [ ] 6.1 **Turn on the import job.** In `communityfinder_job_catalog`, `importEventFeedsSeconds` defaults to **3600**, and the `--import_event_feeds_interval` flag's help drops "reserved, leave at 0." Each tick imports what's due within the 60-second budget.
@@ -569,6 +593,8 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 - [ ] 6.6 **Leave the `run_event_scan` slot alone.** EV5 §7.1 removes it.
 
 ### 7. test_helper commands
+
+**Touches:** repos: communityfinder · hot files: command_runner.cpp (adds), main.cpp (adds) · migration: none · depends on: EV6 6
 
 - [ ] 7.1 **`import-feed --source_id=N [--file=path]`:** imports one source now. With `--file`, it parses the file instead of fetching, so offline development and the 11/1 captures work with no network.
 - [ ] 7.2 **`list-scan-runs [--source_id=N]`:** the latest runs with outcome, counts and details.
@@ -604,6 +630,8 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 	GD4 v0.1.1 carries the first batch.
 
 ### 9. Gates
+
+**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: EV6 7
 
 - [ ] 9.1 The docker gate green with the new test count, and the floor in `build_and_test.sh` raised. The Windows build and tests run too ("Windows: N passed. Linux: M passed.").
 - [ ] 9.2 **No test touches the network.** Every fetch goes through the test HTTP client.

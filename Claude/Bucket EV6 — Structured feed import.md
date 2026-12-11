@@ -302,15 +302,15 @@ Doghouse Leathers' RSS is new products, not events.
 
 **Touches:** repos: server_components, communityfinder · hot files: honuware migrations, CMakeLists.txt · migration: honuware · depends on: nothing
 
-- [ ] 1.1 Add optional fields to `Http::HttpRequest` (`foundation/util/http/http_client.h`). **The defaults keep today's behavior**, so the scheduler, knottyyoga and every current caller are unaffected.
+- [x] 1.1 Add optional fields to `Http::HttpRequest` (`foundation/util/http/http_client.h`). **The defaults keep today's behavior**, so the scheduler, knottyyoga and every current caller are unaffected.
 	- **Timeout:** `timeoutMilliseconds` already exists (per EV5's read, 12/4). Check that it sets `CURLOPT_TIMEOUT_MS`, and add a connect timeout if there isn't one;
 	- `maxResponseBytes` (0 = unlimited): the write callback aborts past it;
 	- `acceptCompressed` → `CURLOPT_ACCEPT_ENCODING ""`;
 	- `webOnly` → `CURLOPT_PROTOCOLS_STR "http,https"` plus a `CURLOPT_PREREQFUNCTION` check that refuses a connection to a private, loopback, link-local or metadata address (curl ≥ 7.80; the pin has 8.21).
-- [ ] 1.2 Redirects stay unfollowed (curl's default), so the caller can re-check each hop.
-- [ ] 1.3 **Tests** in honuware: each option's curl mapping. A live `127.0.0.1` request with `webOnly` is refused (the existing local-Crow test pattern in `http_client_test.cpp`). An over-size body fails with a clear error. A timeout fires.
-- [ ] 1.4 **A job handler without the transaction** (OQ10). `endpoints/scheduled_job_handler.h` gains a variant, e.g. `PostScheduledJobWithDatabase(…, name, runner)`, whose runner receives the database instead of an open transaction and opens its own short ones. It keeps the same 401/403 gate and the same server-side count log. **Tests:** the gate, the log line, and that no transaction is open while the runner runs.
-- [ ] 1.5 **A small work queue** (OQ10: Mason's "poor man's message queue"). In honuware, so EV5 and any later network job share it:
+- [x] 1.2 Redirects stay unfollowed (curl's default), so the caller can re-check each hop.
+- [x] 1.3 **Tests** in honuware: each option's curl mapping. A live `127.0.0.1` request with `webOnly` is refused (the existing local-Crow test pattern in `http_client_test.cpp`). An over-size body fails with a clear error. A timeout fires.
+- [x] 1.4 **A job handler without the transaction** (OQ10). `endpoints/scheduled_job_handler.h` gains a variant, e.g. `PostScheduledJobWithDatabase(…, name, runner)`, whose runner receives the database instead of an open transaction and opens its own short ones. It keeps the same 401/403 gate and the same server-side count log. **Tests:** the gate, the log line, and that no transaction is open while the runner runs.
+- [x] 1.5 **A small work queue** (OQ10: Mason's "poor man's message queue"). In honuware, so EV5 and any later network job share it:
 	- **a framework table, `work_items`:** `id`; `kind` (such as `feed_import`); `item_key` (such as the source id); `payload` (JSON: the copy the run works from); `sequence_id`; `status` (`running`, `cancelled`); `created_us`; `deadline_us`. Unique on (`kind`, `item_key`), so one key runs once at a time;
 	- **`WorkQueue::Start(tx, kind, key, payload, timeoutUs)`:** adds the item and returns it with a new sequence id. When the key already has an item, it returns nothing, unless that item is past its deadline: then it takes it over with a new sequence id;
 	- **`WorkQueue::Finish(tx, id, sequenceId)`:** true only while the item is still there with that sequence id, `running` and inside its deadline. It deletes the item in the caller's transaction, so the caller's writes and the removal commit together;
@@ -351,6 +351,7 @@ Doghouse Leathers' RSS is new products, not events.
 		- **One choice beyond the list above: a *cancelled* item is taken over at once**, without waiting for its deadline. Otherwise "Import now" after a cancel would answer `already_running` for up to 5 minutes. The cancelled run still can't finish, since its sequence id is stale.
 		- **Migration `0007_work_items`** (`framework_migrations.cpp`) creates the table on a live database, and skips when it's already there, as 0001 and 0002 do.
 		- **Tests:** `work_items_test.cpp` (7: each statement's result, plus the status CHECK as a final statement). `work_queue_test.cpp` (7: every case in the list above, plus a takeover of a cancelled item and the input checks). `framework_migrations_test.cpp` gains `WorkItemsMigrationCreatesTheTable`, and its "run the chain twice" test now drops `work_items` too. `create_framework_tables_test.cpp` gains `WorkItemsIsBuiltAndKeptOutOfTheAdminLists`.
+- *Gates (12/10, honuware's own suite on the uncommitted tree over `b4da168`): **Windows: 2147 passed. Linux: 2147 passed** (docker `build_and_test.sh`, floor 1700). All 25 new H14 tests pass on both. 1.1–1.5 are checked off on that basis. The communityfinder-side gates come with §9.*
 - [ ] 1.6 **The cross-repo bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a strict pinned build (fresh clone, no override) on both platforms → Mason commits. Everything here is additive, so knottyyoga doesn't need to re-pin. The new `work_items` table comes with a honuware migration, since knottyyoga's database is live; knottyyoga picks it up at its next re-pin.
 - [ ] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. It isn't there yet.
 

@@ -353,7 +353,7 @@ Doghouse Leathers' RSS is new products, not events.
 		- **Tests:** `work_items_test.cpp` (7: each statement's result, plus the status CHECK as a final statement). `work_queue_test.cpp` (7: every case in the list above, plus a takeover of a cancelled item and the input checks). `framework_migrations_test.cpp` gains `WorkItemsMigrationCreatesTheTable`, and its "run the chain twice" test now drops `work_items` too. `create_framework_tables_test.cpp` gains `WorkItemsIsBuiltAndKeptOutOfTheAdminLists`.
 - *Gates (12/10, honuware's own suite on the uncommitted tree over `b4da168`): **Windows: 2147 passed. Linux: 2147 passed** (docker `build_and_test.sh`, floor 1700). All 25 new H14 tests pass on both. 1.1–1.5 are checked off on that basis. The communityfinder-side gates come with §9.*
 - [ ] 1.6 **The cross-repo bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a strict pinned build (fresh clone, no override) on both platforms → Mason commits. Everything here is additive, so knottyyoga doesn't need to re-pin. The new `work_items` table comes with a honuware migration, since knottyyoga's database is live; knottyyoga picks it up at its next re-pin.
-- [ ] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. It isn't there yet.
+- [x] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. *Added 12/7 (status "BUILT in the local tree"); update its status when 1.6 lands.*
 
 ### 2. db_schema
 

@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
-Last Updated: 12/7/2026
-Version: 0.4
+Last Updated: 12/14/2026
+Version: 0.4.1
 tags:
 ---
 
@@ -352,6 +352,7 @@ Doghouse Leathers' RSS is new products, not events.
 		- **Migration `0007_work_items`** (`framework_migrations.cpp`) creates the table on a live database, and skips when it's already there, as 0001 and 0002 do.
 		- **Tests:** `work_items_test.cpp` (7: each statement's result, plus the status CHECK as a final statement). `work_queue_test.cpp` (7: every case in the list above, plus a takeover of a cancelled item and the input checks). `framework_migrations_test.cpp` gains `WorkItemsMigrationCreatesTheTable`, and its "run the chain twice" test now drops `work_items` too. `create_framework_tables_test.cpp` gains `WorkItemsIsBuiltAndKeptOutOfTheAdminLists`.
 - *Gates (12/10, honuware's own suite on the uncommitted tree over `b4da168`): **Windows: 2147 passed. Linux: 2147 passed** (docker `build_and_test.sh`, floor 1700). All 25 new H14 tests pass on both. 1.1–1.5 are checked off on that basis. The communityfinder-side gates come with §9.*
+- *Gates rerun (12/14, after Levi pulled honuware to `6a252e5`, four commits past `b4da168`; same uncommitted H14 tree with no conflicting files): **Windows: 2210 passed. Linux: 2210 passed** (docker `build_and_test.sh`, floor 1700, run on 4 cores because all 12 ran out of memory). All 25 H14 tests pass on both. H14 is still uncommitted and unpushed, so 1.6 stays open.*
 - [ ] 1.6 **The cross-repo bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a strict pinned build (fresh clone, no override) on both platforms → Mason commits. Everything here is additive, so knottyyoga doesn't need to re-pin. The new `work_items` table comes with a honuware migration, since knottyyoga's database is live; knottyyoga picks it up at its next re-pin.
 - [x] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. *Added 12/7 (status "BUILT in the local tree"); update its status when 1.6 lands.*
 
@@ -742,6 +743,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 # Change Log
 
+- **12/14/2026 (v0.4.1)** — §1: H14's gates rerun on top of honuware `6a252e5` (the pull brought four new commits). Windows and Linux each pass 2210, including all 25 H14 tests. No design change.
 - **12/7/2026 (v0.4)** — All eleven open questions decided by Mason and Levi, each marked with a "Claude- Decided" line. What changed:
 	- **OQ7, all-day entries:** they now come in pending, midnight to midnight, with a review note, instead of being skipped. A re-import compares only the first day (pin-down 7, §4.1, §4.2, §4.8). Scope's Out list drops all-day events. Levi's question is answered under OQ7.
 	- **OQ10, the work queue:** each source's run is a work item between two short transactions (pin-down 3). New §1.5 is honuware's `work_items` table and `WorkQueue`, so the bump and ledger items are now 1.6 and 1.7. §2.2 gains the `cancelled` and `timed_out` outcomes. New §6.4 is `cleanup_work_items`, with the tests and `run_event_scan` items now 6.5 and 6.6. New §7.4a adds `list-work-items` and `cancel-work-item`. "Import now" answers `already_running` (§5.2).

@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
-Last Updated: 12/14/2026
-Version: 0.4.1
+Last Updated: 12/17/2026
+Version: 0.4.2
 tags:
 ---
 
@@ -354,7 +354,9 @@ Doghouse Leathers' RSS is new products, not events.
 - *Gates (12/10, honuware's own suite on the uncommitted tree over `b4da168`): **Windows: 2147 passed. Linux: 2147 passed** (docker `build_and_test.sh`, floor 1700). All 25 new H14 tests pass on both. 1.1–1.5 are checked off on that basis. The communityfinder-side gates come with §9.*
 - *Gates rerun (12/14, after Levi pulled honuware to `6a252e5`, four commits past `b4da168`; same uncommitted H14 tree with no conflicting files): **Windows: 2210 passed. Linux: 2210 passed** (docker `build_and_test.sh`, floor 1700, run on 4 cores because all 12 ran out of memory). All 25 H14 tests pass on both. H14 is still uncommitted and unpushed, so 1.6 stays open.*
 - [ ] 1.6 **The cross-repo bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a strict pinned build (fresh clone, no override) on both platforms → Mason commits. Everything here is additive, so knottyyoga doesn't need to re-pin. The new `work_items` table comes with a honuware migration, since knottyyoga's database is live; knottyyoga picks it up at its next re-pin.
-- [x] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. *Added 12/7 (status "BUILT in the local tree"); update its status when 1.6 lands.*
+	- *Pushed and merged (12/17): H14 went up as honuware PR #1 (branch `ev6-h14`, commit `87bf92a`), approved by Mason, merged as `72a16c9`. honuware master is now `4646999`, which also has Mason's CSV export commits.*
+	- *Re-pinned (12/17): CF's `GIT_TAG` moved from `6a252e5` to `4646999`. Strict pinned gates (fresh clone verified at `4646999cbce6…`, `FETCHCONTENT_SOURCE_DIR_HONUWARE` empty): **Windows: 2989 passed. Linux: 2989 passed** (Linux on 4 cores). The floor in `build_and_test.sh` was raised from 2845 to 2979. The 49 new tests over the old pin's 2940 are H14's 25 plus the CSV work's. **Open until the CF commit lands**, which carries the `CMakeLists.txt` pin and the floor. After pulling it, each dev database needs `communityfinder_database_helper --migrate` once, for `work_items` (migration 0007).*
+- [x] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. *Added 12/7 (status "BUILT in the local tree"). Updated 12/17: merged as `72a16c9` and pinned at `4646999`.*
 
 ### 2. db_schema
 
@@ -637,7 +639,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 - [ ] 9.1 The docker gate green with the new test count, and the floor in `build_and_test.sh` raised. The Windows build and tests run too ("Windows: N passed. Linux: M passed.").
 - [ ] 9.2 **No test touches the network.** Every fetch goes through the test HTTP client.
-- [ ] 9.3 **The strict pinned gate** after H14's push (§1.6): a fresh clone with no honuware override, on both platforms.
+- [x] 9.3 **The strict pinned gate** after H14's push (§1.6): a fresh clone with no honuware override, on both platforms. *Done 12/17 at honuware `4646999`: Windows: 2989 passed. Linux: 2989 passed. Details in §1.6. 9.1 still runs at the bucket's end with its own count.*
 - [ ] 9.4 **A live smoke run, by hand** (Levi or Mason, on a dev database). Re-check each feed first, since the Findings are from 11/1.
 	1. `import-feed` against PFLAG's ICS, Kremwerk's JSON, and Rain City's Kickabouts;
 	2. the events appear pending in `/admin/events`;
@@ -743,6 +745,7 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 
 # Change Log
 
+- **12/17/2026 (v0.4.2)** — §1.6: H14 merged into honuware (PR #1, `72a16c9`) and CF re-pinned to `4646999`. Strict pinned gates: Windows and Linux each pass 2989. The floor rose to 2979. §9.3 ticked. 1.6 closes when the CF commit lands. No design change.
 - **12/14/2026 (v0.4.1)** — §1: H14's gates rerun on top of honuware `6a252e5` (the pull brought four new commits). Windows and Linux each pass 2210, including all 25 H14 tests. No design change.
 - **12/7/2026 (v0.4)** — All eleven open questions decided by Mason and Levi, each marked with a "Claude- Decided" line. What changed:
 	- **OQ7, all-day entries:** they now come in pending, midnight to midnight, with a review note, instead of being skipped. A re-import compares only the first day (pin-down 7, §4.1, §4.2, §4.8). Scope's Out list drops all-day events. Levi's question is answered under OQ7.

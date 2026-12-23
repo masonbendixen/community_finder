@@ -198,6 +198,24 @@ Nothing to see: this repo has no site of its own to open. Phase 2 walks these pa
 - C6 *(judge)* No Knotty Yoga word, route or global style class is left in the lifted code.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `npm\s+publish`
 
+**Completed 12/23/2026** (CF RT1 1 Theming in the UI library hwui, merged as `9e655e7`; [the work item's note](obsidian://open?vault=Agent%20Work&file=CF%20RT1%201%20Theming%20in%20the%20UI%20library%20hwui)):
+- Built:
+  - 1.1 to 1.5: the types and server calls for a site's look in `@honuware/ui/access`
+  - `@honuware/ui/theming` puts the look on the page, and `@honuware/ui/theming-editor` has the two admin pages and the color picker
+  - `MockSiteThemeAccess` in `@honuware/ui/testing`, the READMEs and version 0.9.0 (released here as part of 0.10.0)
+  - Not built: uploading a site asset (1.2), as honuware has no route for it
+- Choices made without asking:
+  - C4 also allows images from the site's own `/api/site_asset/`, by the hourly checkup's decision (setting: none, a fixed safety rule)
+  - The theme editor leaves out a design value whose name from the server isn't a custom property (setting: none, an engineering choice)
+  - `HonuwareAccessProxy` has a new public `enqueue`, as the server takes one request per session at a time (setting: none, an engineering choice)
+- Code review:
+  - No call to upload a site asset: not fixed: honuware has no route to upload to
+  - A font service's key typed through another's took its fonts: fixed
+  - Clearing a saved font's name removed the font on save: fixed
+  - Edits made while the fonts saved were lost: fixed
+- Your tweaks: none.
+- Gates on the merged tree: @honuware/ui Linux: 1523 passed
+
 ### Phase 2 — The Beyond the Freeze look, on every page
 
 **Touches:** repos: communityfinder · hot files: app.config.ts, admin.routes.ts (adds), styles.scss, main.cpp (adds), app_secret_values.cpp · migration: none · depends on: PL5 3, RT1 1

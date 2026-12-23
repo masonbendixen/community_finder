@@ -173,7 +173,7 @@ Development is unchanged: `--install_schema` on its own, `--recreate_database` a
 #### 2.5 Pages from the server
 - [ ] `main.cpp` sets the page shell from `HONUWARE_SHELL_URL`, as Knotty Yoga's does. Unset, there's no page route. If [[Bucket RT4 — SEO & AI surface]] Phase 1 has merged, this and the next box are already done; check them.
 - [ ] `ui/src/index.html` has exactly one `<!-- site-head -->` … `<!-- /site-head -->` block in its head, holding the title. `build_ui_release.sh` fails a bundle without exactly one.
-- [ ] Fraunces, Inter and Material Icons are bundled from npm packages. The built files name neither `fonts.googleapis.com` nor `fonts.gstatic.com`. The same weights are used as today, and icons still show as icons.
+- [ ] Fraunces, Inter and Material Icons are bundled from npm packages. The built files name neither `fonts.googleapis.com` nor `fonts.gstatic.com`. The same weights are used as today, and icons still show as icons. If [[Bucket RT1 — Brand & design system]] has already bundled them, only check this.
 - [ ] `optimization.styles.inlineCritical` is `false` in the production build, because the default writes an inline `onload` handler that the policy blocks.
 - [ ] `build_ui_release.sh` fails when the built `index.html` has an inline script, an inline event handler or a Google fonts address.
 
@@ -277,7 +277,7 @@ One command upgrades the site and another puts the previous version back. Both, 
 
 #### 4.4 The local proof
 - [ ] `package/prove_production.sh` makes its own Docker network and throwaway containers, uses no port or database another program uses, and removes all of it at the end, also when it fails. It starts:
-	- an empty PostgreSQL 17, the version Your steps uses;
+	- an empty PostgreSQL 17, the version Your steps uses. Local development is on 13, so this is the first proof on 17;
 	- the release image, installed with `--install_schema --production` and a made-up setup file;
 	- a mail catcher;
 	- a front server on `https://site.test` with a throwaway certificate. It routes the five patterns of pin-down 2, adds `X-Origin-Secret`, and sets `X-Forwarded-For` and `X-Forwarded-Proto`.
@@ -355,7 +355,7 @@ Keep a password manager entry open. Each value marked **save** goes there and no
 
 **4. Network and database** *(20 minutes)*
 1. **EC2** → **Security groups**. Create `communityfinder-web`: SSH (22) from **My IP**, HTTP (80) from anywhere. Create `communityfinder-db`: PostgreSQL (5432) from the `communityfinder-web` group only.
-2. **RDS** → **Create database** → **Full configuration**, PostgreSQL 17, the version `prove_production.sh` tests against. Knotty Yoga's is on 13, which is out of standard support and which AWS charges extra to keep, as far as I know; don't copy it:
+2. **RDS** → **Create database** → **Full configuration**, PostgreSQL 17, the version `prove_production.sh` tests against. Don't copy Knotty Yoga's 13: its standard support on RDS ended on 2/28/2026, and AWS charges extra for it since:
 	- Single-AZ, `db.t4g.micro`, 20 GB gp3, autoscaling to 100 GB;
 	- no public access, security group `communityfinder-db`, no proxy;
 	- initial database name left blank;
@@ -497,6 +497,7 @@ About **$40 a month**, before tax.
 - **Correction:** that doc counts the server's address as free. AWS charges $0.005 an hour for every public IPv4 address in use.
 - **Email** is $0.10 per 1,000 messages without a plan.
 - **The domain** is a yearly cost on top; Route 53 shows it before you buy.
+- **Check Knotty Yoga's bill too.** Its runbook says its database is PostgreSQL 13. If that's right, AWS has added an Extended Support charge since 3/1/2026, and an upgrade ends it.
 - **To pay less:** one-year commitments took Knotty Yoga's estimate down by about $11–14 a month. New AWS accounts may have free credits; an account shared with Knotty Yoga won't.
 
 # Open Questions

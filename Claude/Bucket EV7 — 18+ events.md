@@ -66,11 +66,13 @@ GD10 says the same thing from its side: adult events "have no 18+ flag yet", and
 	- **The least is stored:** that the member said yes, and when. Never a birth date, never a "no", and never which 18+ events they looked at. Turning it off deletes the row.
 	- It isn't shown in the admin user pages or written to a log. A curator can't see who has it on.
 2. **What counts as 18+.** The hint in every editor and on the submit form is: "Nudity, sex, kink, or an adult venue's own event. A 21+ bar night or a drag show isn't 18+ by itself."
-3. **One rule decides, in one place.**
+3. **One rule decides, in one place: `Events::EventMayAppear`** (`business_logic/events/event_visibility.{h,cpp}`). It answers "may this event appear here?" for one event, one place and one viewer.
+	- The places are `kList`, `kOwnPage`, `kCalendarFeed`, `kNewsletter`, `kSitemap` and `kShareCard`. It covers everything that decides it: the status (approved, or archived inside the past-events window where the place shows past events), the **List 18+ events** switch, and the 18+ mark.
+	- **`RT3 2` (newsletter), `RT4 1` (sitemap and page heads) and any later list call this rule** and never test `adult` or the status themselves. For those three places an 18+ event is always a no.
+	- Series have the same rule, `Events::SeriesMayAppear`.
 	- An event **is 18+** when `events.adult` is true, or its series' `series.adult` is.
 	- `Events::AdultVisibility` has three values: `kHide` (the default everywhere), `kInclude`, and `kGate` (one event or series opened by its link).
-	- Every public read in `EventHelper` takes it, and SQL applies it. The default is `kHide`, so a new caller that forgets is safe.
-	- RT3's newsletter, RT4's sitemap and any other list for everyone use the default.
+	- Every public read in `EventHelper` takes it, and SQL applies it. The default is `kHide`, so a new caller that forgets is safe. `EventMayAppear` picks the value, and a test holds the SQL and the function to the same answer.
 4. **Where an event appears, and what happens to an 18+ one** once **List 18+ events** is on:
 
 	| Place | Signed out, or a member with it off | A member with it on (Phase 2) |
@@ -113,6 +115,7 @@ A curator can mark an event, a series or a whole source as 18+. Until an admin t
 - [ ] Tests: an 18+ event; a plain event in an 18+ series; an 18+ event in a plain series; a page of results that's full although 18+ events fell inside it.
 
 #### 1.3 Business logic
+- [ ] `event_visibility.{h,cpp}`: `Events::EventMayAppear(event, place, viewer, settings)` and `Events::SeriesMayAppear`, as pin-down 3 says. Existing public reads, `IsPhotoRowPublic` and the calendar files go through it. Its header says that a new list, feed or email must too.
 - [ ] `PublicEvent` and the public series carry `adult`, the combined value.
 - [ ] `adult_event_settings` (`LoadAdultEventSettings`, `SaveAdultEventSettings`): `adult_events_listed`, default **false**. A missing or bad value reads as false.
 - [ ] `EventHelper`'s reads follow pin-down 4: upcoming, past, feed, series list, series detail, event detail and the curators' search. A list's result has `adult_hidden`: true only when the switch is on and at least one event was left out for being 18+ under the same filters.
@@ -121,7 +124,7 @@ A curator can mark an event, a series or a whole source as 18+. Until an admin t
 - [ ] Submissions: `SubmissionRequest` gains `adult`, copied to each date's event. A submission at an 18+ venue is marked even if the box wasn't ticked. The submitter's duplicate hints leave out 18+ events; the curators' hints keep them.
 - [ ] `Events::IsPhotoRowPublic`: an 18+ event's photo and gallery are public only while the switch is on, and so are an 18+ series'.
 - [ ] `populate_sample_data`: one new approved 18+ event, "Rope Basics Workshop", at Iron & Oak, two weeks out. "Leather Night" at the same venue states that it isn't 18+.
-- [ ] Tests: each row of pin-down 4's table with the switch on and off; `adult_hidden` true, false, and false with the switch off; each step of pin-down 5; a re-import after a curator cleared the mark; the duplicate hints; the photo rule; the sample data's counts.
+- [ ] Tests: `EventMayAppear` for every place, status, mark and switch, and the SQL agreeing with it; each row of pin-down 4's table with the switch on and off; `adult_hidden` true, false, and false with the switch off; each step of pin-down 5; a re-import after a curator cleared the mark; the duplicate hints; the photo rule; the sample data's counts.
 
 #### 1.4 Endpoints
 - [ ] `/api/events/upcoming`, `/past`, `/<int>`, `/api/event_series` and `/api/event_series/<string>` return `adult` per item and `adult_hidden` per list, and send `Cache-Control: private, no-cache`.
@@ -183,8 +186,8 @@ On a blank slot database. First run the test helper's `populate_sample_data`. Ma
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*Adult*:*EventHelper*:*SubmissionHelper*:*PhotoVisibility*:*PopulateSampleData*:*IcsFeed*` passes. The tests cover every row of pin-down 4 with the switch on and off, and pin-down 5's order.
-- C3 *(judge, hard)* No public response, page head, calendar feed or photo gives a signed-out visitor an 18+ event's name or details with the switch off. With it on, only the event's or series' own address does, and its page shows the gate first. Every read of events in the code was checked, not only the ones listed here.
+- C2 *(command)* `communityfinder_tests --gtest_filter=*Adult*:*EventVisibility*:*EventHelper*:*SubmissionHelper*:*PhotoVisibility*:*PopulateSampleData*:*IcsFeed*` passes. The tests cover every row of pin-down 4 with the switch on and off, and pin-down 5's order.
+- C3 *(judge, hard)* No public response, page head, calendar feed or photo gives a signed-out visitor an 18+ event's name or details with the switch off. With it on, only the event's or series' own address does, and its page shows the gate first. Every read of events in the code was checked, not only the ones listed here, and each goes through `EventMayAppear` or the visibility it picks.
 - C4 *(judge)* The guide's gated pages behave and read exactly as before.
 - C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
 - C6 *(command)* The latest walkthrough run's Expects all held.

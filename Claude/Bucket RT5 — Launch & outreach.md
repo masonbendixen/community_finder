@@ -157,11 +157,11 @@ Each line names what delivers it. Work down the list: the site isn't announced u
 | The lawyer has read them | Mason, from RT2 |
 | People can download and delete their data | RT2 Phase 2 |
 | 18+ events are marked and gated | EV7 Phase 1 |
-| A release build, and production configured | PL2 Phases 1 and 2 |
+| A release build, and production configured | PL2 Phases 1, 2 and 4 |
 | Mail from our own domain; a new account's verification email reaches a Gmail inbox | PL2 Phase 2, then Mason |
-| Sign-in and forms are rate limited | PL3 Phase 1 |
+| Sign-in and forms are rate limited | PL3 Phases 1 and 4 |
 | Backups run, and one has been restored | PL3 Phase 3 |
-| The registries are loaded: sources, venues, groups, services | GD4 Phases 3 to 6 |
+| The registries are loaded: sources, venues, groups, services | GD4 Phases 3 to 8 |
 | Feeds import every night | EV6 Phase 2 |
 | Two weeks or more of real, checked events | the curators |
 | The first nightlife pages are read and published | GD5 Phase 1, then a curator |

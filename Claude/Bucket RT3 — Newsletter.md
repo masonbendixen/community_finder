@@ -238,7 +238,7 @@ Each week the site drafts an issue from the coming week's approved events. A cur
 
 #### 2.4 Drafting
 - [ ] Job `draft_newsletter`, every 15 minutes by default. With the switch on, it finds the next send time from the day and hour in Seattle time, through `LocalWallClockToUs`, so the hour stays right across a daylight-saving change. Inside the draft window, with no issue for that date, it makes one.
-- [ ] An event is in the draft when it's `approved`, starts between the send time and the end of the days covered, and isn't 18+ by EV7's rule unless the setting includes them. The order is start time. Only the first date of each series is used. Past the maximum, the rest are left out, and the email ends with "And {n} more on the calendar."
+- [ ] An event is in the draft when it's `approved`, starts between the send time and the end of the days covered, and isn't 18+ by EV7's rule (`Events::EventMayAppear` in `event_visibility.h`) unless the setting includes them. The order is start time. Only the first date of each series is used. Past the maximum, the rest are left out, and the email ends with "And {n} more on the calendar."
 - [ ] The subject is "{newsletter name}: {first day}–{last day}", such as "This Week in Gay Seattle: Jan 7–13".
 - [ ] With no events, the job makes no draft, and one admin alert that week says so. A made draft raises one alert: "The newsletter for Jan 7 is ready to look at."
 - [ ] **Start a draft** does the same by hand for the next send time, whether the switch is on or off. An issue already there for that date: 409, "There's already an issue for that day." No events: "There are no approved events in those days."

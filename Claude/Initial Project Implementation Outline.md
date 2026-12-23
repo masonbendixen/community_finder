@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Active
 Authors: Mason Bendixen
-Last Updated: 12/4/2026
-Version: 0.6.3
+Last Updated: 12/22/2026
+Version: 0.7
 tags:
 ---
 # Overview
@@ -17,6 +17,190 @@ Using the following documents for context:
 I'd like to start building an implementation meta document. Basically, I want to distill the work that is going to need to be done into sets of work items / use cases, prioritize and group them, and build a list of implementation buckets with rough overview descriptions of work items groups (like new to seattle guide, coming out resources, event gathering, freshness checking, etc.). The goal is to have buckets that I can then have you take and turn into fully fleshed out separate implementation buckets. Please take an initial stab at this. I feel like we will need to iterate several times. Feel free to ask me about priorities or anything you want feedback and clarity on.
 
 Please create a plan with phases of implementation. Within each phase, please respect the layering of the system and start with the work in lower layers first. Please create checkboxes by work items and then check them off as you implement them. Within the subsections of each phase, please number each such subsection. Please stick to your internal tools to inspect the filesystem and avoid external tools like grep, sed, and awk that you need to prompt me to run. I will build the C++ server and run tests myself. I will also commit and push to GIT myself so please don't use GIT commands unless you really need to understand the history of the files. Please don't prompt me if you can and run prompt requests to completion. Please always add tests for anything you chance for which testing is possible. When building this plan, please create an open questions section for things you need to ask me instead of asking me questions at the prompt.
+
+# Status and queue (12/22/2026)
+
+**Read this first.** It says what's built, what's left and in what order. Where anything below it disagrees, this section wins.
+
+## What's built
+
+| Bucket | State |
+|---|---|
+| GD1 vocabularies and rules | Done; EV1, GD2 and GD3 are built from it |
+| EV1, EV2, EV3, EV4: events, submissions, jobs | Built and tested |
+| GD2, GD3: the guide | Built and tested |
+| CM1: reports, claims, tips | Built and tested |
+| CM3: photos and video | Built and tested |
+| AD1: curator editors | Built and tested; one small photo fix is left |
+
+"Built and tested" means the code is on `master` and its tests pass (2,940 server and 846 UI tests in the 12/14 nightly run). Each still has a hand check open in its doc. PL5 Phase 3 does those checks as one recorded walkthrough, so you don't have to.
+
+## What's left
+
+73 pipeline phases, each with its requirements, a walkthrough and a **Done when** block. No CommunityFinder item has run in the pipeline yet, so **PL5 Phase 1 goes first**: without it, no slot can make a database or open the site.
+
+**What can finish by Jan 3:** probably not all 73. Knotty Yoga finished about 27 full items in the six days to 12/22, on four slots and up. CommunityFinder has two, and by default it waits behind Knotty Yoga. The waves are in the order I'd spend the credits: Waves 1 to 3 get the site ready to launch, Wave 4 fills it, and Waves 5 and 6 can wait.
+
+**Your sign-offs set the pace.** A phase can't start until the ones it waits for have merged, and each merge needs your tick. The longest chain is seven deep.
+
+## How to queue them
+
+There's a note for each phase in `Claude\Ready to file` (70; PL4 is parked and has none). They do nothing there.
+
+1. Copy the notes you want from `Claude\Ready to file` to `Agent Work\Filed`.
+2. Write any change under **Mason's notes**, then tick `ready`.
+
+The kernel queues a ticked note within a minute or so. If a note it waits for isn't queued yet, it shows a `problem` and tries again by itself. So you can tick a whole wave at once, in any order.
+
+## Needs you
+
+**Before or while queuing**
+1. **Raise CommunityFinder's priority** if you want this done by Jan 3. It's `3 Normal` and Knotty Yoga is `2 High`, so Knotty Yoga's queue goes first. At the least, set PL5 1 to High.
+2. **EV6 is Levi's.** Its three phases are ready for the pipeline. Agree with Levi who builds it, so it isn't built twice.
+3. **Levi's open pull request** (re-pin to `4646999`): PL5 Phase 2 goes further. Merge it now or close it later; either works.
+4. **RT1 Phase 1 needs a release from you:** after it merges, push the tag `v0.9.0` in `honuware-web-components`. RT1 Phase 2 waits for it.
+5. **The repo is public, and guide drafts live in it.** Anyone can read an unpublished draft there, 18+ pages included. If you'd rather not, say so before GD4 Phase 2 is built.
+6. **"Verified" dates:** GD1 says a person sets them. The registry and guide phases let a session set one when it read the place's own site that day, with the source listed. Say so before GD4 Phase 3 if you don't want that.
+
+**Before launch**
+
+7. **Buy the domain.** `beyondthefreeze.com` isn't recorded as bought.
+8. **A lawyer:** one list of 18 questions, in RT2's *Your steps*. The first eight are for launch; the rest are for the 18+ section, recommendations and Crews.
+9. **AWS, email and DNS:** step by step in PL2's *Your steps*. About $40 a month, mostly from April prices.
+10. **Read before publishing:** the trust pages, the guide drafts, and each content item's "Needs a person" list. Venue profiles have no draft state: they're public once loaded, so read them at sign-off.
+11. **People who've been there,** for the bars, the neighborhoods, the life-transition guides and "your first time" notes. Pages ship without those parts rather than with made-up ones.
+
+**Before turning a feature on** (each ships switched off)
+
+12. **Newsletter:** a postal address, which commercial email law requires.
+13. **AI scanner:** a Claude API key. The monthly cap is $5 by default.
+14. **Recommendations:** your design review, and three of the lawyer's questions.
+15. **Crews:** your go/no-go, and one open question, CM4 OQ15 (crews where only approved people post). The build takes its recommendation.
+16. **18+ events and the 18+ section:** the lawyer's answer on the gate, and someone to re-check the beach pages each month.
+
+**Waiting since 12/6:** the two review notes in [[Queue]]. Your own database also needs `--migrate` once.
+
+## The queue
+
+### Wave 1 — Start now
+
+No dependencies. PL5 1 comes first of all; the library items run beside it in their own repos.
+
+| Phase | What it does | Waits for |
+|---|---|---|
+| [[Bucket PL5 — Pipeline readiness\|PL5 1]] | A slot can walk CommunityFinder | nothing |
+| [[Bucket PL1 — CI + branch protection\|PL1 1]] | GitHub runs the tests | nothing |
+| [[Bucket RT4 — SEO & AI surface\|RT4 4]] | The honuware half: canonical links, noindex, structured data, crawler rules *(honuware)* | nothing |
+| [[Bucket RT1 — Brand & design system\|RT1 1]] | Theming in the UI library *(UI library)* | nothing |
+| [[Bucket RT3 — Newsletter\|RT3 4]] | Email headers and safe retries in honuware *(honuware)* | nothing |
+| [[Bucket PL2 — Deployment\|PL2 3]] | Uploads and videos under the production policy *(honuware)* | nothing |
+| [[Bucket PL3 — Ops hardening\|PL3 4]] | A limit on new accounts *(honuware)* | nothing |
+| [[Bucket AD1 — Curator tools, Manage Data for developers\|AD1 1]] | Your own photo in the header *(honuware)* | nothing |
+
+### Wave 2 — Foundations
+
+Unblocked by PL5 1.
+
+| Phase | What it does | Waits for |
+|---|---|---|
+| [[Bucket PL5 — Pipeline readiness\|PL5 2]] | Up to date with honuware and the UI library | PL5 1 |
+| [[Bucket GD4 — Seed registries load\|GD4 1]] | Dropdowns for the fixed lists | PL5 1 |
+| [[Bucket EV7 — 18+ events\|EV7 1]] | The 18+ flag and gate | PL5 1 |
+| [[Bucket PL5 — Pipeline readiness\|PL5 3]] | The built site, walked end to end | PL5 1 |
+| [[Bucket GD8 — Freeze directory & pick your onramp\|GD8 1]] | The onramp chooser | PL5 1 |
+| [[Bucket PL2 — Deployment\|PL2 1]] | Release packaging | PL5 1 |
+| [[Bucket PL3 — Ops hardening\|PL3 1]] | Rate limits as settings | PL5 1 |
+| [[Bucket PL5 — Pipeline readiness\|PL5 4]] | CommunityFinder in the cloud slots *(workstation_tools)* | PL5 1 |
+
+### Wave 3 — What a launch needs, in code
+
+| Phase | What it does | Waits for |
+|---|---|---|
+| [[Bucket GD4 — Seed registries load\|GD4 2]] | The registry and content loader | PL5 1, GD4 1 |
+| [[Bucket EV6 — Structured feed import\|EV6 1]] | The feed engine and Import now | PL5 1, PL5 2 |
+| [[Bucket RT2 — Trust & legal pages\|RT2 1]] | The trust pages, and agreeing to the terms | PL5 1, PL5 2 |
+| [[Bucket RT1 — Brand & design system\|RT1 2]] | CommunityFinder takes the theme | RT1 1, PL5 1, PL5 2 |
+| [[Bucket RT4 — SEO & AI surface\|RT4 1]] | Page heads, sitemap, robots and structured data | RT4 4, PL5 1, PL5 2 |
+| [[Bucket RT4 — SEO & AI surface\|RT4 2]] | A smaller first download | PL5 1, PL5 2 |
+| [[Bucket PL2 — Deployment\|PL2 2]] | Production configuration | PL5 1, PL2 1 |
+| [[Bucket GD5 — Nightlife & scenes content\|GD5 4]] | The page checker | GD4 2 |
+| [[Bucket RT1 — Brand & design system\|RT1 3]] | The Beyond the Freeze look and home page | RT1 2 |
+| [[Bucket PL2 — Deployment\|PL2 4]] | Deploy, roll back, and prove it locally | PL2 1, PL2 2, PL2 3, PL5 2 |
+| [[Bucket RT2 — Trust & legal pages\|RT2 2]] | Your data: download and delete | RT2 1 |
+| [[Bucket EV6 — Structured feed import\|EV6 2]] | The nightly job, settings and run history | EV6 1 |
+| [[Bucket RT3 — Newsletter\|RT3 1]] | Sign up, confirm, unsubscribe | PL5 1, PL5 2 |
+| [[Bucket PL3 — Ops hardening\|PL3 3]] | Backups, a restore drill and alerts | PL5 1, PL2 1 |
+| [[Bucket EV7 — 18+ events\|EV7 2]] | "I'm 18 or older" on the account | EV7 1 |
+
+### Wave 4 — What a launch needs, in content
+
+Research and drafting. Each loads as drafts or registry rows that you read before they go live.
+
+| Phase | What it does | Waits for |
+|---|---|---|
+| [[Bucket GD4 — Seed registries load\|GD4 4]] | Venues and profiles | PL5 1, GD4 2 |
+| [[Bucket GD4 — Seed registries load\|GD4 5]] | Organizations and places | PL5 1, GD4 2 |
+| [[Bucket GD4 — Seed registries load\|GD4 6]] | Services and scene links | PL5 1, GD4 2 |
+| [[Bucket GD4 — Seed registries load\|GD4 8]] | Recovery, faith, social, Eastside and Pride organizations | PL5 1, GD4 2 |
+| [[Bucket GD4 — Seed registries load\|GD4 3]] | Event sources | PL5 1, GD4 2, GD4 4 |
+| [[Bucket GD4 — Seed registries load\|GD4 7]] | The recurring series | PL5 1, GD4 2, GD4 4 |
+| [[Bucket GD7 — New to Seattle\|GD7 1]] | The hub and the launch neighborhoods | PL5 1, GD4 4, GD4 5, GD5 4 |
+| [[Bucket GD6 — Health & everyday services content\|GD6 1]] | Health articles | PL5 1, GD4 6, GD5 4 |
+| [[Bucket GD5 — Nightlife & scenes content\|GD5 1]] | Venue crowd profiles | PL5 1, GD4 4, GD5 4 |
+| [[Bucket GD5 — Nightlife & scenes content\|GD5 2]] | Scene intros | PL5 1, GD4 3, GD4 4, GD4 5, GD4 7, GD4 8, GD5 4 |
+| [[Bucket GD8 — Freeze directory & pick your onramp\|GD8 2]] | The Freeze hub, two articles and nine onramp pages | PL5 1, GD4 4, GD4 5, GD4 7, GD4 8, GD5 4, GD8 1 |
+| [[Bucket GD10 — Adult layer\|GD10 1]] | The 18+ section: the switch, the law and the beaches | PL5 1, GD4 5, GD5 4 |
+| [[Bucket GD5 — Nightlife & scenes content\|GD5 3]] | Nightlife articles and "where this scene talks" | GD5 1, GD5 2, GD4 6 |
+| [[Bucket GD6 — Health & everyday services content\|GD6 2]] | Everyday services and the refresh calendar | GD6 1 |
+| [[Bucket GD9 — New to… life-transition guides\|GD9 1]] | "Start where you are" and the first five lanes | PL5 1, GD4 3, GD4 5, GD4 7, GD4 8, GD5 4 |
+| [[Bucket GD7 — New to Seattle\|GD7 2]] | Relocation articles | GD7 1 |
+| [[Bucket GD10 — Adult layer\|GD10 2]] | Bathhouses, orgs, leather and kink | GD10 1, GD4 4 |
+| [[Bucket GD9 — New to… life-transition guides\|GD9 2]] | The other five lanes | GD9 1, GD10 2 |
+| [[Bucket GD7 — New to Seattle\|GD7 3]] | The other ten neighborhoods | GD7 1 |
+
+### Wave 5 — Growth
+
+Ships switched off, or adds to what is there.
+
+| Phase | What it does | Waits for |
+|---|---|---|
+| [[Bucket CM2 — Crowd recommendations\|CM2 1]] | Service trades | PL5 1 |
+| [[Bucket CM2 — Crowd recommendations\|CM2 2]] | Recommending | CM2 1, PL5 1 |
+| [[Bucket EV6 — Structured feed import\|EV6 3]] | Feeds read from event pages | EV6 1 |
+| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 1]] | The scanner, its account and its review queue | PL5 1, EV6 2, EV7 1 |
+| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 2]] | Checking listings | EV5 1, EV6 3 |
+| [[Bucket RT3 — Newsletter\|RT3 2]] | This Week in Gay Seattle, drafted and edited | RT3 1, EV7 1 |
+| [[Bucket RT3 — Newsletter\|RT3 6]] | Approving an issue and sending it | RT3 2, RT3 4 |
+| [[Bucket RT1 — Brand & design system\|RT1 4]] | The restyle, page by page | RT1 3 |
+| [[Bucket RT4 — SEO & AI surface\|RT4 3]] | Share images | RT4 1, RT1 3 |
+| [[Bucket RT3 — Newsletter\|RT3 5]] | Past issues on the site | RT3 6 |
+| [[Bucket RT5 — Launch & outreach\|RT5 1]] | The listing kit | PL5 1 |
+| [[Bucket PL3 — Ops hardening\|PL3 2]] | Private visitor counts | PL5 1 |
+| [[Bucket CM2 — Crowd recommendations\|CM2 3]] | Tips and suggesting a business | CM2 2, PL5 1 |
+| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 3]] | Finding new events by search | EV5 1 |
+| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 4]] | A local model and evals | EV5 1 |
+| [[Bucket RT3 — Newsletter\|RT3 3]] | The one-click poll | RT3 6 |
+
+### Wave 6 — Crews
+
+Four large phases behind one switch, which stays off until your go/no-go.
+
+| Phase | What it does | Waits for |
+|---|---|---|
+| [[Bucket CM4 — Crews & looking-for-group\|CM4 1]] | Crews and membership | PL5 1 |
+| [[Bucket CM4 — Crews & looking-for-group\|CM4 2]] | The room | CM4 1, PL5 1 |
+| [[Bucket CM4 — Crews & looking-for-group\|CM4 3]] | Moderation and safety | CM4 2, PL5 1 |
+| [[Bucket CM4 — Crews & looking-for-group\|CM4 4]] | Notifications and the digest | CM4 3, PL5 1 |
+
+### Parked — A second community
+
+Not worth a slot until a second community has someone to run it.
+
+| Phase | What it does | Waits for |
+|---|---|---|
+| [[Bucket PL4 — Multi-community\|PL4 1]] | Many sites on one server | PL5 1, PL5 2 |
+| [[Bucket PL4 — Multi-community\|PL4 2]] | Making a new site | PL4 1, PL2 2 |
+| [[Bucket PL4 — Multi-community\|PL4 3]] | Jobs for every site | PL4 1, PL4 2 |
 
 # What This Document Is
 
@@ -36,6 +220,7 @@ Five tracks. Sizes: **S** ≈ 1–2 working sessions · **M** ≈ a focused week
 - **EV2 — Events public UI.** SUTP 11 plus the real-usage views: Tonight / This Weekend / By Scene / By Neighborhood, month calendar, event detail, series pages ("T4T, 2nd Saturdays" as a page), per-event add-to-calendar — **plus the events distribution surface: per-category ICS export feeds and Event JSON-LD** (kept in this bucket so the events stream is fully self-contained; site-wide SEO stays in RT4). The manual loop (admin-entered → approved → visible) is the gate. *M · needs EV1.*
 - **EV3 — Submission pipeline.** Public submit form (the single-intake rule stated loudly), pending queue, admin review UI polish, submitter feedback. Light UGC — moderated before publish. *S · needs EV1 + accounts (done).*
 - **EV4 — Scheduled jobs.** SUTP 12: `communityfinder_helper` on `honuware_scheduler` — archive past events, token cleanup/hygiene mirror, admin-alerts digest, scheduler service account. *S · needs EV1; platform work (H9) already done.*
+- **EV7 — 18+ events.** *(Added 12/22 from EV6 OQ9.)* An 18+ flag on events and series, the guide's gate in front of them, and a choice saved on the account to see them. Off until you turn it on. *S · needs EV2.*
 - **EV6 — Structured feed import.** *(Added 11/1 per Mason's question whether the bars publish feeds. Numbered after EV5 but runs before it.)* A deterministic importer for the sources that publish machine-readable events: Squarespace event collections, calendar (ICS) feeds with real recurrence expansion, and schema.org event markup. It's polite (robots.txt honored, permission recorded per source, a URL guard against server-side request forgery) and goes through EV1's ingest door. It creates the `scan_runs` audit table EV5 reuses. The 11/1 research checked about 80 sources. It found about fifteen usable ones (four bars, PFLAG, Rain City Soccer, Rendezvous, El Sueñito …), and that RSS rarely carries event dates. *M · needs EV1; EV4 for the schedule; one small honuware change (H14).*
 - **EV5 — AI scanner & freshness verifier.** SUTP 13 plus the brainstorm's verifier role: per-source volatility cadence, scan_runs audit, verify-mode checks (URL alive, dates sane, closure signals) diffing into a review queue — for events *and* guide listings. The month-18 labor answer. **EV6 takes every source with a feed, so EV5 scans only the rest, and reuses EV6's `scan_runs`, fetcher and RSS reader.** *L · needs EV1, EV4, EV6; verification of listings also needs GD2.*
 
@@ -57,7 +242,7 @@ Five tracks. Sizes: **S** ≈ 1–2 working sessions · **M** ≈ a focused week
 
 - **RT1 — Brand & design system.** *(Rescoped 8/5 per Mason's OQ8 answer: centralize design from the start, designer friend (Ryan) involved later.)* A Claude-crafted design built **on the honuware tenant-theming machinery**, not beside it — [[Tenant Theming and Branding]] (KY vault, execution-ready 8/4) defines the token catalog (`--theme-primary/accent/…`, status-tone pairs, `--font-display/heading/body` with fonts-as-per-tenant-data, radii), content slots in `config_secrets` via extended `/api/site_info`, and framework-first placement (D11) with the `@honuware/ui` frontend lift scheduled **on CommunityFinder's clock** (its Phase 8). RT1 therefore = (a) the Beyond the Freeze **token value set** + wordmark/logo/favicon + content-slot values + OG-card design, authored in the same two-layer shape as Ryan's Figma Variables so his later involvement is a value-swap, not a rework — we are literally the theming doc's "prove it with a second studio" made real; (b) the CF-side adoption path: consume the theming machinery when its phases land (KY-first per OQ-T7), with the documented fallback of app-side static branding (exactly how KY runs today) if CF launches first. *S–M · needs the domain/name locked + coordination with the theming doc's phases · decided OQ8.* **Inherited contract (EV2 OQ4, 8/14):** the home-page `<app-upcoming-events-strip>` ships as soon as EV2 completes, whichever of EV2/RT1 lands first — EV2 mounts it directly on the current home page if first (a sanctioned exception to the shared-shell etiquette), or into the slot RT1 provides if the restyle lands first; RT1's home-page design must carry the strip. The RT1 bucket doc inherits this at draft time.
 - **RT2 — Trust & legal pages.** About ("founded and funded by"), listing policy / editorial independence (from GD1's draft), privacy policy, ToS, the counsel review (scoped: MHMDA posture + policies + trademark sanity check; it also carries CM1 OQ11's health-listing question and CM2 §0.2's three referral-framing questions). *S + counsel turnaround · needs GD1, RT1-ish.*
-- **RT3 — Newsletter.** Provider pick, signup from first deploy, Thursday "This Week in Gay Seattle" digest (hand-assembled first, scheduler-assisted later), archive page. The retention spine. *M · needs EV2 live data.*
+- **RT3 — Newsletter.** Signup from first deploy, and a Thursday "This Week in Gay Seattle" email: drafted from the calendar, approved by a person, sent from our own server (12/22: no outside provider by default), with an archive page. The retention spine. *M · needs EV2 live data.*
 - **RT4 — SEO & AI surface (site-wide).** Sitemap, robots.txt allowing OAI-SearchBot/PerplexityBot, Bing Webmaster + Google Search Console registration, OG-image infrastructure via the photo pipeline, structured-data conventions. (Event JSON-LD + ICS feeds moved into EV2 so Stream A is self-contained.) *S · needs a deployable site.* **Inherited contract (EV2 OQ5, 8/14):** EV2 lands **full** per-page metadata for event pages (title/description/canonical/OG tags via a shared `page-meta` helper) if it finishes first — RT4 adopts/extends that helper site-wide rather than redoing it; if RT4 lands first, EV2's pages adopt RT4's convention. Order-independent by design. RT4 keeps sitemap/robots, branded OG-image design, and the prerender/static-rendering call (client-injected OG tags are invisible to non-JS link-preview scrapers). The RT4 bucket doc inherits this at draft time. **Inherited follow-up (EV2 OQ10, 10/29): a pre-launch bundle-size pass.** Page weight affects search ranking, so it belongs with RT4. At EV2's exit the production initial bundle is 870 kB against a 500 kB budget. The pass covers two things:
 	- **The biggest file.** It is 685 kB: Angular itself, plus Angular Material and its toolkit at 303 kB. The honuware UI library is only 28 kB of it.
 	- **Offline demo data in every build.** The app chooses demo or real server while it runs (`environment.useMock`), so every build carries the demo, about 15 kB. The fix is to make that choice at build time: only the `local` build includes the demo, through `fileReplacements`. It touches `app.config.ts`, the three `provide…Access` helpers, and the specs that call them.
@@ -66,7 +251,7 @@ Five tracks. Sizes: **S** ≈ 1–2 working sessions · **M** ≈ a focused week
 ## Track CM — Community (each gated on traction + capacity)
 
 - **CM1 — Feedback loops.** "Report stale / closed / new info" flags on every listing → admin queue; org/venue self-service claim + edit-suggestion flow (admin-approved); reader-tips lane. Community-powered freshness — the cheapest real community feature. *S–M · needs GD3.*
-- **CM2 — Crowd recommendations.** *(New — your 8/5 comment on the services layer.)* Crowdsourced "who's actually good": logged-in users suggest a business and **recommend** existing ones; listings show recommendation counts ("14 people recommend this barber"); optional short moderated tips. Structurally positive (votes, not rants) so the defamation/moderation surface stays tiny; **free-text reviews deferred** to a later go/no-go with counsel; health-category recommendations shown as **unattributed aggregates only** (MHMDA — a user's name must never attach publicly to "recommends this HIV clinic"). This is the scalable answer to the GSBA gap. Mason's caution ("we need to be very careful how we do this," OQ7) is codified as bucket-doc requirements: a design-review gate with Mason before build, a counsel touch on the referral framing, and anti-gaming basics (one recommendation per account per listing, account-age threshold, no self-recommendation by claimed businesses). *M · needs GD2/GD3 + accounts · shape confirmed-with-care, OQ7.*
+- **CM2 — Crowd recommendations.** *(New — your 8/5 comment on the services layer.)* Crowdsourced "who's actually good": logged-in users suggest a business and **recommend** existing ones; listings show recommendation counts ("14 people recommend this barber"); optional short moderated tips. Structurally positive (votes, not rants) so the defamation/moderation surface stays tiny; **free-text reviews deferred** to a later go/no-go with counsel; **health services take no recommendation at all** (CM2 OQ2, decided 12/4). This is the scalable answer to the GSBA gap. Mason's caution ("we need to be very careful how we do this," OQ7) is codified as bucket-doc requirements: a design-review gate with Mason before build, a counsel touch on the referral framing, and anti-gaming basics (one recommendation per account per listing, account-age threshold, no self-recommendation by claimed businesses). *M · needs GD2/GD3 + accounts · shape confirmed-with-care, OQ7.*
 - **CM3 — Event photos.** Platform photo pipeline is built; this adds galleries on events/venues + the consent/no-outing policy. Metro Weekly's proven engagement moat. *S · needs EV2.* **(11/3, Mason: plus an embedded video. Drafted as [[Bucket CM3 — Event photos & video]], now M: galleries on events and series, YouTube/Vimeo click-to-play, a main photo with a series-then-venue fallback. 11/4: it runs in Stream A, and submitters may add a video link and one flyer, behind H15.)**
 - **CM4 — Crews (+ looking-for-group).** *(Named Circles in the brainstorm; renamed by CM4 OQ1.)* The Q7 model as drafted: bounded member-visible rooms, stewards, no global feed, admin-approved creation, never-empty rule, LFG posts inside crews. Counsel gate + traction gate first. *L · needs CM1 maturity + counsel · last.*
 
@@ -76,6 +261,11 @@ Five tracks. Sizes: **S** ≈ 1–2 working sessions · **M** ≈ a focused week
 - **PL2 — Deployment.** The rest of SUTP 15: release packaging (Docker image, `build_linux_release.sh` pattern), AWS (EC2/ECS + RDS + S3/CloudFront), DNS + SES/SPF/DKIM on the purchased domain, `server.env` posture, fixed tenant mode. *M · needs RT1 minimal; gates milestone M3.*
 - **PL3 — Ops hardening.** Admin-alerts digest wired, per-IP rate limits on public endpoints + ingest, RDS backup/restore runbook, privacy-friendly aggregate analytics, demo/mock seed dataset (doubles as screenshots). *S–M · rides PL2.*
 - **PL4 — Multi-community enablement.** SUTP 14, parked until community #2 is real (Tacoma, or the partner-run sister site): control mode, `--create_tenant`, site_meta + admin site-settings page, scheduler fan-out. *M · parked.*
+- **PL5 — Pipeline readiness.** *(Added 12/22.)* What a slot needs to build and walk CommunityFinder, the honuware and `@honuware/ui` re-pin, one walk through everything already built, and cloud slots. *S–M · first of all.*
+
+## Track AD — Admin portal
+
+- **AD1 — Curator tools.** *(Added 12/6.)* Manage Data is for developers only; curators edit in the admin portal. Built. *M.*
 
 # Interface Contracts (what makes parallel work safe)
 
@@ -86,7 +276,7 @@ The streams stay independent because the genuine couplings are pinned here, agre
 3. **Freshness convention.** Every listable table carries `status` + `last_verified_at` (definition owned by GD1); each stream applies it to its own tables; EV5's verifier consumes it generically across streams.
 4. **Shared-file etiquette.** The genuinely shared files are few and small: `web_app.cpp` (endpoint anchors), the CMakeLists source lists, `app.routes.ts`, the app permission seed. Convention: one-line additions, alphabetized, each PR touches only its own stream's lines — merge conflicts become near-impossible.
 5. **URL + permission namespaces.** Stream A owns `/events/*` + `manage_events`; Stream B owns `/guide/*` + `manage_guide`; Stream D owns its community routes + permissions; Streams C/PL own the site chrome. No overlaps.
-6. **CI is the arbiter (PL1).** Every stream lands through the same Actions gates + branch protection. The old single-person division of labor generalizes: each stream owner runs their own local docker gates (with their own Claude sessions if they like); git flows through normal PRs once protection is on; destructive DB ops (`--recreate_database`) stay human-run.
+6. *(12/22: the pipeline now merges its own signed-off items and pushes `master`; pull requests are for people. See PL1.)* **CI is the arbiter (PL1).** Every stream lands through the same Actions gates + branch protection. The old single-person division of labor generalizes: each stream owner runs their own local docker gates (with their own Claude sessions if they like); git flows through normal PRs once protection is on; destructive DB ops (`--recreate_database`) stay human-run.
 
 # Dependency spine (streams view)
 
@@ -126,11 +316,11 @@ Everything after this fans out to independent owners.
 - [x] Initial bucket distillation from both source docs (8/5/2026)
 - [x] Restructured waves → parallel streams per Mason's feedback (8/5/2026)
 - [x] Feedback round 2 folded in — bucket cut locked (OQ1), venues + CI decided, GD9 expanded, RT1 rescoped onto the theming machinery, domain front-runner → beyondthefreeze.com (8/5/2026)
-- [ ] Stream claims (OQ2) + the go-signal for first bucket docs (OQ5)
+- [x] Stream claims (OQ2) + the go-signal for first bucket docs (OQ5) *(8/8 meeting)*
 
 ### 0.2 GD1 — Taxonomy & editorial foundations *(the shared vocabulary every stream consumes)*
 - [x] Bucket doc drafted — [[Bucket GD1 — Taxonomy & editorial foundations]] (8/12/2026; Mason review pending — the vocab lists + conventions are in the doc itself, lock by checking its work items)
-- [ ] Done
+- [x] Done *(12/22: its lists are in the code)*
 
 ### 0.3 Interface contracts locked
 - [x] Venues satellite model confirmed (OQ3, 8/5/2026)
@@ -141,7 +331,7 @@ Everything after this fans out to independent owners.
 - [ ] Done
 
 ### 0.5 Stream claims
-- [ ] Owners named for Streams A–D (OQ2)
+- [x] Owners named for Streams A–D (OQ2)
 - [ ] Content Pool claim board started
 
 # The Work Streams (parallel, one owner each)
@@ -152,21 +342,22 @@ Checkboxes track bucket lifecycle only (**doc** = bucket doc drafted + approved;
 
 The heartbeat end-to-end: schema → endpoints → UI → intake → automation. Self-contained after Phase 0.
 
-- [ ] EV1 doc *(drafted 8/12 → [[Bucket EV1 — Events domain, server]]; approval pending)* · [ ] EV1 done — events domain, server
-- [ ] EV2 doc *(drafted 8/12 → [[Bucket EV2 — Events public UI]]; approval pending)* · [ ] EV2 done — events public UI + ICS/JSON-LD
+- [x] EV1 doc *(drafted 8/12 → [[Bucket EV1 — Events domain, server]])* · [x] EV1 done — events domain, server
+- [x] EV2 doc *(drafted 8/12 → [[Bucket EV2 — Events public UI]])* · [x] EV2 done — events public UI + ICS/JSON-LD
 - [ ] GD4a done — seed ~40 event sources (rides EV1's admin CRUD; *now covered by [[Bucket GD4 — Seed registries load]] §1–§4, drafted 11/1*)
-- [ ] EV3 doc *(drafted 11/1 → [[Bucket EV3 — Submission pipeline]]; approval pending)* · [ ] EV3 done — submission pipeline
-- [ ] EV4 doc *(drafted 11/1 → [[Bucket EV4 — Scheduled jobs]]; approval pending)* · [ ] EV4 done — scheduled jobs
-- [ ] CM3 doc *(drafted 11/3 → [[Bucket CM3 — Event photos & video]]; OQs answered 11/4; moved here from Stream D by its OQ9; owner Levi or Mason)* · [ ] CM3 done — event photos & video *(server side built 11/4; the client is next)*
-- [ ] EV6 doc *(drafted 11/1 → [[Bucket EV6 — Structured feed import]]; approval pending)* · [ ] EV6 done — structured feed import *(before EV5)*
-- [ ] EV5 doc *(drafted 12/4 → [[Bucket EV5 — AI scanner & freshness verifier]]; approval pending; can't start until EV6 is built)* · [ ] EV5 done — scanner & verifier *(fine to start after M3; it's the post-launch labor relief)*
+- [x] EV3 doc *(drafted 11/1 → [[Bucket EV3 — Submission pipeline]])* · [x] EV3 done — submission pipeline
+- [x] EV4 doc *(drafted 11/1 → [[Bucket EV4 — Scheduled jobs]])* · [x] EV4 done — scheduled jobs
+- [x] CM3 doc *(drafted 11/3 → [[Bucket CM3 — Event photos & video]]; OQs answered 11/4; moved here from Stream D by its OQ9; owner Levi or Mason)* · [x] CM3 done — event photos & video *(server side built 11/4)*
+- [x] EV7 doc *([[Bucket EV7 — 18+ events]])* · [ ] EV7 done — 18+ events
+- [x] EV6 doc *(drafted 11/1 → [[Bucket EV6 — Structured feed import]])* · [ ] EV6 done — structured feed import *(before EV5)*
+- [x] EV5 doc *(drafted 12/4 → [[Bucket EV5 — AI scanner & freshness verifier]]; needs EV6)* · [ ] EV5 done — scanner & verifier *(fine to start after M3; it's the post-launch labor relief)*
 
 ## Stream B — Guide & directory structure *(owner: Mason)*
 
 The moat's skeleton: directory schema → guide UI → data load. The editorial content itself lives in the Pool.
 
-- [ ] GD2 doc *(drafted 8/12 → [[Bucket GD2 — Directory data layer, server]]; approval pending)* · [ ] GD2 done — directory data layer (+ `venue_profiles` satellite)
-- [ ] GD3 doc *(drafted 8/12 → [[Bucket GD3 — Guide public UI]]; approval pending)* · [ ] GD3 done — guide public UI (scenes, profiles, neighborhoods, 18+ gate, link-out cards)
+- [x] GD2 doc *(drafted 8/12 → [[Bucket GD2 — Directory data layer, server]])* · [x] GD2 done — directory data layer (+ `venue_profiles` satellite)
+- [x] GD3 doc *(drafted 8/12 → [[Bucket GD3 — Guide public UI]])* · [x] GD3 done — guide public UI (scenes, profiles, neighborhoods, 18+ gate, link-out cards)
 - [ ] GD4b done — seed venues/orgs/health registries *(drafted 11/1 → [[Bucket GD4 — Seed registries load]] §5–§9)*
 - [ ] GD8-flow done — the "pick your onramp" interactive bit (light code assist for the Pool's Freeze content) *(drafted 11/1 → [[Bucket GD8 — Freeze directory & pick your onramp]] §3: a client-only chooser at `/guide/onramp`)*
 
@@ -174,20 +365,20 @@ The moat's skeleton: directory schema → guide UI → data load. The editorial 
 
 Everything between "works locally" and "live, legal, findable."
 
-- [ ] RT1 doc · [ ] RT1 done — brand & design system
-- [ ] RT2 doc · [ ] RT2 done — trust/legal pages + counsel review
-- [ ] PL2 doc · [ ] PL2 done — deployment (AWS/DNS/SES)
-- [ ] RT4 doc · [ ] RT4 done — site-wide SEO/AI surface
-- [ ] RT3 doc · [ ] RT3 done — newsletter *(first issue within 2 weeks of M3)*
-- [ ] PL3 doc · [ ] PL3 done — ops hardening
-- [ ] RT5 ongoing — outreach rounds (post-M3)
+- [x] RT1 doc *([[Bucket RT1 — Brand & design system]])* · [ ] RT1 done — brand & design system
+- [x] RT2 doc *([[Bucket RT2 — Trust & legal pages]])* · [ ] RT2 done — trust/legal pages + counsel review
+- [x] PL2 doc *([[Bucket PL2 — Deployment]])* · [ ] PL2 done — deployment (AWS/DNS/SES)
+- [x] RT4 doc *([[Bucket RT4 — SEO & AI surface]])* · [ ] RT4 done — site-wide SEO/AI surface
+- [x] RT3 doc *([[Bucket RT3 — Newsletter]])* · [ ] RT3 done — newsletter *(first issue within 2 weeks of M3)*
+- [x] PL3 doc *([[Bucket PL3 — Ops hardening]])* · [ ] PL3 done — ops hardening
+- [x] RT5 doc *([[Bucket RT5 — Launch & outreach]])* · [ ] RT5 ongoing — outreach rounds (post-M3)
 
 ## Stream D — Community features *(owner: Mason / John-Michael w/ delegation — starts once Stream B lands GD2/GD3; its owner opens in the Content Pool or pairs on Stream B)*
 
-- [ ] CM1 doc *(drafted 12/4 → [[Bucket CM1 — Feedback loops]]; approval pending)* · [ ] CM1 done — feedback loops (flags / claims / tips)
-- [ ] CM2 doc *(drafted 12/4 → [[Bucket CM2 — Crowd recommendations]]; approval pending; its §0 gates come before any code)* · [ ] CM2 done — crowd recommendations (votes + suggestions; free-text reviews stay a separate go/no-go)
+- [x] CM1 doc *(drafted 12/4 → [[Bucket CM1 — Feedback loops]])* · [x] CM1 done — feedback loops (flags / claims / tips)
+- [x] CM2 doc *(drafted 12/4 → [[Bucket CM2 — Crowd recommendations]]; its gates now come before turning it on)* · [ ] CM2 done — crowd recommendations (votes + suggestions; free-text reviews stay a separate go/no-go)
 - CM3 — event photos & video: **moved to Stream A** (11/4, [[Bucket CM3 — Event photos & video]] OQ9), since nearly all its files are Stream A's.
-- [ ] CM4 go/no-go · [ ] CM4 doc *(drafted 12/4 → [[Bucket CM4 — Crews & looking-for-group]]; approval pending; the go/no-go is its §1)* · [ ] CM4 done — Crews (+LFG), counsel + traction gates
+- [ ] CM4 go/no-go · [x] CM4 doc *(drafted 12/4 → [[Bucket CM4 — Crews & looking-for-group]]; the go/no-go is its §1)* · [ ] CM4 done — Crews (+LFG), counsel + traction gates
 
 ## The Content Pool *(farmable to anyone, page-by-page- This will be a group effort)*
 
@@ -219,7 +410,7 @@ Each item is a standalone mini-doc with no code dependencies on the others; **dr
 	- John-Michael completes PL1 (start thinking about design document for infra + CI stuff)
 # How a Bucket Becomes a Doc
 
-Naming: `Claude\Bucket <ID> — <Name>.md`. Standard structure (so you can review them uniformly): **Context** (links here + to the brainstorm sections it implements) → **Scope: in / out** (explicit non-goals) → **Layered work items** (db_schema → table_helpers → business logic → endpoints → client → content, checkboxes, tests named per item) → **Gates** (docker suite + count floor, `ng build` both configs, vitest, manual browser loop where relevant) → **Open Questions** (numbered, in-doc). Build conventions inherit from SUTP (layering, tests, docker gates, anchors). Bucket docs are written to be **farmed out**: each is executable standalone by one owner (plus their own Claude session) without reading the other bucket docs — anything cross-cutting an owner needs is in this outline's Interface Contracts. With multiple owners, SUTP's single-person division of labor generalizes: each owner runs their stream's local gates, git flows through PRs under PL1's branch protection, and destructive DB ops (`--recreate_database`) stay human-run.
+Naming: `Claude\Bucket <ID> — <Name>.md`. *(12/22: work items are now pipeline phases: `### Phase N — Title`, a **Touches** line, numbered subsections, a walkthrough, Decisions and a **Done when** block. PL5 is a short example. The rest of this paragraph is the August version.)* Standard structure (so you can review them uniformly): **Context** (links here + to the brainstorm sections it implements) → **Scope: in / out** (explicit non-goals) → **Layered work items** (db_schema → table_helpers → business logic → endpoints → client → content, checkboxes, tests named per item) → **Gates** (docker suite + count floor, `ng build` both configs, vitest, manual browser loop where relevant) → **Open Questions** (numbered, in-doc). Build conventions inherit from SUTP (layering, tests, docker gates, anchors). Bucket docs are written to be **farmed out**: each is executable standalone by one owner (plus their own Claude session) without reading the other bucket docs — anything cross-cutting an owner needs is in this outline's Interface Contracts. With multiple owners, SUTP's single-person division of labor generalizes: each owner runs their stream's local gates, git flows through PRs under PL1's branch protection, and destructive DB ops (`--recreate_database`) stay human-run.
 
 # Open Questions
 
@@ -266,6 +457,12 @@ Naming: `Claude\Bucket <ID> — <Name>.md`. Standard structure (so you can revie
 	- Claude- **Endorsed — go with `beyondthefreeze.com`** (unregistered as of the 8/1 sweep; the land-rush warning stands, so buy it this week). Three things tipped me off my earlier antifreezeseattle lean: (1) **it restores your original two-axis dream on a single apex** — `gay.seattle.beyondthefreeze.com`, then `gay.portland.…`, `trans.seattle.…` with partners — no per-city domain purchases, ever; (2) **your team is already planning around it** — the KY [[Tenant Theming and Branding]] doc records CommunityFinder as `gay.seattle.beyondthefreeze.com` (8/4) and resolved its tenant-granularity question around exactly this shape (tenant per subdomain, own database each, zero new honuware work) — this outline was the document out of step; (3) as a brand, "Beyond the Freeze" trades Antifreeze's punchy-noun energy for a warmer, mission-forward read that names the arc — past the Freeze, into community — which fits a site whose wedge is belonging ("antifreeze" survives as tagline vocabulary). Optional $12 defensive: also register `antifreezeseattle.com`, since it's been discussed in writing. Brand references in both docs now read Beyond the Freeze, marked final-when-purchased — say when it's bought and I'll close Q1/OQ10 everywhere.
 
 # Change Log
+
+- **12/22/2026 (v0.7)** — **Everything left is now a pipeline phase,** 73 of them, in the order above.
+	- New docs: [[Bucket EV7 — 18+ events]], [[Bucket RT1 — Brand & design system]], [[Bucket RT2 — Trust & legal pages]], [[Bucket RT3 — Newsletter]], [[Bucket RT4 — SEO & AI surface]], [[Bucket RT5 — Launch & outreach]], [[Bucket PL2 — Deployment]], [[Bucket PL3 — Ops hardening]], [[Bucket PL4 — Multi-community]] and [[Bucket PL5 — Pipeline readiness]].
+	- Recut into phases: EV5, EV6, CM2, CM4, GD4 to GD10, PL1 and AD1.
+	- Unanswered questions took their recommendation or became a setting, and each doc says which. CM4 OQ15 is the only one still open.
+	- Built buckets are ticked, and the setup doc's Phases 10 to 15 point at the buckets that replaced them.
 
 - **12/4/2026 (v0.6.3)** — **CM4 is now "Crews"** (its OQ1). The doc is renamed to [[Bucket CM4 — Crews & looking-for-group]], and the CM4 entries here follow. Mason answered its twelve open questions: eleven decided, OQ5 (the traction thresholds) explained and still open, and two new ones (OQ13 reactions, OQ14 what emails say).
 	- **H17 is withdrawn:** CM4 OQ10 keeps community bans in the app, so no honuware change is proposed for CM4.

@@ -43,7 +43,7 @@ This bucket adds six pages an administrator can edit, a record of who agreed to 
 2. **Nothing publishes itself.** The seed puts each text in as a draft. Until one is published, its address says the page isn't ready and the footer doesn't link it.
 3. **Agreeing happens at the first sign-in, not inside the register form.** honuware's register endpoint gives the app no part of the request, and `hw-register` has no place for a checkbox. So the register page says what you'll be asked, and the first sign-in asks it. That also covers accounts made by an administrator, accounts that existed before, and Google or Microsoft sign-ins later. Browsing never asks.
 4. **The server enforces it.** With the setting on, a member who hasn't agreed can browse and sign out, but can't submit, report while signed in, or claim. Reports sent while signed out don't ask.
-5. **Two different ages.** The minimum age here is for having an account (default 18). EV7's "I'm 18 or older" is about seeing 18+ events. EV7 may treat a recorded agreement at a minimum age of 18 or more as that answer.
+5. **Two different ages.** The minimum age here is for having an account (default 18). EV7's "I'm 18 or older" is about seeing 18+ events. The two are separate answers: agreeing to the terms never switches 18+ events on (EV7 pin-down 8).
 6. **Deleting is real.** Rows about the person go. Rows the site needs lose their link to the person and any personal text. A test fails when a new column points at a person and has no rule.
 
 ## Every place that points at a person

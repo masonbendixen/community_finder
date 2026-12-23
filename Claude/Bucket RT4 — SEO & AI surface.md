@@ -74,7 +74,7 @@ Every public page tells search engines, link previews and assistants what it is.
 
 - [ ] The last row applies only if RT2 Phase 1 has merged. If it hasn't, leave it out and say so in the hand-over.
 - [ ] Descriptions are plain text of at most 160 characters, cut at a word, with Markdown taken out.
-- [ ] Pin-down 2 holds for every 18+ row. The test for events and series reads the `adult` column only if it exists. If EV7 Phase 1 has merged, use its visibility rule, so an event at 18+ through its series counts too.
+- [ ] Pin-down 2 holds for every 18+ row. The test for events and series reads the `adult` column only if it exists. If EV7 Phase 1 has merged, use its visibility rule (`Events::EventMayAppear` and `Events::SeriesMayAppear`), so an event at 18+ through its series counts too.
 - [ ] A draft, an event that isn't approved, a hidden page and an id or slug that doesn't exist get the "not found" answer from Phase 4: status 404, `noindex`, the site's title. A curator's preview address is treated the same way.
 - [ ] Signed-in and account pages (`/login`, `/register`, `/verify`, `/account`, `/admin`, `/agree`) are `noindex`.
 - [ ] Past events keep their page and lose nothing. A closed venue keeps its page, and its description says it's closed.

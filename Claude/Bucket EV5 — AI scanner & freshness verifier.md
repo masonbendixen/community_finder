@@ -632,7 +632,7 @@ On a blank slot database with the test helper's `populate_sample_data`. The mode
 - C3 *(judge, hard)* Nothing the model or a page says can publish, approve or change a public event without a curator while the hold is on. The one exception is a cancellation, which only takes an event off.
 - C4 *(judge, hard)* The worker can't spend past the monthly limit, through retries, timeouts or a long pass, and the API key never reaches the server, the database, a log line or an error message.
 - C5 *(judge)* The stand-in model and pages can't run in production mode, and the scanner's account can do nothing but fetch work and post results.
-- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C7 *(command)* The latest walkthrough run's Expects all held.
 - C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -729,7 +729,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Leave th
 - C2 *(command)* `communityfinder_tests --gtest_filter=*Freshness*:*ListingCheck*:*ListingVerification*:*NewsMonitor*:*Finding*:*ScheduledJob*` passes. The tests cover all seven tables at each cadence's edge, and the lists in 2.3 and 2.4.
 - C3 *(judge, hard)* With `scanner_enabled` off, the due list, **Mark verified** and the reminder work for all seven tables, guide pages and venue profiles included, and nothing is fetched.
 - C4 *(judge, hard)* At the default setting, only a person's click ever moves `last_verified_at_us`, and no listing's status changes without **Accept**.
-- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -821,7 +821,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Search, 
 - C2 *(command)* `communityfinder_tests --gtest_filter=*SearchTerm*:*SearchClient*:*SearchSettings*:*DiscoveredPage*:*ScannerPass*` passes. The tests cover the lists in 3.3 and 3.4, with no network.
 - C3 *(judge, hard)* No search result's title, snippet or rank is written to the database, a run's details or a log. Every stored event field comes from the page we fetched.
 - C4 *(judge, hard)* Neither the month's searches nor the dollar limit can be passed, and with `search_enabled` off no search is made.
-- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 

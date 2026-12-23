@@ -68,7 +68,7 @@ GD10 says the same thing from its side: adult events "have no 18+ flag yet", and
 2. **What counts as 18+.** The hint in every editor and on the submit form is: "Nudity, sex, kink, or an adult venue's own event. A 21+ bar night or a drag show isn't 18+ by itself."
 3. **One rule decides, in one place: `Events::EventMayAppear`** (`business_logic/events/event_visibility.{h,cpp}`). It answers "may this event appear here?" for one event, one place and one viewer.
 	- The places are `kList`, `kOwnPage`, `kCalendarFeed`, `kNewsletter`, `kSitemap` and `kShareCard`. It covers everything that decides it: the status (approved, or archived inside the past-events window where the place shows past events), the **List 18+ events** switch, and the 18+ mark.
-	- **`RT3 2` (newsletter), `RT4 1` (sitemap and page heads) and any later list call this rule** and never test `adult` or the status themselves. For those three places an 18+ event is always a no.
+	- **`RT3 2` (newsletter), `RT4 1` (sitemap and page heads) and any later list call this rule** and never test `adult` or the status themselves. For the calendar feed, the sitemap and the share card an 18+ event is always a no. For the newsletter it's a no unless `RT3 2`'s own setting asks for them.
 	- Series have the same rule, `Events::SeriesMayAppear`.
 	- An event **is 18+** when `events.adult` is true, or its series' `series.adult` is.
 	- `Events::AdultVisibility` has three values: `kHide` (the default everywhere), `kInclude`, and `kGate` (one event or series opened by its link).
@@ -85,7 +85,7 @@ GD10 says the same thing from its side: adult events "have no 18+ flag yet", and
 	| An event's or series' own page, from a link | Behind the 18+ gate | Opens |
 	| The subscription feed (`/api/events/feed.ics`), filtered or not | Never in it | Never in it: a calendar app isn't signed in |
 	| One event's "Add to calendar" file | Works from behind the gate, titled as on the page | Works |
-	| Structured data, the description and the share card | None. The tab title is "18+ event", with `noindex` | The same: a crawler never signs in |
+	| Structured data, the description and the share card | None. The title is "18+ event | {site name}", with `noindex` | The same: a crawler never signs in |
 	| Photos | Served once the event is public, as adult venues' photos are | The same |
 	| "These listed events look similar", after submitting | An 18+ event is left out | Left out |
 	| Admin: the review queue, search and editors | Always shown, with the badge | — |
@@ -94,6 +94,11 @@ GD10 says the same thing from its side: adult events "have no 18+ flag yet", and
 5. **An event's 18+ mark is set when it's created, then belongs to the curator.** In order: what the item says; else the source's **18+ by default**; else whether its venue's guide profile is 18+. A later import never changes it, in either direction.
 6. **Answers that differ by person mustn't be shared by a cache.** The list, past, series and detail endpoints send `Cache-Control: private, no-cache`. `feed.ics` keeps its one-hour cache, since it's the same for everyone.
 7. **The gate's words change for events.** It says "This event is for people 18 and older" and takes a decliner back to `/events`. It keeps its promise that the answer isn't sent anywhere, which stays true. A yes at either gate counts for both until the tab closes, since it's one stored key today (`cf_adult_ok`).
+8. **How this fits with the terms and the minimum age** ([[Bucket RT2 — Trust & legal pages]], `RT2 1`). They're two separate answers, and either can be built first.
+	- `RT2 1` asks "I'm {minimum_age} or older" to **have an account that sends things in**, and keeps it with the version of the terms. This setting says "and **I want to see** 18+ events". Being old enough isn't the same as wanting them.
+	- **Neither stands in for the other.** Agreeing to the terms never turns 18+ events on. Turning them on never counts as agreeing to the terms. Neither reads the other's table, so a minimum age set below 18 can't let someone into 18+ events.
+	- The setting's words are the same whether or not someone has agreed to the terms. It isn't behind `TERMS_REQUIRED`, because it's about reading, not sending something in.
+	- Both add one line under the form on `/register`. Whichever merges first makes our page around `RegisterComponent`; the second adds its line to that page. With both on, the terms line comes first.
 
 # Implementation plan
 
@@ -137,7 +142,8 @@ A curator can mark an event, a series or a whole source as 18+. Until an admin t
 - [ ] An "18+" badge (words, not only color) on `event-row`, calendar entries, series rows, the event and series pages, the review queue, and "My submissions".
 - [ ] `event-detail` and `series-detail` wrap their body in `app-adult-gate`. The gate takes its words and its way back as inputs, with today's guide wording as the default, so no guide page changes.
 - [ ] The line "18+ events are hidden." under the lists, the calendar, the series index and the guide strips, when `adult_hidden` is true. A guide strip with nothing else to show says the line instead of "Nothing on the calendar here in the next six weeks."
-- [ ] `PageMeta`: for an 18+ event or series the tab title is "18+ event · {site name}" (or "18+ series"), with `<meta name="robots" content="noindex">` and no description, share tags, image or structured data. It's the same before and after the gate, and the next page clears it.
+- [ ] The page head for an 18+ event or series: the title is "18+ event | {site name}" (or "18+ series | {site name}"), honuware's form, with `<meta name="robots" content="noindex">` and no description, share tags, image or structured data. It's the same before and after the gate, and the next page clears it.
+	- Use whichever is there. If `RT4 1` hasn't merged, this goes in `PageMeta` (`core/utils/page-meta.ts`), for these two titles only. If it has, `PageMeta` is gone: the server's page tags already treat a row whose `adult` is true this way, so switch them, and the site index, to `EventMayAppear` and `SeriesMayAppear`, and add no head code in the browser.
 - [ ] The event editor, the series editor and the submit form gain a checkbox, **This is an 18+ event** (**This is an 18+ series**), with pin-down 2's hint. The event source editor gains **18+ by default**, with the hint "New events from here start as 18+."
 - [ ] With the switch off, the submit form's hint adds "We aren't listing 18+ events yet, so it may wait."
 - [ ] An **18+ events** card on Site settings (`/admin/settings`): the **List 18+ events** checkbox and the sentence "When this is off, events marked 18+ aren't public anywhere."
@@ -162,7 +168,7 @@ On a blank slot database. First run the test helper's `populate_sample_data`. Ma
   - Expect: Neither shows "Rope Basics Workshop".
 - B4. Open the event's address again.
   - Expect: A page says this event is for people 18 and older, with **I'm 18 or older** and **Take me back**.
-  - Expect: The browser tab says "18+ event", not the event's name.
+  - Expect: The browser tab starts "18+ event", and doesn't have the event's name.
 - B5. Click **Take me back**.
   - Expect: You're on `/events`.
 - B6. Open the address again and click **I'm 18 or older**.
@@ -189,7 +195,7 @@ On a blank slot database. First run the test helper's `populate_sample_data`. Ma
 - C2 *(command)* `communityfinder_tests --gtest_filter=*Adult*:*EventVisibility*:*EventHelper*:*SubmissionHelper*:*PhotoVisibility*:*PopulateSampleData*:*IcsFeed*` passes. The tests cover every row of pin-down 4 with the switch on and off, and pin-down 5's order.
 - C3 *(judge, hard)* No public response, page head, calendar feed or photo gives a signed-out visitor an 18+ event's name or details with the switch off. With it on, only the event's or series' own address does, and its page shows the gate first. Every read of events in the code was checked, not only the ones listed here, and each goes through `EventMayAppear` or the visibility it picks.
 - C4 *(judge)* The guide's gated pages behave and read exactly as before.
-- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -211,6 +217,7 @@ A signed-in member can turn on "I'm 18 or older and want to see 18+ events" in M
 - [ ] `ResolveAdultVisibility(transaction, session, settings)`: `kInclude` only when the switch is on, the person is signed in, and their row exists. Otherwise `kHide` for lists and `kGate` for one event or series. The endpoints from 1.4 use it.
 - [ ] Turning the switch off hides 18+ events from members too, and keeps their rows for when it's back on.
 - [ ] Merging two accounts keeps a yes if the account being kept has it, and otherwise drops it. If honuware's person merge isn't in the pin yet, note it in the code beside the table for `PL5 2`.
+- [ ] If `RT2 2` has merged, add this table to its rules for data about a person: deleted with the account, and in the member's download. Its test fails without a rule. If it hasn't, its own test will ask for one.
 - [ ] No log line names the person or the choice.
 - [ ] Tests: the four combinations of switch and row; signed out; an expired session reads as signed out.
 
@@ -225,7 +232,7 @@ A signed-in member can turn on "I'm 18 or older and want to see 18+ events" in M
 - [ ] "18+ events are hidden." gains, for a member, a link **Show them** to the card, and for a signed-out visitor, "Members can turn them on." with a sign-in link that comes back.
 - [ ] The gate shows a signed-in member "Turn on 18+ events in My Account to skip this."
 - [ ] A member with it on passes the event and series gates with no question. The guide's gate still asks.
-- [ ] Registration: `/register` becomes a small page of ours around the library's `RegisterComponent`. While `available` for visitors (`adult_events_listed` from `/api/events/settings`), it shows under the form: "18 or older? Once you've signed in, you can turn on 18+ events in My Account." Nothing is asked or stored there.
+- [ ] Registration: `/register` is a small page of ours around the library's `RegisterComponent`. If `RT2 1` has already made one, use it and put this line after its terms line; if not, make it. While `available` for visitors (`adult_events_listed` from `/api/events/settings`), it shows under the form: "18 or older? Once you've signed in, you can turn on 18+ events in My Account." Nothing is asked or stored there.
 - [ ] After signing out, no 18+ event is left on screen or in memory.
 - [ ] The mock store keeps the setting. Specs: the card's states, the 409, the links, the gate skipped for events and not for the guide, the registration note shown and hidden.
 
@@ -249,7 +256,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - B2. In the signed-out window, open `/events`.
   - Expect: It isn't listed, and the line offers signing in.
 - B3. Open `/register`.
-  - Expect: A note under the form says 18+ events can be turned on in My Account.
+  - Expect: A line under the form says you can turn on 18+ events in My Account once you've signed in.
 **Part C: turning it off**
 - C1. In Ari's window, open `/account`, untick the box, then open `/events`.
   - Expect: "Rope Basics Workshop" is gone from the list.
@@ -262,7 +269,8 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 #### 2.7 Decisions
 - The choice is saved only when a member turns it on, and deleted when they turn it off (setting: none, pin-down 1).
 - It's offered only while 18+ events are listed (setting: `adult_events_listed`, default off).
-- Registration points to the setting instead of adding a box to the form. The library's register form has no place for one, and the account doesn't exist until its email is confirmed, so the answer would have to be parked somewhere first. If the library's form gains extra fields for `RT2 1`'s terms box, a real checkbox is a small follow-up (setting: none, an engineering choice).
+- Registration points to the setting instead of adding a box to the form. The library's register form has no place for one, and the account doesn't exist until its email is confirmed, so the answer would have to be parked somewhere first. `RT2 1` handles its terms the same way (setting: none, an engineering choice).
+- This choice and `RT2 1`'s terms and minimum age are kept apart, and neither waits for the other (setting: none, pin-down 8).
 - The setting doesn't open the guide's gate, because Mason's answer is about events and GD3 OQ1 still covers the guide (setting: none, an engineering choice).
 
 **Done when** (agentic development plan, D17)
@@ -270,7 +278,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - C2 *(command)* `communityfinder_tests --gtest_filter=*AdultEventOptIns*:*AdultVisibility*:*EventPreferences*:*EventHelper*` passes. The tests cover the lists in 2.3 and 2.4.
 - C3 *(judge, hard)* The choice can be read or changed only by the person it belongs to. It's in no admin page, log line, URL or shared cache, and turning it off leaves no record of it.
 - C4 *(judge)* For a signed-out visitor nothing about 18+ is sent to the server or kept past the tab, on events or in the guide.
-- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -279,7 +287,6 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 1. **Add this to counsel's list for RT2:** a member can save "I'm 18 or older and want to see 18+ events" on their account. We store that one yes and its date. Does the privacy policy's draft wording cover it, and is anything more needed under Washington's health-data law?
 2. **Turn on List 18+ events** in Site settings when you're happy with the answer.
 3. **Then turn on Pan Eros** (with **18+ by default** ticked, and "Retail Hours" left out) and **Club Z**, in Event sources.
-4. **Tell RT2's author** that `adult_event_opt_ins` belongs in "download my data". Deleting an account already removes it.
 
 # Open Questions
 

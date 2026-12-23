@@ -490,7 +490,7 @@ On a blank slot database. Run the test helper's `populate_sample_data` first: `s
 - C3 *(judge, hard)* No feed address, redirect or stand-in path can make the server request a private address. Every real request has `webOnly` on, every redirect hop is a new guarded request, and the stand-in sites can't answer in production.
 - C4 *(judge, hard)* No database transaction is open while a feed is fetched, and a run that lost its work item writes no events.
 - C5 *(judge)* A curator's edits to an imported event's venue, tags, series and all-day hours survive the next import.
-- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C7 *(command)* The latest walkthrough run's Expects all held.
 - C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -571,7 +571,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Make two
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
 - C2 *(command)* `communityfinder_tests --gtest_filter=*FeedSettings*:*FeedImporter*:*ScanRuns*:*EventSources*:*ScheduledJob*:*JobCatalog*` passes. The tests cover the list in 2.3.
 - C3 *(judge, hard)* With `feed_import_enabled` off, no scheduled path makes a request to any source. With it on, one slow or broken source can't stop the others or hold a transaction open.
-- C4 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C4 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C5 *(command)* The latest walkthrough run's Expects all held.
 - C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 

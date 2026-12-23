@@ -193,7 +193,7 @@ Nothing to see: this repo has no site of its own to open. Phase 2 walks these pa
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
 - C2 *(command)* `npm run lint` passes, with the layering rule covering both new entry points.
 - C3 *(command)* `node -e "const v=require('./projects/honuware-ui/package.json').version;process.exit(v==='0.9.0'?0:1)"` exits 0.
-- C4 *(judge, hard)* Nothing read from the server can become markup, a real CSS property, or a request to an address that isn't `https://` or our own font route.
+- C4 *(judge, hard)* Nothing read from the server can become markup, a real CSS property, or a request to an address that isn't `https://` or one of our own font and image routes (`/api/site_font_face/`, `/api/site_asset/`). *As built 12/23/2026: changed 12/23/2026 by the hourly checkup's decision, because honuware serves a site's own favicon and logo from `/api/site_asset/`; Mason can have it otherwise at review.*
 - C5 *(judge, hard)* An app that doesn't call `provideHonuwareTheming()` behaves exactly as on 0.8.0: no removed or renamed export, and no new required member on an existing interface.
 - C6 *(judge)* No Knotty Yoga word, route or global style class is left in the lifted code.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `npm\s+publish`

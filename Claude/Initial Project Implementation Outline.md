@@ -39,7 +39,7 @@ Please create a plan with phases of implementation. Within each phase, please re
 
 73 pipeline phases, each with its requirements, a walkthrough and a **Done when** block. No CommunityFinder item has run in the pipeline yet, so **PL5 Phase 1 goes first**: without it, no slot can make a database or open the site.
 
-**What can finish by Jan 3:** probably not all 73. Knotty Yoga finished about 27 full items in the six days to 12/22, on four slots and up. CommunityFinder has two, and by default it waits behind Knotty Yoga. The waves are in the order I'd spend the credits: Waves 1 to 3 get the site ready to launch, Wave 4 fills it, and Waves 5 and 6 can wait.
+**What can finish by Jan 3:** probably not all 73. The VAMP plan finished 25 full items in the six days to 12/22, on four slots and up. CommunityFinder has two, and by default it waits behind Knotty Yoga. The waves are in the order I'd spend the credits: Waves 1 to 3 get the site ready to launch, Wave 4 fills it, and Waves 5 and 6 can wait.
 
 **Your sign-offs set the pace.** A phase can't start until the ones it waits for have merged, and each merge needs your tick. The longest chain is seven deep.
 
@@ -336,7 +336,7 @@ Everything after this fans out to independent owners.
 
 # The Work Streams (parallel, one owner each)
 
-Checkboxes track bucket lifecycle only (**doc** = bucket doc drafted + approved; **done** = implemented/published, gates green). Buckets inside a stream run top-to-bottom — that's where the lower-layers-first rule lives; the streams themselves run concurrently.
+Checkboxes track bucket lifecycle only (**doc** = bucket doc written; *12/22: queuing a phase is your approval of it*; **done** = implemented/published, gates green). Buckets inside a stream run top-to-bottom — that's where the lower-layers-first rule lives; the streams themselves run concurrently.
 
 ## Stream A — Events engine *(owner: Levi)*
 
@@ -378,7 +378,7 @@ Everything between "works locally" and "live, legal, findable."
 - [x] CM1 doc *(drafted 12/4 → [[Bucket CM1 — Feedback loops]])* · [x] CM1 done — feedback loops (flags / claims / tips)
 - [x] CM2 doc *(drafted 12/4 → [[Bucket CM2 — Crowd recommendations]]; its gates now come before turning it on)* · [ ] CM2 done — crowd recommendations (votes + suggestions; free-text reviews stay a separate go/no-go)
 - CM3 — event photos & video: **moved to Stream A** (11/4, [[Bucket CM3 — Event photos & video]] OQ9), since nearly all its files are Stream A's.
-- [ ] CM4 go/no-go · [x] CM4 doc *(drafted 12/4 → [[Bucket CM4 — Crews & looking-for-group]]; the go/no-go is its §1)* · [ ] CM4 done — Crews (+LFG), counsel + traction gates
+- [ ] CM4 go/no-go · [x] CM4 doc *(drafted 12/4 → [[Bucket CM4 — Crews & looking-for-group]]; the go/no-go is in its Your steps)* · [ ] CM4 done — Crews (+LFG), counsel + traction gates
 
 ## The Content Pool *(farmable to anyone, page-by-page- This will be a group effort)*
 

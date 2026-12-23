@@ -137,7 +137,7 @@ A developer editing a row in Manage Data picks a status, kind or cadence from a 
 - [x] It is safe to run twice: an enum that exists is left as it is, and values its check has gained are added. *As built:* as planned.
 - [x] `PopulateAppTables` calls it after `PopulateAdminMetadata`. *As built:* as planned.
 - [x] An app migration, `<next>_admin_enums`, calls the same function, so an existing database gets the dropdowns with `--migrate`. It does nothing on a database the seed already gave them. *As built:* `0003_admin_enums`. Where a behind database lacks a column's info row, the migration skips that list so it can finish; the seed still refuses.
-- [x] A fixed-list column with no `admin_column_data_info` row fails the seed, naming the column. *As built:* as planned (`AFixedListWithoutItsColumnInfoFailsTheSeedByName`). The column hints no longer repeat the lists.
+- [x] A fixed-list column with no `admin_column_data_info` row fails the seed, naming the column. *As built:* as planned (`AFixedListWithoutItsColumnInfoFailsTheSeedByName`). No column hint types a list out; the reject reason's, the one text box, is read from its check.
 
 #### 1.3 Tests
 - [x] `create_app_tables_test.cpp`, `CreateAppTablesTest.EveryFixedListHasItsDropdown`: for every not-null fixed list in `MakeDatabaseInfo`, the enum exists, is linked to that column, and lists exactly the check's values in order. It is generic, like `CheckboxesStartAsTheirColumnDefaults`, so a future column is covered. It asserts at least 30 lists were seen. *As built:* as planned.
@@ -287,7 +287,7 @@ One command fills a database from files in the repo: listings, event sources, se
 
 	A row that was there and matches its file is only counted. One that differs is named with the columns that differ, so a person can carry a correction over by hand.
 - [x] A refusal: `This database holds the sample data, so nothing was loaded. Load the registry into a database without it.` A failure: `Registry not loaded, nothing was changed.` and the problem. *As built:* as planned.
-- [x] `data/README.md` documents the format, the research rule and the commands. `CLAUDE.md` gets a short "Registry and content files" section pointing to it. *As built:* as planned, and a test holds the README to every key.
+- [x] `data/README.md` documents the format, the research rule and the commands. `CLAUDE.md` gets a short "Registry and content files" section pointing to it. *As built:* as planned, and tests hold the README to every key and every vocabulary slug.
 
 #### 1.10 Tests
 - [x] `front_matter_test.cpp` (`FrontMatterTest`): every allowed form, CRLF, a byte order mark, and an error with its line for each forbidden form. *As built:* as planned.

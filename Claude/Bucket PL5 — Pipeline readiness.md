@@ -191,7 +191,7 @@ Today a member or curator who uploads a photo never sees it in the header, and e
 - [x] Another person's `people` photo still gets today's refusal, with the same status and text, whether or not that photo exists. *As built 12/22/2026: refused before anything is looked up (`1889d76`).*
 - [x] Signed out is still 401. Tables on the public list and an admin's reads don't change. *As built 12/22/2026: as planned (`1889d76`).*
 - [x] With no photo of their own, the answer is 404, as an admin gets today. *As built 12/22/2026: as planned (`1889d76`).*
-- [x] `get_photo.cpp` has the same refusal. Apply the same rule there, through one shared helper. *As built 12/22/2026: `MayReadPhoto`, in `photo_access.cpp` (`1889d76`).*
+- [x] `get_photo.cpp` has the same refusal. Apply the same rule there, through one shared helper. *As built 12/22/2026: `MayReadPhoto`, in `photo_access.cpp` (`1889d76`). `has_photo.cpp` uses it too, for a row of `people` (`59cee61`).*
 - [x] The answer for a `people` photo is never marked cacheable by a shared cache. *As built 12/22/2026: `private, no-cache`, on the 404 for no photo too (`9794b82`). An app that puts `people` on its own public list still gets the public answer, as before (`1889d76`).*
 
 #### 2.12 Tests

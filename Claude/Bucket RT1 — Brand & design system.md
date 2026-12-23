@@ -177,7 +177,7 @@ Any app on `@honuware/ui` can load a site's look at startup and give its admins 
 - [x] Styles use `--theme-*` roles and Material's system colors only, with no class from Knotty Yoga's global stylesheet (`din`, `surface-card`, `notice`). *As built 12/23/2026: as planned (`939acb0`).*
 
 #### 1.5 Tests and version
-- [x] Port the specs of all four pieces. Add specs for: a removed value is removed from the page; a failed fetch; a hostile font address and family name; a contrast warning; each editor signed out and as a member. *As built 12/23/2026: as planned (`47b46f2`, `2c6d1ac`, `073c02c`, `939acb0`).*
+- [x] Port the specs of all four pieces. Add specs for: a removed value is removed from the page; a failed fetch; a hostile font address and family name; a contrast warning; each editor signed out and as a member. *As built 12/23/2026: as planned (`47b46f2`, `2c6d1ac`, `073c02c`, `939acb0`, `166b41c`).*
 - [x] `projects/honuware-ui/package.json` says `0.9.0`, and the README has a **Theming** section showing how an app turns it on. Don't tag or publish. *As built 12/23/2026: as planned (`89f6596`). Not tagged or published.*
 - [x] `npm pack` of the built library holds both entry points, and the built `theming` file has no `@angular/material` in it. *As built 12/23/2026: checked on `89f6596`: the package holds both, and the built `theming` file has no `@angular/material`.*
 

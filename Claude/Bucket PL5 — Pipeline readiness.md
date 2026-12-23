@@ -439,7 +439,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
   - 3.2: payments and provider sign-in stay off, merging accounts has this app's rules, and submissions and approved claims survive it
   - 3.2: the permission matrix and public-route list cover honuware's new routes, and its new migrations run on an old database
   - 3.3: `@honuware/ui` is 0.8.0, so the show-password buttons are named for a screen reader
-  - 3.4: the open hand checks are matched to walkthrough steps, and the walkthrough walked all of them
+  - 3.4: the open hand checks are matched to walkthrough steps and every step was walked; parts of those checks are left out and stay open
   - 3.5: registering leads to a page that says to check your email, and the account pages say what to do next
   - 3.5: the forgotten-password bug is filed as a finding, not fixed
 - Choices made without asking:

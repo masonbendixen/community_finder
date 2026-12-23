@@ -320,7 +320,7 @@ Each failure names the page, the rule and the line. All failures are reported, n
 #### 1.13 The evidence
 - [x] A page or profile with a rules row and no evidence file fails. *As built:* as planned.
 - [x] Every claim's `text` is in the body word for word (for a profile, in `crowd_vibe` or `closure_note`), its `source` is in the front matter's or row's `sources`, and its `excerpt` is 1 to 40 words. *As built:* as planned; the words must be within one paragraph, list item or table row.
-- [x] Every paragraph, list item or table row with a dollar amount, a percentage, a clock time, a phone number or a year holds at least one claim. *As built:* as planned. An "as of" date holds a year, so that paragraph needs a claim too.
+- [x] Every paragraph, list item or table row with a dollar amount, a percentage, a clock time, a phone number or a year holds at least one claim. *As built:* as planned. An "as of" date holds a year, so that paragraph needs a claim too. Help lines (988), seven-digit numbers and times in words (noon) count.
 - [x] `verified_on` is the latest `read_on`, and no `read_on` is more than 14 days before it. *As built:* as planned. An unverified venue with no `verified_on` has no date to compare.
 - [x] `needs_a_person` entries have all three fields filled. *As built:* as planned.
 

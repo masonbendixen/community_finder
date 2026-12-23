@@ -285,7 +285,7 @@ The hand checks still open in eight built buckets become one recorded walkthroug
 | GD2 6.3 | G1 to G4 | Scene tags and links on a profile: left out to keep the run short |
 | GD3 4.3 | G1 to G5, I1 | The offline demo, scenes, organizations, neighborhoods and declining the 18+ question: left out to keep the run short |
 
-Those eight items stay open in their own docs for what the third column names.
+Those nine items stay open in their own docs for what the third column names.
 
 #### 3.5 Fixes
 - [x] Fix each small bug found (one screen or one endpoint, no schema change), with a test that fails without the fix. *As built 12/23/2026: one: registering led to the login page and said nothing about the email to open. It now leads to `/check-email`, with a spec that registers and lands there.*

@@ -149,37 +149,37 @@ GD1 §6's voice: warm, direct, factual, written by gay men for gay men in King C
 Any app on `@honuware/ui` can load a site's look at startup and give its admins two pages to edit it. The code is lifted from Knotty Yoga, with Knotty Yoga's own words and dependencies taken out. Nothing in `knottyyoga` changes. Its move to the library's version is a later item there.
 
 #### 1.1 Entry points
-- [ ] Add `@honuware/ui/theming` (may import `foundation` and `access`; never `@angular/material`) and `@honuware/ui/theming-editor` (may import `foundation`, `access`, `controls`, `photos` and `theming`).
-- [ ] Both are in `eslint.config.mjs` `ALLOWED_BELOW`, in tsconfig's paths, and in the README's table. `testing` may import `theming`.
-- [ ] `npm run lint` fails if `theming` imports Material: add a `no-restricted-imports` rule for that folder, and say in the hand-over that you saw it fail once.
+- [x] Add `@honuware/ui/theming` (may import `foundation` and `access`; never `@angular/material`) and `@honuware/ui/theming-editor` (may import `foundation`, `access`, `controls`, `photos` and `theming`). *As built 12/23/2026: as planned (`2c6d1ac`, `939acb0`).*
+- [x] Both are in `eslint.config.mjs` `ALLOWED_BELOW`, in tsconfig's paths, and in the README's table. `testing` may import `theming`. *As built 12/23/2026: as planned; the README table came last (`2c6d1ac`, `89f6596`).*
+- [x] `npm run lint` fails if `theming` imports Material: add a `no-restricted-imports` rule for that folder, and say in the hand-over that you saw it fail once. *As built 12/23/2026: as planned (`2c6d1ac`). I saw it fail once, on an import of `@angular/material/button`.*
 
 #### 1.2 Access
-- [ ] Types for the site info, theme, font and bundle payloads, from Knotty Yoga's `site-info.types.ts`, `site-theme.types.ts` and `site-fonts.types.ts`, without its app-only blocks. Unknown fields and the `app` blocks pass through untouched.
-- [ ] A `SiteThemeAccess` interface, injection token and HTTP implementation, for: site info; reading and saving the theme; reading and saving fonts; uploading and deleting a font face; downloading, validating and applying a bundle; uploading a site asset. The addresses are the ones honuware's `manage_site_theme*.cpp`, `manage_site_fonts.cpp`, `site_font_face.cpp` and `site_asset.cpp` register.
-- [ ] `provideHonuwareTheming()` supplies it. It's separate from `provideHonuwareAccess()`, so an app that doesn't ask for theming changes in no way.
-- [ ] `MockSiteThemeAccess` in `testing`: in memory, seeded with a small theme, answers 401 when signed out and 403 for a member.
+- [x] Types for the site info, theme, font and bundle payloads, from Knotty Yoga's `site-info.types.ts`, `site-theme.types.ts` and `site-fonts.types.ts`, without its app-only blocks. Unknown fields and the `app` blocks pass through untouched. *As built 12/23/2026: as planned (`47b46f2`).*
+- [ ] A `SiteThemeAccess` interface, injection token and HTTP implementation, for: site info; reading and saving the theme; reading and saving fonts; uploading and deleting a font face; downloading, validating and applying a bundle; uploading a site asset. The addresses are the ones honuware's `manage_site_theme*.cpp`, `manage_site_fonts.cpp`, `site_font_face.cpp` and `site_asset.cpp` register. *As built 12/23/2026: all of it except uploading a site asset (`47b46f2`), so this stays unticked. honuware's `site_asset.cpp` registers only `GET /api/site_asset/<name>`, so there is no address to upload to; images get in through a theme file.*
+- [x] `provideHonuwareTheming()` supplies it. It's separate from `provideHonuwareAccess()`, so an app that doesn't ask for theming changes in no way. *As built 12/23/2026: as planned (`2c6d1ac`). It also loads the look as the app starts, unless the app passes `loadAtStartup: false`.*
+- [x] `MockSiteThemeAccess` in `testing`: in memory, seeded with a small theme, answers 401 when signed out and 403 for a member. *As built 12/23/2026: as planned (`073c02c`).*
 
 #### 1.3 Applying a look
-- [ ] `SiteBrandingService` in `theming`, from Knotty Yoga's `site-config.service.ts`: `load()`, `refresh()`, `config$`, `applyTheme()`, `applyFonts()`.
-- [ ] `load()` paints from the cached copy in localStorage first, then from the fresh answer. If the fetch fails, the cached or bundled look stays and the page still starts. The storage key is an option, default `honuwareSiteInfo`.
-- [ ] A full answer is authoritative: a value that was set before and is now missing is removed from the page. A partial `applyTheme` touches only what it names.
-- [ ] Only custom properties (`--…`) are ever written. Font addresses must be `https://` or start with `/api/site_font_face/`. Family names, styles, weights and formats are checked as Knotty Yoga checks them.
-- [ ] The favicon is probed before it's swapped, so a dead address keeps the bundled icon. The phone's `theme-color` follows the header band.
-- [ ] No request to `/api/site_icon/…` unless the app passes `homeScreenIcon: true`, since older servers don't have that route.
+- [x] `SiteBrandingService` in `theming`, from Knotty Yoga's `site-config.service.ts`: `load()`, `refresh()`, `config$`, `applyTheme()`, `applyFonts()`. *As built 12/23/2026: as planned (`2c6d1ac`).*
+- [x] `load()` paints from the cached copy in localStorage first, then from the fresh answer. If the fetch fails, the cached or bundled look stays and the page still starts. The storage key is an option, default `honuwareSiteInfo`. *As built 12/23/2026: as planned (`2c6d1ac`).*
+- [x] A full answer is authoritative: a value that was set before and is now missing is removed from the page. A partial `applyTheme` touches only what it names. *As built 12/23/2026: as planned (`2c6d1ac`).*
+- [x] Only custom properties (`--…`) are ever written. Font addresses must be `https://` or start with `/api/site_font_face/`. Family names, styles, weights and formats are checked as Knotty Yoga checks them. *As built 12/23/2026: as planned (`2c6d1ac`). Our own font address must be `/api/site_font_face/` and a number, so `..` can't lead elsewhere. Images load only from `https://` or `/api/site_asset/`. Font formats are written as `truetype` and `opentype`, since browsers skip `ttf` and `otf`.*
+- [x] The favicon is probed before it's swapped, so a dead address keeps the bundled icon. The phone's `theme-color` follows the header band. *As built 12/23/2026: as planned (`2c6d1ac`). With no header band color, `theme-color` follows the primary color, then the app's own tag.*
+- [x] No request to `/api/site_icon/…` unless the app passes `homeScreenIcon: true`, since older servers don't have that route. *As built 12/23/2026: as planned (`2c6d1ac`).*
 
 #### 1.4 The admin pages
-- [ ] `hw-site-theme-editor`: tabs **Brand**, **Copy**, **Colors**, **Fonts** and **Theme file**. The app can hide any content field by key, and can project extra tabs. After a save it says "Saved. Your site is using these changes now."
-- [ ] Each color field shows its contrast against the role it's paired with, and "Hard to read: {ratio} to 1, needs 4.5" when it's below. It warns and doesn't block the save.
-- [ ] `hw-site-fonts-editor`: sources, families and uploaded font files, with a specimen in the real typeface. A file over the server's `max_face_bytes` is refused before it's sent.
-- [ ] `hw-color-picker`, with `css-color-names.ts`.
-- [ ] **Theme file** downloads the look as a zip, checks an uploaded one and shows what would change before applying it, and applies it only after a second click.
-- [ ] No Knotty Yoga words: "studio" becomes "site", and links to Knotty Yoga pages are gone. Loading, error (with **Try again**), signed-out and not-allowed states each show a message.
-- [ ] Styles use `--theme-*` roles and Material's system colors only, with no class from Knotty Yoga's global stylesheet (`din`, `surface-card`, `notice`).
+- [x] `hw-site-theme-editor`: tabs **Brand**, **Copy**, **Colors**, **Fonts** and **Theme file**. The app can hide any content field by key, and can project extra tabs. After a save it says "Saved. Your site is using these changes now." *As built 12/23/2026: as planned (`939acb0`). The logo's address isn't a field, because the server doesn't list it with the content; a logo comes in through a theme file.*
+- [x] Each color field shows its contrast against the role it's paired with, and "Hard to read: {ratio} to 1, needs 4.5" when it's below. It warns and doesn't block the save. *As built 12/23/2026: as planned (`939acb0`).*
+- [x] `hw-site-fonts-editor`: sources, families and uploaded font files, with a specimen in the real typeface. A file over the server's `max_face_bytes` is refused before it's sent. *As built 12/23/2026: as planned (`939acb0`).*
+- [x] `hw-color-picker`, with `css-color-names.ts`. *As built 12/23/2026: as planned (`939acb0`).*
+- [x] **Theme file** downloads the look as a zip, checks an uploaded one and shows what would change before applying it, and applies it only after a second click. *As built 12/23/2026: as planned (`939acb0`).*
+- [x] No Knotty Yoga words: "studio" becomes "site", and links to Knotty Yoga pages are gone. Loading, error (with **Try again**), signed-out and not-allowed states each show a message. *As built 12/23/2026: as planned (`939acb0`).*
+- [x] Styles use `--theme-*` roles and Material's system colors only, with no class from Knotty Yoga's global stylesheet (`din`, `surface-card`, `notice`). *As built 12/23/2026: as planned (`939acb0`).*
 
 #### 1.5 Tests and version
-- [ ] Port the specs of all four pieces. Add specs for: a removed value is removed from the page; a failed fetch; a hostile font address and family name; a contrast warning; each editor signed out and as a member.
-- [ ] `projects/honuware-ui/package.json` says `0.9.0`, and the README has a **Theming** section showing how an app turns it on. Don't tag or publish.
-- [ ] `npm pack` of the built library holds both entry points, and the built `theming` file has no `@angular/material` in it.
+- [x] Port the specs of all four pieces. Add specs for: a removed value is removed from the page; a failed fetch; a hostile font address and family name; a contrast warning; each editor signed out and as a member. *As built 12/23/2026: as planned (`47b46f2`, `2c6d1ac`, `073c02c`, `939acb0`).*
+- [x] `projects/honuware-ui/package.json` says `0.9.0`, and the README has a **Theming** section showing how an app turns it on. Don't tag or publish. *As built 12/23/2026: as planned (`89f6596`). Not tagged or published.*
+- [x] `npm pack` of the built library holds both entry points, and the built `theming` file has no `@angular/material` in it. *As built 12/23/2026: checked on `89f6596`: the package holds both, and the built `theming` file has no `@angular/material`.*
 
 #### 1.6 Walkthrough
 Nothing to see: this repo has no site of its own to open. Phase 2 walks these pages in CommunityFinder.

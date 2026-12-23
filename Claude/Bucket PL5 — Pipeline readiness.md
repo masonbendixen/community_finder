@@ -259,6 +259,27 @@ Nothing to see: no slice changes a page here.
 - C14 *(judge, hard)* Slice 5: No request lets a signed-in person read another person's photo, or learn whether that person has one.
 - C15 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
+**Completed 12/23/2026** (CF PL5 2 Everything CommunityFinder needs from honuware hw, merged as `062db2e`; [the work item's note](obsidian://open?vault=Agent%20Work&file=CF%20PL5%202%20Everything%20CommunityFinder%20needs%20from%20honuware%20hw)):
+- Built:
+  - 2.1 to 2.3: canonical links, noindex, an honest 404, structured data, crawler rules and dates in the sitemap
+  - 2.4 to 2.6: apps can add email headers, can tell when nothing was sent, and a quiet mail server is given 60 seconds
+  - 2.7 and 2.8: `blob:` images, and an app can add its video players' frames
+  - 2.9 and 2.10: a limit on new accounts, and the same answer whether or not an address has an account
+  - 2.11 and 2.12: a signed-in person reads their own photo
+- Choices made without asking:
+  - The mail timeout isn't given to mailio's connection: a small session of ours sends the message mailio writes (setting: none, an engineering choice)
+  - Registering an address that has an account gets the answer a new one gets, and its owner an email saying so (setting: none, an engineering choice)
+  - Registering sent its email in the background; the review reversed this, and it is sent before the answer (setting: none, an engineering choice)
+  - At the merge, `master` already had a registration limit, and its numbers were kept: 20 per IP, not this phase's 30, over a window of its own (setting: `auth_register_max_requests_per_ip`, config secrets, 20)
+- Code review:
+  - A failed activation email still kept the account and answered 200: fixed
+  - The 404 for a person with no photo could be kept by a shared cache: fixed
+  - A space in the site's address dropped tags and the sitemap: fixed
+  - `/api/has_photo` told anybody signed in who has a photo: fixed
+  - A refused address or sender answered 200 with no account made: fixed
+- Your tweaks: none.
+- Gates on the merged tree: honuware Linux: 3416 passed
+
 ### Phase 3 — Up to date with honuware, and the built site walked end to end
 
 **Touches:** repos: communityfinder · hot files: CMakeLists.txt (pin), build_and_test.sh, app_permission_matrix_test.cpp (adds), app public routes (adds), app_secret_values.cpp (adds) · migration: none · depends on: PL5 1, PL5 2

@@ -106,6 +106,31 @@ On a blank slot database, signed out, then as the first seeded administrator. Be
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
+**Completed 12/23/2026** (CF PL5 1 A slot can walk CommunityFinder, merged as `450a396`; [the work item's note](obsidian://open?vault=Agent%20Work&file=CF%20PL5%201%20A%20slot%20can%20walk%20CommunityFinder) has the screenshots and recording for a month):
+- Built:
+  - 1.1: `--install_schema` sets up a blank database without dropping or creating one, and refuses one that already has tables
+  - 1.2: the test helper loads the sample data and sets or clears a secret, and only its commands that send mail need a mail password
+  - 1.3: a copy of the site can be served on its own ports, and your own stays as it was
+  - 1.4: the walkthrough's browser tools and spelling checker are in the UI
+  - 1.5: `CLAUDE.md` and the README say how to do all this
+  - The gate's minimum test count went up for the new tests
+  - Fixed what the walkthrough found: the signed-in menu's arrow, the home link's name on phones, sideways scrolling on the narrowest phones, and a wrapped "PM" in **Coming up**
+  - Design review: fixes for D1 to D9; the recheck still counted D2 to D4 (phone tap targets) open and added D10 and D11
+- Choices made without asking:
+  - The kit's spelling check gets its tool, `cspell`, as a developer-only package in the UI (setting: none, an engineering choice)
+  - Under 360 wide, the home page's quick links are one to a row and its headline is smaller (setting: none, an engineering choice)
+  - The walkthrough expects the refusals the site gives by design (setting: none, an engineering choice)
+  - The test helper got a `set_secret` command the plan didn't ask for, copied from Knotty Yoga (setting: none, an engineering choice)
+  - A `stream.json` with a port left out stops `serve:stream`, so a slot can't reach your server by mistake (setting: none, an engineering choice)
+  - `--force` is refused with anything but `--install_schema` (setting: none, an engineering choice)
+- Code review:
+  - Neither new test helper command ran on a fresh database with no mail password: fixed
+  - `set_secret` couldn't set an empty value from the command line: fixed
+- Your tweaks: none.
+- Gates on the merged tree:
+  - CommunityFinder Linux (pinned 6a252e5): 2961 passed
+  - CommunityFinder ui Linux: 860 passed
+
 ### Phase 2 — Everything CommunityFinder needs from honuware
 
 **Touches:** repos: server_components · hot files: none · migration: none · depends on: nothing

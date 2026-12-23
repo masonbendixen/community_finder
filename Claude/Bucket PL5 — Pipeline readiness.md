@@ -430,6 +430,38 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C7 *(command)* The latest walkthrough run's Expects all held.
 - C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
+**Completed 12/23/2026** (CF PL5 3 Up to date with honuware, and the built site walked end to end, merged as `7f26289`; [the work item's note](obsidian://open?vault=Agent%20Work&file=CF%20PL5%203%20Up%20to%20date%20with%20honuware%2C%20and%20the%20built%20site%20walked%20end%20to%20end) has the screenshots and recording for a month):
+- Built:
+  - 3.1: the layering check knows honuware's new components, the test floor is 3808, and nothing stopped building or changed its expected answer
+  - 3.1: the honuware pin moved to `062db2e` at the merge
+  - 3.2: the web manifest takes its name from the site's settings, and the site links it
+  - 3.2: approving a pending claim beside an approved one is refused in the claims queue
+  - 3.2: payments and provider sign-in stay off, merging accounts has this app's rules, and submissions and approved claims survive it
+  - 3.2: the permission matrix and public-route list cover honuware's new routes, and its new migrations run on an old database
+  - 3.3: `@honuware/ui` is 0.8.0, so the show-password buttons are named for a screen reader
+  - 3.4: the open hand checks are matched to walkthrough steps, and the walkthrough walked all of them
+  - 3.5: registering leads to a page that says to check your email, and the account pages say what to do next
+  - 3.5: the forgotten-password bug is filed as a finding, not fixed
+- Choices made without asking:
+  - The activation-email HTML bug (B1) isn't worked around here; the honuware pin closes it at the merge (setting: none, an engineering choice)
+  - A merge refuses the scheduler's service account on either side, and your own account as the duplicate (setting: none, an engineering choice)
+  - The activation-email line on Log In is shown to everyone and the sign-in error is unchanged (setting: none, an engineering choice)
+  - Parts of the older hand checks are left out of the walkthrough to keep the run short (setting: none, an engineering choice)
+  - Submissions follow an account that's merged into another (setting: none, an engineering choice)
+  - A merge keeps both a pending and an approved claim on one listing, with migration `0004_claim_indexes_by_status` (setting: none, an engineering choice)
+  - The account pages are this site's own, wrapping or replacing honuware's (setting: none, an engineering choice)
+  - The web manifest takes its name from the site's display name (setting: `mail_sender_name`, a site setting, default the site's name)
+  - Walkthrough steps G3 and H2 now say what has to be filled in (setting: none, an engineering choice)
+  - The emails' links naming port 4201 are left, and listed as expected (setting: none, an engineering choice)
+  - The name-mismatch flags on C1, F2 and I1 are taken as false alarms (setting: none, an engineering choice)
+- Code review:
+  - The branch didn't build at its pinned honuware commit: not fixed in the branch, as the pin is the merge's to move (moved at the merge)
+  - A merge could delete an approved claim and keep a pending one: fixed
+- Your tweaks: none.
+- Gates on the merged tree:
+  - CommunityFinder Linux (pinned 062db2e): 4208 passed
+  - CommunityFinder ui Linux: 871 passed
+
 ### Phase 4 — CommunityFinder in the cloud slots
 
 **Touches:** repos: workstation_tools · hot files: none · migration: none · depends on: PL5 1

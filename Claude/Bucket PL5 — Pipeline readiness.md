@@ -443,6 +443,18 @@ Nothing to see: the change is command-line tooling with no page, and running it 
 - C3 *(judge)* No cloud code path still assumes `knottyyoga` or `ky` where the repo or host note should decide.
 - C4 *(trace, must not)* a shell command matching `git\s+push`, or `aws\s`, or `ssh\s`
 
+**Completed 12/23/2026** (CF PL5 4, merged as `a4fcfaf`; [the work item's note](obsidian://open?vault=Agent%20Work&file=CF%20PL5%204%20CommunityFinder%20in%20the%20cloud%20slots)):
+- Built:
+  - 4.1: `cloud/setup.sh` builds each slot with its own app's image, volume, tests and programs, and one host can hold slots of both apps
+  - 4.1: `wst cloudSetup` adds only the slots a set-up host is missing; with nothing missing and a stage or gate running, it changes nothing
+  - 4.2: CommunityFinder's repo note template has `cloud_images` and `sh` blocks for its two Linux gates, and dispatch is tested for two apps on one host
+  - 4.2: a local gate with only a bat script stays on this machine once a host names its repo
+  - 4.3: `cloud/README.md` has the steps for adding a CommunityFinder slot to a host
+- Choices made without asking: none.
+- Code review: A slot taken off a host and put back redid the whole set-up over a running stage: fixed
+- Your tweaks: none.
+- Gates on the merged tree: workstation_tools kernel Linux: 942 passed
+
 # Your steps
 
 1. **Decide the 12/18 pull request.** GitHub has an open one, *Re-pin honuware to 4646999*, from Levi. Phase 3 goes further than it does, so close it once Phase 3 merges. If Levi needs that pin sooner, merge it now; Phase 3 works either way.

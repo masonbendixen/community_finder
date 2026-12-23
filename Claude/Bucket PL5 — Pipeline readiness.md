@@ -374,7 +374,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
   - Expect: `/guide/venues` lists `Test Hall`.
 - G2. Give the profile a **Closure note**, then set the venue's **Status** to **Closed** under **Venues**.
   - Expect: `/guide/graveyard` lists `Test Hall` with the note.
-- G3. Add a guide page, leaving **Draft** ticked and ticking **Mark verified now**, and open its address signed out.
+- G3. Add a guide page titled `Getting around`, in any section, with a line of body text, leaving **Draft** ticked and ticking **Mark verified now**, and open its address signed out.
   - Expect: The page isn't shown.
 - G4. Publish it (untick **Draft** and set **Goes public** to yesterday), and open its address again.
   - Expect: The page shows, with its verified line.
@@ -383,7 +383,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 **Part H: feedback and photos (CM1, CM3)**
 - H1. Run the test helper's `populate_sample_data`, then open `Queer Craft Fair`.
   - Expect: The main photo and the gallery show.
-- H2. Signed out, use **Something wrong or out of date? Tell us** on that event and send a message.
+- H2. Signed out, use **Something wrong or out of date? Tell us** on that event, choose **Something here is wrong or out of date**, and send a message.
   - Expect: The page thanks you.
 - H3. In the administrator's window, open `/admin/feedback`.
   - Expect: The report is in the queue.

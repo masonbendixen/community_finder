@@ -277,7 +277,7 @@ One command upgrades the site and another puts the previous version back. Both, 
 
 #### 4.4 The local proof
 - [ ] `package/prove_production.sh` makes its own Docker network and throwaway containers, uses no port or database another program uses, and removes all of it at the end, also when it fails. It starts:
-	- an empty PostgreSQL of the version Your steps names;
+	- an empty PostgreSQL 17, the version Your steps uses;
 	- the release image, installed with `--install_schema --production` and a made-up setup file;
 	- a mail catcher;
 	- a front server on `https://site.test` with a throwaway certificate. It routes the five patterns of pin-down 2, adds `X-Origin-Secret`, and sets `X-Forwarded-For` and `X-Forwarded-Proto`.
@@ -355,7 +355,7 @@ Keep a password manager entry open. Each value marked **save** goes there and no
 
 **4. Network and database** *(20 minutes)*
 1. **EC2** → **Security groups**. Create `communityfinder-web`: SSH (22) from **My IP**, HTTP (80) from anywhere. Create `communityfinder-db`: PostgreSQL (5432) from the `communityfinder-web` group only.
-2. **RDS** → **Create database** → **Full configuration**, PostgreSQL, and the major version `prove_production.sh` uses:
+2. **RDS** → **Create database** → **Full configuration**, PostgreSQL 17, the version `prove_production.sh` tests against. Knotty Yoga's is on 13, which is out of standard support and which AWS charges extra to keep, as far as I know; don't copy it:
 	- Single-AZ, `db.t4g.micro`, 20 GB gp3, autoscaling to 100 GB;
 	- no public access, security group `communityfinder-db`, no proxy;
 	- initial database name left blank;

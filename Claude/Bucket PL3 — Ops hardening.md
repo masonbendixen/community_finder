@@ -49,7 +49,7 @@ Much of it exists already, in honuware or from CM1 and EV4. The phases fill the 
 
 # Design pin-downs
 
-1. **An address is used in memory and never stored.** Limits key on the visitor's address, held only while the window lasts and gone on a restart, as CM1's limiter does.
+1. **The limits and counts here never store an address.** Limits key on the visitor's address, held only while the window lasts and gone on a restart, as CM1's limiter does. honuware does keep addresses in its sign-in records (`login_attempts`, `auth_events`), for security. The privacy page should say that; this bucket doesn't change it.
 2. **Many people can share one address.** A bar's wifi, an office or a phone network can put hundreds of visitors behind one. Google Calendar also fetches feeds for many people from a few addresses. So the defaults are loose: they stop a script, not a crowd.
 3. **What's counted: how many times each kind of page was opened, per day.** One row a day per kind, holding a number.
 4. **What's never counted or stored:** who, from where, on what device, in what order, or which listing, event, article or search. No cookie or other mark is put on the device.
@@ -134,7 +134,7 @@ On a blank slot database, after the test helper's `populate_sample_data`. Two wi
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
 - C2 *(command)* `communityfinder_tests --gtest_filter=*RequestLimit*:*AddressLimiter*:*PhotoRemoval*` passes. The tests cover 1.5's server cases.
-- C3 *(command)* The permission matrix and public route tests pass: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C3 *(command)* The permission matrix and public route tests pass: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C4 *(judge, hard)* No address is written to the database, a log or a response, and the memory the limiter uses can't grow without bound.
 - C5 *(judge)* No honuware `auth_*` limit is copied or replaced.
 - C6 *(command)* The latest walkthrough run's Expects all held.
@@ -152,7 +152,7 @@ An administrator can see how many times each part of the site was opened each da
 
 #### 2.2 What's counted
 - [ ] `page_kind` is one of: `home`, `events`, `event`, `calendar`, `series`, `submit_event`, `guide`, `venues`, `venue`, `organizations`, `organization`, `place`, `neighborhoods`, `neighborhood`, `scene`, `article`, `tips`, `visits`. `visits` goes up once each time the site is opened fresh.
-- [ ] Never sent, and refused by the server: anything else. The UI's map from address to kind leaves out `/guide/services`, every page in the `health` and `adult` sections, any page flagged adult, `/account`, sign-in and registration, and `/admin`. An address not on the map isn't sent. A new page is therefore uncounted until someone adds it.
+- [ ] Never sent, and refused by the server: anything else, `visits` included, since only `first` adds to it. The UI's map from address to kind leaves out `/guide/services`, every page in the `health` and `adult` sections, any page flagged adult, `/account`, sign-in and registration, and `/admin`. An address not on the map isn't sent. A new page is therefore uncounted until someone adds it.
 - [ ] Health pages reached at `/guide/pages/…` are recognised by the loaded page's own section, so the count waits for the page's data. When the section can't be read, nothing is sent.
 
 #### 2.3 Settings and endpoints
@@ -211,7 +211,7 @@ On a blank slot database, after the test helper's `populate_sample_data`. Two wi
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
 - C2 *(command)* `communityfinder_tests --gtest_filter=*PageView*` passes. The tests cover 2.5's server cases.
-- C3 *(command)* The permission matrix, public route and migration tests pass: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*:*Migration*` passes
+- C3 *(command)* The permission matrix, public route and migration tests pass: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*:*Migration*` passes
 - C4 *(judge, hard)* Nothing stored, logged or sent could tie an opened page to a person, an address or a device, and no health, services or adult page can be counted under any name.
 - C5 *(judge, hard)* With the setting off, the endpoint writes nothing.
 - C6 *(command)* The latest walkthrough run's Expects all held.
@@ -292,7 +292,7 @@ On a blank slot database. The test helper gains `record_maintenance` and can alr
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
 - C2 *(command)* `communityfinder_tests --gtest_filter=*Maintenance*:*AlertSettings*` passes. The tests cover 3.4's server cases.
 - C3 *(command)* `bash server/communityfinder_server/package/backup_test.sh` passes.
-- C4 *(command)* The permission matrix and migration tests pass: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*Migration*` passes
+- C4 *(command)* The permission matrix and migration tests pass: `communityfinder_tests --gtest_filter=*RouteCensus*:*Migration*` passes
 - C5 *(judge, hard)* The hand-over shows a passing `prove_backup.sh` run from this commit, including the damaged backup being caught.
 - C6 *(judge, hard)* The restore drill can't write to or connect to the live database, whatever its arguments, and no script prints a password.
 - C7 *(command)* The latest walkthrough run's Expects all held.
@@ -307,7 +307,7 @@ honuware's `/api/register` has no limit, and each call sends an email to whateve
 #### 4.1 The gate
 - [ ] `LoginGate::CheckBeforeRegister(transaction, secrets, email, ip)`, modelled on `CheckBeforeForgotPassword`: every request counts, whether or not it worked, by email first and then by address.
 - [ ] Settings `auth_register_max_requests_per_email` (default 5) and `auth_register_max_requests_per_ip` (default 30), over the same window the password reset uses. A missing or bad value reads as the default.
-- [ ] Attempts are stored in `login_attempts` under a new kind, `register`, and cleaned up by the job that already clears that table. If the table has a CHECK on its kinds, the phase adds the migration and this doc's Touches line is corrected first.
+- [ ] Attempts are stored in `login_attempts` under a new kind, `register`, and cleaned up by the job that already clears that table. The table takes any kind, so there's no migration.
 - [ ] `/api/register` calls it before anything else. Over the limit, it answers as the password reset does, and creates and mails nothing. The answer is the same for an address with an account and one without.
 
 #### 4.2 Tests

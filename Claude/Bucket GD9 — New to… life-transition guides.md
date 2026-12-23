@@ -155,7 +155,7 @@ Groups named here that GD4's first list didn't carry. `GD4 5` enters them (organ
 
 ### Phase 1 — "Start where you are" and the first five lanes
 
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 3, GD4 5, GD5 4
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 3, GD4 5, GD4 7, GD4 8, GD5 4
 
 The guide home gets a **New to…** tile. Behind it a hub asks "what just changed for you?" and leads to a page for each answer. This phase writes the hub and five lanes: newly out later in life, new to a big gay community, newly single, new to non-monogamy, and new to being sober. All six load as drafts.
 

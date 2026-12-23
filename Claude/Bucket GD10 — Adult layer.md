@@ -237,7 +237,7 @@ On a blank slot database. Before starting, run the test helper's `load_registry`
 - C6 *(judge, hard)* The tone and the places: nothing explicit, nothing a reasonable reader would call pornographic, and no location named outside the two beaches and Volunteer Park as history.
 - C7 *(judge, hard)* With the switch off, missing or failed to load, no page a signed-out visitor can open links to the 18+ section or a page in it, unless that page is itself 18+.
 - C8 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
-- C9 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*:*GuideSettings*` passes.
+- C9 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*:*GuideSettings*` passes.
 - C10 *(command)* The UI unit tests pass, including `guide-home.spec.ts` and `place-page.spec.ts`: `npm test` in `ui`.
 - C11 *(command)* The latest walkthrough run's Expects all held.
 - C12 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`

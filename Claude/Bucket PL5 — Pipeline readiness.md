@@ -121,7 +121,7 @@ CommunityFinder builds on honuware's current `master` and `@honuware/ui` 0.8.0. 
 #### 2.2 What the new version needs from the app
 - [ ] The permission matrix and the public-route list cover every new framework route, each public one with its reason.
 - [ ] Payments, provider sign-in and person merge stay off or unreachable to members. With no keys set, no page shows a payment form or a **Continue with Google** button.
-- [ ] Every app column that points at a person is safe under honuware's person merge: read how Knotty Yoga's `app_person_merge_rules.cpp` does it, add this app's rules where the default handling is wrong, and add the coverage test that fails when a new person column has no rule.
+- [ ] Every app column that points at a person is safe under honuware's person merge: read how Knotty Yoga's `app_person_merge_rules.cpp` does it, add this app's rules where the default handling is wrong, and add the coverage test that fails when a new person column has no rule. `listing_claims` needs one for certain: it has partial unique indexes on a person column, and without a rule honuware refuses the whole merge.
 - [ ] honuware's new migrations run on a database made at the old pin. `--migrate` exits 0, and running it again changes nothing.
 - [ ] The web manifest's name comes from the site's own settings.
 
@@ -156,7 +156,7 @@ On a blank slot database with the test helper's `populate_sample_data`.
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* The permission matrix, route census and merge tests pass: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*:*RouteCensus*:*Merge*` passes
+- C2 *(command)* The permission matrix, route census and merge tests pass: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*:*Merge*` passes
 - C3 *(judge, hard)* Every new public route has a true reason beside it, and no test was loosened or removed to make the pin build.
 - C4 *(judge)* Every app column that references a person has a merge rule or a stated reason the default is right.
 - C5 *(command)* The latest walkthrough run's Expects all held.

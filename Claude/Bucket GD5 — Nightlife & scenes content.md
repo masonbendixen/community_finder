@@ -199,7 +199,7 @@ On a blank slot database. Before starting, run the test helper's `check_registry
 
 ### Phase 2 — Scene intros
 
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 3, GD4 4, GD4 5, GD5 4
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 3, GD4 4, GD4 5, GD4 7, GD4 8, GD5 4
 
 Each of the eleven scenes opens with a real introduction above its lists: what the scene is here, where it gathers, and how to walk in for the first time. The three scenes with their own curators get a short page that says so and credits them. All eleven load as drafts in section `scenes`, each with its scene tag's slug.
 

@@ -205,7 +205,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - C2 *(command)* `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover: every status under a new request, the limits, expired and reused tokens, blocking, both purges, and every endpoint refusal.
 - C3 *(judge, hard)* Nobody can learn whether an address is on the list: the signup answer's text, status and timing path are the same for a new, pending, confirmed, blocked and capped address.
 - C4 *(judge, hard)* No address becomes `confirmed` except by its own emailed link or by a signed-in person whose account has that verified address.
-- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -314,7 +314,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - C2 *(command)* `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 2.9.
 - C3 *(judge, hard)* Nothing in this phase can email a subscriber. The only email it sends is the test, and only to the signed-in person's own verified address.
 - C4 *(judge)* The email has no image, tracking parameter or per-person address except the unsubscribe link.
-- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -378,7 +378,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
 - C2 *(command)* `communityfinder_tests --gtest_filter=*NewsletterPoll*` passes. The tests cover the quarter's edges, a skipped issue, closed and unknown polls, answers at the same time, and the hourly limit.
 - C3 *(judge, hard)* Nothing stored, logged or sent ties an answer to a subscriber, an account, an address or a time: the links are the same in every email, and only the three counts change.
-- C4 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C4 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C5 *(command)* The latest walkthrough run's Expects all held.
 - C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -487,7 +487,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
 - C2 *(command)* `communityfinder_tests --gtest_filter=*NewsletterArchive*` passes. The tests cover each status, hidden issues, the setting off, events no longer public, and the endpoints' refusals.
 - C3 *(judge, hard)* No draft, approved, skipped or hidden issue, and nothing about any subscriber, can be read by someone who isn't signed in.
-- C4 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C4 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C5 *(command)* The latest walkthrough run's Expects all held.
 - C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
@@ -612,7 +612,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - C3 *(judge, hard)* No path sends one issue twice to a subscriber: not a crash at any point, two servers or two runs at once, a retry, a resume, or approving again. The claim is committed before the email is handed to the mail server.
 - C4 *(judge, hard)* With the default settings, no issue reaches a subscriber unless a signed-in person with the right permission approved that version of it, and the postal address was set.
 - C5 *(judge, hard)* Every issue email has both unsubscribe headers and a working unsubscribe link, each with that subscriber's own token and no one else's.
-- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C7 *(command)* The latest walkthrough run's Expects all held.
 - C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 

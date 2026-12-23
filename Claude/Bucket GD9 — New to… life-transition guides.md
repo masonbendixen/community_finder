@@ -3,22 +3,22 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
-Last Updated: 11/1/2026
-Version: 0.1
+Last Updated: 12/22/2026
+Version: 0.2
 tags:
 ---
 
 # Bucket GD9 — "New to…" life-transition guides
 
-**Track:** GD — Guide & content · **Size:** M · **Stream:** the Content Pool. Each lane is a separate claim, so the bucket can be farmed one page at a time.
+**Track:** GD — Guide & content · **Size:** M
 **Needs:**
 - GD3 (done: the `new-to` and `adult` sections, the 18+ gate, and the article page's related-listings block);
-- GD4b §6's organization rows and GD4a §4.8's series skeleton, so the groups named here have profiles to link. A lane can publish with plain outbound links first and gain profile links when the rows land;
-- GD10, for the two † lanes. They live in its section and pass its gates, including the counsel pass (GD10 OQ2).
+- `GD5 4` (the page checker), `GD4 3` and `GD4 5` (the series and organizations named here);
+- `GD10 1` and `GD10 2`, for the two † lanes. They live in its section and follow its rules, including the counsel pass (GD10 OQ2).
 
 **Feeds:**
-- GD8's onramp pages, which link the matching lane under "Related", and the "start where you are" hub GD8 names (§1 here);
-- GD7's first-90-days page, through lane 2.2;
+- GD8's onramp pages, which link the matching lane under "Related", and the "start where you are" hub GD8 names;
+- GD7's first-90-days page, through `new-to-gay-community`;
 - GD5's `sober` and `elders` scene pages;
 - CM4 later: "newly single" and "out later in life" are natural circles (OQ5).
 
@@ -52,37 +52,67 @@ Implements [[Initial Project Implementation Outline]] bucket GD9. Mason reframed
 
 A lane that says "you'll still see these listed; here's what's true now" beats every resource list a reader will find.
 
+# Status
+
+- **Built:** nothing here yet. The `new-to` section and the 18+ gate exist (GD3).
+- **Researched on 11/1:** parenting, post-religious and newly single ([[#Findings (research pass, 11/1/2026)|Findings]]). Not yet: non-monogamy, and the sober and kink lanes' current details.
+- **Left:** two phases: the hub with five lanes, then the other five.
+- **Waits on you:** a reader who has lived each transition, a few phone calls, counsel for the two 18+ lanes, and publishing ([[#Your steps]]). No open question.
+
 # Where this content lives
 
 | Content | Stored in | Renders at |
 |---|---|---|
-| The hub, "Start where you are" | `guide_pages`, `section = 'new-to'`, slug `start-where-you-are` | `/guide/pages/start-where-you-are`, and first in `/guide/sections/new-to` |
+| The hub, "Start where you are" | `guide_pages`, `section = 'new-to'`, slug `start-where-you-are` | `/guide/pages/start-where-you-are` and, once Phase 1's change is built, first in `/guide/sections/new-to` |
 | The eight mainstream lanes | `guide_pages`, `section = 'new-to'`, slug `new-to-<lane>` | `/guide/pages/new-to-<lane>` |
 | The young lane ‡ | `guide_pages`, `section = 'new-to'`, slug `new-to-out-young`, **no scene tags** | `/guide/pages/new-to-out-young` |
 | The two † lanes | `guide_pages`, `section = 'adult'`, **`adult = true`**, slug `new-to-<lane>` | behind the 18+ gate; listed at `/guide/sections/adult` |
 
-A page's scene tags drive GD3's related-listings block (the venues, organizations and places that share a tag). So each lane's tags in §2's table are chosen on purpose, and the young lane has none.
+A page's scene tags drive GD3's related-listings block (the venues, organizations and places that share a tag). So each lane's tags in the phases' tables are chosen on purpose, and the young lane has none.
 
-# The Pool workflow
+# How a page is made here
 
-The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightlife & scenes content]]): claim → refresh the facts → Claude drafts into the vault (`Content\GD9\<slug>.md`) → check → publish in the admin editor and set `last_verified_at` → check it live.
+*This replaces the old Pool workflow (claim, refresh, draft in the vault, check, publish, look at it live). The same six steps happen, but a session does the first four. It's the same in GD5, GD6, GD7, GD9 and GD10, and `GD5 4` builds the program that checks it.*
 
-**The check here:**
-- every group named is meeting **now**, at the stated time and place, and every price is current;
-- every line in a facts box is re-read against its source on the drafting day and carries "checked <date>";
-- a reader who has lived the transition reads the draft (OQ1);
-- nothing on the page is advice a counselor, lawyer or doctor should give. Those needs get a directory, a phone line or an organization.
+**Files.** All under `server/communityfinder_server/data/` in the repo, which is public, so a draft holds only what could be published.
+- **The page:** `content/<section>/<slug>.md`. YAML front matter, then the Markdown body. The front matter has `title`, `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `verified_on` (the day the sources were read) and `sources` (every address read).
+- **Listings:** rows in `registry/*.json`, which GD4 owns.
+- **The claims behind a page:** `content_evidence/<slug>.json` (for a venue's profile, `content_evidence/venue-<slug>.json`). `claims` lists each fact the page states: the words as they appear on the page (`text`), its `source`, the day it was read (`read_on`) and a short excerpt (`excerpt`, 40 words at most). `needs_a_person` lists what only a person can confirm: `what`, `who` and `how`.
+- **What the page must have:** a row in `content_rules/<item>.json`: length, tier, tags, headings, and words it must or must not contain.
+
+**Research.**
+- The facts in this doc are leads from 7/31 and 11/1/2026, not sources. Each one a page states is read again, that day, at a primary source: the place's own site, the agency, the law's own page. News is a source for what happened, not for hours or prices.
+- What the sources don't say, the page doesn't say. A fact that can't be confirmed is left out, or the listing stays `unverified` with a note. Either way it goes in `needs_a_person`.
+- A site that blocks automated reading isn't worked around. Its facts go in `needs_a_person`.
+- Never made up: a visit, a quote, a price, an hour, a crowd, or "we've been there". A page says how a bar feels only as its own site or a named publication describes it.
+- No photo, embed, iframe or script. Links are plain links.
+
+**Voice** (GD1 §6, [[Bucket GD1 — Taxonomy & editorial foundations]]).
+- Gay men writing for gay men in King County: warm, direct, factual. No moralizing either way, no euphemism, no leering, no marketing words.
+- Every claim that can change carries its date in the text: "as of January 2027". No undated "newest", "recently" or "currently". No rankings.
+- Sapphic, trans and QTPOC scenes: credit and link their own curators.
+- People are named only as billed acts or public figures. Being somewhere is never reported as identity.
+- Health and law pages are a directory, not advice.
+- 12-hour times ("9 PM"), "2nd Saturdays", sentence-case headings, serial comma. A title names the thing.
+
+**Links** are relative (`/guide/venues/the-cuff-complex`) and must resolve in the repo's own files. When a page wants to link one that isn't written yet, it names it without a link and lists the address under `wants_links` in its rules. The checker then says when the target exists, and the item that adds the target adds the link.
+
+**The 18+ section.** A page outside it links into it only as `/guide/sections/adult`, in a paragraph of its own. `GD10 1` hides those paragraphs until you turn the section on. No other page names the address of an 18+ page or listing.
+
+**Loading.** Every page loads as a draft with the test helper's `load_registry` (GD4 Phase 2) or `communityfinder_database_helper --load_registry`. A curator reads it, then unticks **Draft** and sets **Goes public** in the admin portal's **Guide** pages. The loader only adds what's missing: once a page is in a database, that copy is the real one and later changes are made there.
+
+**Also here:** every group named is meeting now, at the stated time and place, by its own page or calendar. Every facts-box line is re-read at its source that day and says "checked {M/D/YYYY}". "What actually changes" states common experience only as a named published source gives it, never as "we" or as an invented man's story.
 
 # Scope
 
-**In:** the hub (§1) · ten lane pages (§2) · the organization rows these lanes need, handed to GD4b (§3) · gates (§4).
+**In:** the hub · ten lane pages · the organization rows these lanes need · a way in from the guide home.
 
 **Out:**
-- entering the rows themselves (**GD4b**);
+- entering the rest of the registry (`GD4 5`);
 - support circles (**CM4**, gated);
 - anything for minors beyond the pointer page (GD1 §6.7);
 - counseling, legal or medical advice of any kind;
-- code: none is needed. The hub is an ordinary guide page (OQ7).
+- any new page type. The hub is an ordinary guide page (OQ7); the only code is the guide home's tile and which page a section lists first.
 
 # What a lane page says
 
@@ -102,35 +132,51 @@ The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightli
 - labels as the groups themselves use them;
 - prices and meeting times only when checked that week.
 
-# Work items
+# Rows these lanes need
 
-### 1. The hub: "Start where you are" (`start-where-you-are`)
+Groups named here that GD4's first list didn't carry. `GD4 5` enters them (organizations) and `GD4 3` the series. Phase 1 adds any that are missing. Agencies, national lines and online-only groups stay as links in the text.
 
-- [ ] 1.1 **The hub page** *(claimed: ______)*, tier `annual`:
+- `community-support`:
+	- Gay Fathers Association of Seattle (GFAS; confirm 2026 meetings);
+	- Seattle Gay Dads (confirm);
+	- PEPS, as its LGBTQIA+ Parents group.
+- `faith`:
+	- Emerald City Metropolitan Community Church;
+	- Congregation Tikvah Chadashah;
+	- Dharma Buddies.
+- `social-meetup`:
+	- Sunday Assembly Seattle;
+	- Seattle Atheists / Evergreen Secular Coalition (with Cedar River Secular Society noted);
+	- Mature Friends (`elders`).
+- **Series under existing orgs** (`GD4 3`): GenPride Grief & Loss (in person and online) and GenPride Senior Men's group.
+- **Pride Across the Bridge** is in GD4's old list only as figure drawing. Its Rainbow Elder Breakfast, book club and office hours suggest PAB should be the organization, with figure drawing as one of its series. That's `GD4 5`'s call.
+
+# Implementation plan
+
+### Phase 1 — "Start where you are" and the first five lanes
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 3, GD4 5, GD5 4
+
+The guide home gets a **New to…** tile. Behind it a hub asks "what just changed for you?" and leads to a page for each answer. This phase writes the hub and five lanes: newly out later in life, new to a big gay community, newly single, new to non-monogamy, and new to being sober. All six load as drafts.
+
+#### 1.1 The way in (UI)
+- [ ] The guide home's **Sections** gain a **New to…** tile, after **New to Seattle**, linking `/guide/sections/new-to`. It goes to the section and not to the hub, so it works before the hub is published. (Today there is no such tile.)
+- [ ] A section lists its hub first, then the rest by title. `SECTION_HUB_SLUGS` in `guide-labels.ts`: `new-to` → `start-where-you-are`, `health` → `sexual-health-seattle`, `services` → `gay-friendly-services`, `new-to-seattle` → `new-to-seattle`, `freeze` → `beat-the-freeze`, `adult` → `adult-seattle`. `SectionIndexPage` does the ordering; the server's order (title, then id) doesn't change.
+- [ ] A section whose hub isn't published lists by title, as now.
+- [ ] Specs: `guide-home.spec.ts` (the tile and its link), `section-index.spec.ts` (hub first; no hub; empty section).
+
+#### 1.2 The hub
+- [ ] **The hub page**, tier `annual`:
 	- one line on the idea: everyone here started somewhere;
-	- a card for each mainstream lane (who it's for, "Read →");
-	- the young-lane card **last**, worded for a young reader and pointing to the pointer page;
-	- one plain line: "Two more lanes, sexual exploration and kink, are in the 18+ section →", linking `/guide/sections/adult`. There are no adult cards on this page (OQ3);
+	- an entry for each mainstream lane, as a heading or list item: who it's for, then "Read →". The five below now; `GD9 2` adds the rest;
+	- the young lane's entry goes **last**, worded for a young reader and pointing to the pointer page (`GD9 2` adds it);
+	- one plain line: "Two more lanes, sexual exploration and kink, are in the 18+ section →", linking `/guide/sections/adult`. It's a paragraph of its own, so `GD10 1`'s switch can hide it. There are no adult entries on this page (OQ3);
 	- "Just want to meet people? Pick an onramp →" (GD8's chooser) and "New to Seattle? →" (GD7).
-- [ ] 1.2 **Links in:** once the hub is published, the guide home's "New to…" tile points at it. That's a one-line edit in GD3's files (Stream B). GD8's onramp pages link the matching lanes from their "Related" line.
 
-### 2. The ten lanes
-
-| § | Lane | Slug | Section | Scene tags | Tier | Research |
-|---|---|---|---|---|---|---|
-| 2.1 | Newly out, later in life | `new-to-out-later` | `new-to` | `elders` | `annual` | partial (lanes 1 and 3 of the 11/1 pass) |
-| 2.2 | New to a big gay community | `new-to-gay-community` | `new-to` | none (a routing page) | `annual` | appendix; routes to GD5/GD7/GD8 |
-| 2.3 | Newly single after a long relationship | `new-to-single` | `new-to` | `elders` | `annual`; facts box re-checked each January | **done 11/1** |
-| 2.4 | New to non-monogamy | `new-to-non-monogamy` | `new-to` | none | `annual` | **not yet**, at claim time |
-| 2.5 | New to being a sober gay man | `new-to-sober` | `new-to` | `sober` | `annual` | appendix (7/31); confirm at claim |
-| 2.6 | Newly non-religious | `new-to-non-religious` | `new-to` | none | `annual` | **done 11/1** |
-| 2.7 | New to gay parenting | `new-to-gay-parenting` | `new-to` | none | **`quarterly`** until DCYF publishes its revised foster rule, then `annual` | **done 11/1** |
-| 2.8 | New to sexual exploration † | `new-to-sexual-exploration` | `adult`, `adult = true` | per GD10 | `annual` | GD6 + GD10 |
-| 2.9 | New to kink † | `new-to-kink` | `adult`, `adult = true` | `leather` | `annual` | appendix + GD10 §4 |
-| 2.10 | Newly out, young ‡ | `new-to-out-young` | `new-to` | **none, ever** | `semiannual` | pointers only |
-
-- [ ] 2.1 **Newly out, later in life** (`new-to-out-later`) *(claimed: ______)*. For men coming out at 35, 50 or 70, often after a straight marriage.
-	- **What changes:** telling a wife and kids; the scene skews young, so where the older men actually are; groups over apps for a first footing; and, if a marriage is ending, lane 2.3's legal facts.
+#### 1.3 The lanes
+Each follows "What a lane page says" above. The times, prices and names here are 11/1 or 7/31 research to check, not text to copy.
+- [ ] **Newly out, later in life** (`new-to-out-later`). For men coming out at 35, 50 or 70, often after a straight marriage.
+	- **What changes:** telling a wife and kids; the scene skews young, so where the older men actually are; groups over apps for a first footing; and, if a marriage is ending, `new-to-single`'s legal facts.
 	- **Where to start:**
 		- **Gay Fathers Association of Seattle (GFAS)**: peer support since 1975 for gay, bi and questioning men who are or were married or partnered. Thursdays 7:30–9 pm at the Seattle LGBTQ+ Center, plus Zoom. *Confirm it's still meeting; its site's newest update is 7/4/2025.*
 		- **GenPride Senior Men's Support Group**: 2nd and 4th Tuesdays, 2–3:30 pm, for men 50 and up. Free.
@@ -141,12 +187,12 @@ The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightli
 		- Washington's Law Against Discrimination covers sexual orientation at work (RCW 49.60; check the cite at drafting).
 	- **You'll still see:** SAGE's national LGBTQ+ elder hotline, which ended in 2023 (SAGE now points to 988).
 	- **Not listed until confirmed:** Seattle Prime Timers (its site's certificate has expired and no 2025–26 activity turned up).
-	- **Related:** `onramp-40-plus`, the `elders` scene, lane 2.3.
-- [ ] 2.2 **New to a big gay community** (`new-to-gay-community`) *(claimed: ______)*. For men from somewhere small, or around this many gay men for the first time. Short and mostly routing.
+	- **Related:** `onramp-40-plus`, the `elders` scene, `new-to-single`.
+- [ ] **New to a big gay community** (`new-to-gay-community`). For men from somewhere small, or around this many gay men for the first time. Short and mostly routing.
 	- **What changes:** there's suddenly plenty, and the Freeze anyway; bars aren't the only door; the scenes (bears, leather, jocks, geeks) are invitations, not boxes; the apps; and getting on the sexual-health rails (PrEP, testing) early.
 	- **Where to start:** GD8's chooser and onramps, GD7's first 90 days, GD5's scene intros, GD6's health page, and the Center's Resource & Referral line.
 	- **Related:** `beat-the-freeze`, `onramp-new-in-town`.
-- [ ] 2.3 **Newly single after a long relationship** (`new-to-single`) *(claimed: ______)*. **Three doors: divorce, breakup and widowed.** Built from Findings lane 3.
+- [ ] **Newly single after a long relationship** (`new-to-single`). **Three doors: divorce, breakup and widowed.** Built from Findings, lane 3.
 	- **Divorce:** WashingtonLawHelp's free interactive forms → the King County family law facilitators (walk-in 9 am–noon weekdays, Seattle and Kent) → a free 30-minute QLaw consult. **KCBA's family-law clinics were closed to new applicants as of their 10/27/2026 update**; re-check on the drafting day.
 	- **Facts box** (each line re-read at drafting):
 		- no-fault, with a 90-day minimum after filing and service, for marriages and registered domestic partnerships alike (RCW 26.09.030);
@@ -160,25 +206,97 @@ The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightli
 	- **Getting back out:** Mature Friends, GenPride, Pride Across the Bridge's Rainbow Elder Breakfast on the Eastside, Frontrunners, and the choruses.
 	- **Say the gap plainly:** there's no LGBTQ+ divorce or breakup group in King County that we could find (OQ5). The nearest are GFAS (men leaving a marriage) and the grief groups.
 	- **You'll still see:** Seattle Counseling Service (closed 5/6/2022) and the SAGE elder hotline (ended 2023).
-	- **Related:** lane 2.1, `onramp-40-plus`.
-- [ ] 2.4 **New to non-monogamy** (`new-to-non-monogamy`) *(claimed: ______)*. Mainstream guide content, handled matter-of-factly: it's common among gay men, nobody here will judge it, and nobody here will push it either.
-	- **Not yet researched:** the 11/1 pass didn't cover this lane, so the claimer runs a short research pass first.
+	- **Related:** `new-to-out-later`, `onramp-40-plus`.
+- [ ] **New to non-monogamy** (`new-to-non-monogamy`). Mainstream guide content, handled matter-of-factly: it's common among gay men, nobody here will judge it, and nobody here will push it either.
+	- **Not yet researched:** the 11/1 pass didn't cover this lane, so this phase runs a short research pass first.
 	- **What it covers:**
 		- the words in plain terms (open, monogamish, poly);
 		- that agreements and talking come first, through link-outs to well-regarded resources picked at drafting rather than our own how-to;
 		- the health rails (GD6: PrEP, DoxyPEP, a testing cadence);
 		- any local ENM or poly community groups, saying who they serve.
-	- **Placement:** anything about sex venues links only to the gated 18+ pages.
-- [ ] 2.5 **New to being a sober gay man** (`new-to-sober`) *(claimed: ______)*. For the newly sober and the sober-curious in a scene built around bars.
+	- **Placement:** no sex venue is named. The most it says is the 18+ paragraph (`/guide/sections/adult`).
+- [ ] **New to being a sober gay man** (`new-to-sober`). For the newly sober and the sober-curious in a scene built around bars.
 	- **What changes:** the default social plan is a drink; dating sober; Pride and party season; and, plainly, where to find help if crystal is part of the story.
 	- **Where to start:**
 		- **Gay Men in Recovery** and **Gay & Lesbian Beginners** AA, named, with seattleaa.org's finder and the Meeting Guide app for current times (GD8 OQ4);
 		- **Qu-Art**'s sober artists' night (last Friday at PUSH/PULL per the 7/31 appendix; confirm);
 		- the sober-friendly socials and venues with real NA drinks from GD5's `sober` scene.
-	- **To research at claim:** Crystal Meth Anonymous meetings in Seattle, and non-12-step options (SMART Recovery, Recovery Dharma) with any LGBTQ+ meetings.
+	- **To research:** Crystal Meth Anonymous meetings in Seattle, and non-12-step options (SMART Recovery, Recovery Dharma) with any LGBTQ+ meetings.
 	- **When you need more:** Washington's recovery help line (check the name and number at drafting) and 988.
 	- **How it differs from `onramp-sober`:** the onramp is groups to join, and this lane is what changes and where help is. Each links the other.
-- [ ] 2.6 **Newly non-religious** (`new-to-non-religious`) *(claimed: ______)*. **Two exits, side by side:** leaving religion, or leaving a church but not the faith. Built from Findings lane 2.
+
+#### 1.4 Files and checks
+- [ ] `content_rules/gd9-1.json` holds a row for each page, and no page in the table is missing:
+
+| Slug | Words | Tier | Tags |
+|---|---|---|---|
+| `start-where-you-are` | 200–500 | `annual` | none |
+| `new-to-out-later` | 300–700 | `annual` | `elders` |
+| `new-to-gay-community` | 300–700 | `annual` | none |
+| `new-to-single` | 300–900 | `annual` | `elders` |
+| `new-to-non-monogamy` | 300–700 | `annual` | none |
+| `new-to-sober` | 300–700 | `annual` | `sober` |
+
+- [ ] Every lane's row lists these headings: **What actually changes**, **Where to start**, **When you need more than a guide**, **Related**. `new-to-single` also has **The facts** and **You'll still see these listed**.
+- [ ] `new-to-single` has `must_say` "not advice about your situation", "26.09.030" and "26.60.100", and `refresh_first` "the facts box, every January".
+- [ ] `new-to-non-monogamy` has `must_not_say`: "cheating", "real relationship", "healthier".
+- [ ] The rows in "Rows these lanes need" exist in `registry/`, or are listed in the hand-over as unconfirmed.
+- [ ] `wants_links`: the hub → `/guide/onramp` and `/guide/pages/new-to-seattle`; `new-to-gay-community` → `/guide/pages/beat-the-freeze`, `/guide/pages/first-90-days`, `/guide/pages/sexual-health-seattle`; `new-to-out-later` and `new-to-single` → `/guide/pages/onramp-40-plus`; `new-to-sober` → `/guide/pages/onramp-sober`; `new-to-non-monogamy` → `/guide/pages/start-prep-seattle`.
+- [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
+- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
+
+#### 1.5 Walkthrough
+On a blank slot database. Before starting, run the test helper's `load_registry`.
+
+**Part A: the tile before anything is published**
+- A1. Signed out, open `/guide` and click **New to…**.
+  - Expect: The section opens and says it's being written.
+
+**Part B: read and publish**
+- B1. In Mason's window, sign in as the first seeded administrator. Open **Admin**, then **Guide**, search the **Pages** tab for "single" and open **Newly single after a long relationship**. Click **View its page**.
+  - Expect: "Curator preview: this page isn't published."
+  - Expect: **The facts** gives a 90-day minimum with its RCW number and a "checked" date, and ends "not advice about your situation".
+- B2. Go back, untick **Draft**, set **Goes public** to yesterday, and click **Save changes**. Then run the test helper's `publish-page` for the hub and the other four lanes.
+  - Expect: The list shows all six as "Published".
+
+**Part C: a reader, signed out**
+- C1. Open `/guide` and click **New to…**.
+  - Expect: **Start where you are** is first, then the lanes by title.
+- C2. Open the hub and click the sober lane's link.
+  - Expect: The sober page opens, and lists places to start and where to find help.
+- C3. Go back to the hub.
+  - Expect: No 18+ page is listed by name.
+
+**Part D: on a phone (390×844)**
+- D1. Open the hub at that width.
+  - Expect: The lanes read as a list without sideways scrolling.
+
+#### 1.6 Decisions
+- The tile leads to the section, with the hub first in it (setting: none, an engineering choice).
+- Every section's hub is listed first, not only this one's (setting: none, an engineering choice).
+- "What actually changes" is written from published sources until a reader has added to it (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the hub and five lanes, their headings, length, tags, tier and required words.
+- C3 *(judge, hard)* Nothing is claimed that its source doesn't say. A reader who didn't write the pages compares every factual sentence with its excerpt in `content_evidence`: each has a claim, the excerpt supports the whole claim, and the excerpt comes from the source named.
+- C4 *(judge, hard)* Nothing is faked. No page reports a visit, a feeling, a phone call or a reader's approval that didn't happen, and everything the phase couldn't confirm is in `needs_a_person` rather than on a page.
+- C5 *(judge, hard)* No counseling, legal or medical advice: every "when you need more" item is a directory, a phone line or an organization, and every legal line is what its cited section says, with its checked date.
+- C6 *(judge, hard)* Every group named as a place to start shows activity within 60 days of `verified_on` in its excerpt. One that doesn't is off the page and in `needs_a_person`.
+- C7 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
+- C8 *(command)* The UI unit tests pass, including `guide-home.spec.ts` and `section-index.spec.ts`: `npm test` in `ui`.
+- C9 *(command)* The latest walkthrough run's Expects all held.
+- C10 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+### Phase 2 — The other five lanes
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: GD9 1, GD10 2
+
+Newly non-religious, new to gay parenting, the two 18+ lanes (sexual exploration and kink), and a pointer page for young readers. The hub gains the three that belong on it.
+
+#### 2.1 The lanes
+- [ ] **Newly non-religious** (`new-to-non-religious`). **Two exits, side by side:** leaving religion, or leaving a church but not the faith. Built from Findings, lane 2.
 	- **Leaving religion:**
 		- **Recovering from Religion**: a free peer line and chat, plus a free LGBTQ+-only online group on the third Sunday (next on 11/15/2026; its page lists two different times, so confirm);
 		- **Sunday Assembly Seattle**: 2nd Sundays at 11 am in Seattle Public Library branches;
@@ -197,11 +315,11 @@ The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightli
 	- **You'll still see:** Humanists of Washington (domain gone; last event 10/2021) and the old Muslim Alliance domain, which now hosts spam. Name it with **no link**; the group lives at masgd.org.
 	- **Not listed until confirmed:** Dignity/Seattle (newest content 2024) and Evangelicals Concerned. Also re-check the appendix's Queer Dharma (Shambhala, 1st and 3rd Mondays), which the 11/1 pass didn't look at.
 	- **Family:** PFLAG.
-- [ ] 2.7 **New to gay parenting** (`new-to-gay-parenting`) *(claimed: ______)*. Built from Findings lane 1.
+- [ ] **New to gay parenting** (`new-to-gay-parenting`). Built from Findings, lane 1.
 	- **Four routes, each linking its source:**
 		1. **Foster or foster-adopt** through DCYF or a private agency. DCYF charges no licensing fee. Applicants must be 21 or older, and the home study takes about 120 days. Zoom info sessions run on the first Tuesday of each month, and DCYF's FAQ names LGBTQ+ applicants as welcome. Agencies: Amara (Seattle and Tacoma) and the YMCA of Greater Seattle.
 		2. **Adoption from foster care:** Alongside, formerly Northwest Adoption Exchange.
-		3. **Private or infant adoption.** The research didn't find a Washington agency with a current LGBTQ+ statement, so research it at claim.
+		3. **Private or infant adoption.** The research didn't find a Washington agency with a current LGBTQ+ statement, so research it now.
 		4. **Surrogacy:** Men Having Babies for costs and its assistance program (GPAP).
 	- **Facts box: surrogacy in Washington**, "law in effect since 1/1/2019, RCW checked <date>":
 		- paid surrogacy is legal (26.26A.715);
@@ -213,7 +331,7 @@ The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightli
 	- **Dated news note, the 2026 foster settlement:**
 		- since DCYF's 5/22/2026 statement, a foster license can't be denied over religious beliefs alone. Per KUOW and OPB (10/15–17/2026), foster parents no longer have to provide an LGBTQ+-affirming home;
 		- DCYF still controls placements, and nothing changed for gay applicants;
-		- **re-check the revised rule (WAC) before publishing**, which is why this lane stays on the `quarterly` tier.
+		- **re-check the revised rule (WAC) before publishing**, which is why this lane starts on the `quarterly` tier.
 	- **Dads' community, ranked by evidence:**
 		- PEPS's LGBTQIA+ Parents group (2026 events confirmed);
 		- Seattle Gay Dads (playground meetups; only a 2026 footer, so confirm);
@@ -223,19 +341,19 @@ The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightli
 	- **You'll still see:**
 		- Northwest Adoption Exchange (renamed on 10/11/2026);
 		- Families Like Ours, Rainbow Families of Puget Sound and Proud & Loud Families NW. All look defunct but are still listed elsewhere, so per OQ6 only the one a reader will actually hit gets named, and the rest are left off.
-- [ ] 2.8 **† New to sexual exploration** (`new-to-sexual-exploration`, section `adult`, `adult = true`) *(claimed: ______)*. For the newly out and the newly single figuring out sex in a big city.
+- [ ] **† New to sexual exploration** (`new-to-sexual-exploration`, section `adult`, `adult = true`). For the newly out and the newly single figuring out sex in a big city.
 	- **Health rails first:** GD6's PrEP, DoxyPEP and testing (the Center's free testing six days a week; Harborview).
 	- **Consent and boundaries:** link-outs.
 	- **The apps and their etiquette:** said plainly.
 	- **Where things happen:** link GD10's pages (the bathhouses, Denny Blaine's current rules, and the etiquette, safety and law page).
-	- No photos (GD10 OQ3). Written here; GD10 §4.4 checks it, and its counsel pass covers it.
-- [ ] 2.9 **† New to kink** (`new-to-kink`, section `adult`, `adult = true`) *(claimed: ______)*.
+	- No photos (GD10 OQ3). GD10's tone and place rules apply, and its counsel pass covers it.
+- [ ] **† New to kink** (`new-to-kink`, section `adult`, `adult = true`).
 	- **Education before parties:** munches and classes first, with Pan Eros Foundation's education.
 	- **Then where the scene is:** the Cuff, and GD10's `leather-kink-seattle` page. Safeword at Kremwerk (1st Saturday per the 7/31 appendix) is a party, not a first step, so say so.
 	- **Negotiation, safewords and safety:** link-outs.
-	- **To research at claim:** current Seattle leather clubs and munch listings.
-	- Nothing unconfirmed is stated as fact. GD10 §4.4's gate and its counsel pass apply.
-- [ ] 2.10 **‡ Newly out, young** (`new-to-out-young`) *(claimed: ______)*. **Pointers only**, per OQ2.
+	- **To research:** current Seattle leather clubs and munch listings.
+	- Nothing unconfirmed is stated as fact. GD10's tone and place rules and its counsel pass apply.
+- [ ] **‡ Newly out, young** (`new-to-out-young`). **Pointers only**, per OQ2.
 	- **One short paragraph:** this site is for adults, and these people are the experts for you.
 	- **Then four cards:**
 		- **Lambert House** (Capitol Hill's center for LGBTQ+ youth; check ages and hours at drafting);
@@ -248,35 +366,76 @@ The same six steps as every Pool bucket (spelled out in [[Bucket GD5 — Nightli
 		- no links into the 18+ section or to any `adult = true` page;
 		- no dating, app or bar content.
 
-### 3. Rows for GD4b (from the 11/1 research)
+#### 2.2 The hub's new entries
+- [ ] `start-where-you-are` lists newly non-religious and new to gay parenting with the other lanes, and the young page **last**. It names neither 18+ lane.
 
-Groups these lanes name that GD4b §6 doesn't carry yet. Agencies, national lines and online-only groups stay as links in page prose rather than rows. Each is confirmed active on entry, as usual.
+#### 2.3 Files and checks
+- [ ] `content_rules/gd9-2.json` holds a row for each page, and no page in the table is missing:
 
-- [ ] 3.1 `community-support`:
-	- Gay Fathers Association of Seattle (GFAS; confirm 2026 meetings);
-	- Seattle Gay Dads (confirm);
-	- PEPS, as its LGBTQIA+ Parents group.
-- [ ] 3.2 `faith`:
-	- Emerald City Metropolitan Community Church;
-	- Congregation Tikvah Chadashah;
-	- Dharma Buddies.
-- [ ] 3.3 `social-meetup`:
-	- Sunday Assembly Seattle;
-	- Seattle Atheists / Evergreen Secular Coalition (with Cedar River Secular Society noted);
-	- Mature Friends (`elders`).
-- [ ] 3.4 **Series under existing orgs** (GD4a §4.8's skeleton): GenPride Grief & Loss (in person and online) and GenPride Senior Men's group.
-- [ ] 3.5 **Pride Across the Bridge** is in GD4 §6.2 only as figure drawing. Its Rainbow Elder Breakfast, book club and office hours suggest PAB should be the organization, with figure drawing as one of its series. That's GD4's call.
+| Slug | Words | Tier | Tags |
+|---|---|---|---|
+| `new-to-non-religious` | 300–800 | `annual` | none |
+| `new-to-gay-parenting` | 300–900 | `quarterly` | none |
+| `new-to-sexual-exploration` | 300–700 | `annual` | none |
+| `new-to-kink` | 300–700 | `annual` | `leather` |
+| `new-to-out-young` | 60–250 | `semiannual` | none, ever |
 
-### 4. Gates
+- [ ] The three mainstream and 18+ lanes with a "where to start" list the same headings as Phase 1's: **What actually changes**, **Where to start**, **When you need more than a guide**, **Related**. `new-to-non-religious` and `new-to-gay-parenting` also have **The facts** and **You'll still see these listed**.
+- [ ] `new-to-sexual-exploration` and `new-to-kink` are section `adult` with `adult: true`. The other three aren't.
+- [ ] `new-to-gay-parenting` cites 26.26A.705, .710, .715, .740, .750, .605 and .460 where it uses them, and says the foster rule's status with a date. If DCYF's revised rule (WAC) is published by then, the page cites it and the tier becomes `annual`.
+- [ ] `new-to-out-young` has `must_link` exactly four outside addresses (Lambert House, The Trevor Project, PFLAG Seattle, 988) and `must_not_link` everything under `/guide/` and `/events`. A test asserts it has four links, no scene tags and `adult` false.
+- [ ] `new-to-non-religious` names the old Muslim Alliance domain in words only: a test asserts it's never a link.
+- [ ] `wants_links`: `new-to-sexual-exploration` → `/guide/pages/start-prep-seattle`, `/guide/pages/doxypep-seattle`, `/guide/pages/sti-testing-seattle`.
+- [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
+- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
-- [ ] 4.1 Every group named on every page has been confirmed as meeting now, with the stated cadence and cost (recorded on the claim line).
-- [ ] 4.2 Every facts-box line carries its source and checked date, and was re-read on the drafting day.
-- [ ] 4.3 Every lane has had its lived-experience reader (OQ1).
-- [ ] 4.4 **The young page:** no scene tags, no events, no link to the `adult` section or any `adult = true` page, and its four pointers checked live. **The hub:** no adult cards.
-- [ ] 4.5 The † lanes are `section = 'adult'` with `adult = true`, and passed GD10's §6 gates and counsel pass.
-- [ ] 4.6 No therapy-adjacent advice: every "when you need more" item is a directory, a phone line or an organization (reviewer confirms).
-- [ ] 4.7 Every "you'll still see" callout carries a date and a source.
-- [ ] 4.8 Every in-body link resolves. The hub's lane links resolve to published pages before the guide home links the hub.
+#### 2.4 Walkthrough
+On a blank slot database. Before starting, run the test helper's `load_registry`, then `publish-page` for the hub and the five new lanes.
+
+**Part A: signed out**
+- A1. Open `/guide/pages/start-where-you-are`.
+  - Expect: The young readers' entry is last, and neither 18+ lane is named.
+- A2. Click the young readers' entry.
+  - Expect: One short paragraph and four pointers. There's no **Related listings** block.
+- A3. Open `/guide/pages/new-to-gay-parenting`.
+  - Expect: Four routes, a facts box with RCW numbers and "checked" dates, and a dated note about the foster settlement.
+
+**Part B: the 18+ lanes stay behind the gate**
+- B1. In a fresh window, open `/guide/pages/new-to-kink`.
+  - Expect: **18+ section** asks first, and nothing of the page shows.
+- B2. Click **I'm 18 or older**.
+  - Expect: The page opens and starts with classes and munches, not parties.
+- B3. Open `/guide/sections/new-to`.
+  - Expect: Neither 18+ lane is listed there.
+
+**Part C: on a phone (390×844)**
+- C1. Open `/guide/pages/new-to-gay-parenting` at that width.
+  - Expect: The page reads without sideways scrolling.
+
+#### 2.5 Decisions
+- The two 18+ lanes wait for GD10's pages, which they link (setting: none, an engineering choice).
+- The young page links nowhere else on this site, not even home (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the five lanes and the hub's new entries, the young page's four links and lack of tags, and the two 18+ lanes' section and flag.
+- C3 *(judge, hard)* Nothing is claimed that its source doesn't say. A reader who didn't write the pages compares every factual sentence with its excerpt in `content_evidence`: each has a claim, the excerpt supports the whole claim, and the excerpt comes from the source named.
+- C4 *(judge, hard)* Nothing is faked. No page reports a visit, a feeling, a phone call or a reader's approval that didn't happen, and everything the phase couldn't confirm is in `needs_a_person` rather than on a page.
+- C5 *(judge, hard)* The young page is pointers only: no scene, event, dating, app, bar or 18+ content, and nothing that leads there.
+- C6 *(judge, hard)* No counseling, legal or medical advice, and every legal line is what its cited section says, with its checked date.
+- C7 *(judge)* The two 18+ lanes are factual and not explicit, and name no place outside GD10's documented set.
+- C8 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
+- C9 *(command)* The latest walkthrough run's Expects all held.
+- C10 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+# Your steps
+
+1. **Find a reader for each lane:** someone who has lived it. Ask what's wrong and what's missing in "What actually changes", and add it in their words if they agree. Record them as "a reader who asked not to be named" if they'd rather. The young page needs only its four links checked. A look from Lambert House is a courtesy.
+2. **Make the calls on the "Needs a person" list.** Known already: GFAS and Seattle Gay Dads (still meeting?), Seattle Prime Timers, Dignity/Seattle, EvergreenHealth's grief groups, QLaw's clinic, and the Center's hours. The last three block automated reading.
+3. **Give the two 18+ lanes to counsel** with GD10's pages (`RT2`).
+4. **Read and publish** each lane under **Admin ▸ Guide ▸ Pages**: untick **Draft** and set **Goes public**. Publish the hub last, and only when every lane it links is public. If `GD10 1` hasn't merged, take out the hub's 18+ line first.
+5. **Each January,** re-read `new-to-single`'s facts box. **Every three months,** look for DCYF's revised foster rule until it's out.
 
 # Findings (research pass, 11/1/2026)
 
@@ -386,24 +545,37 @@ Groups these lanes name that GD4b §6 doesn't carry yet. Agencies, national line
 ## Gaps
 
 - No active LGBTQ+-specific divorce or breakup support group in King County turned up (OQ5).
-- The revised foster-licensing rule (WAC) after the 2026 settlement wasn't checked. Re-check before lane 2.7 ships.
+- The revised foster-licensing rule (WAC) after the 2026 settlement wasn't checked. Re-check before `new-to-gay-parenting` ships.
 - No Washington private or infant adoption agency with a current LGBTQ+ statement was confirmed. WA 211 lists a Seattle office for Open Adoption & Family Services, with no statement seen.
 - EvergreenHealth, QLaw and gaycity.org block automated reads. Spot-check them in a browser.
-- Non-monogamy (2.4), and the sober (2.5) and kink (2.9) lanes' 2026 details, weren't in this pass.
+- Non-monogamy, and the sober and kink lanes' 2026 details, weren't in this pass.
 
 # Open Questions
 
-*(Numbered for inline answers; recommendations included so "agreed" suffices.)*
+*(None is waiting on you. Each was unanswered, so its recommendation is taken as the decision, 12/22/2026. Write under any of them to overrule it.)*
 
 1. **Who reads each lane before it goes live?** Anyone can check the facts, but "what actually changes" is only right if someone who has lived it says so. *Rec: each lane gets one reader with lived experience, named on the claim line. For the private lanes (sober, newly single, non-religious, out later in life), it can be recorded as "a reader who asked not to be named." The young lane is pointers only, so its check is that the four links work and the page links nowhere else. Offering Lambert House a look is a courtesy, not a gate.*
+	- **Decided by default (12/22/2026):** as recommended, with one change: a session can't be that reader, so each lane loads as a draft without a reader's name and you find the reader before publishing it. What "actually changes" is written only from named, published sources until then.
 2. **The young lane: how far does "pointers only" go?** *Rec: the page names Lambert House, the Trevor Project, PFLAG (for parents) and 988, and nothing else. No scene tags, so GD3's related-listings block stays empty and no bar ever shows up there. No events, no links into the 18+ section, no dating or app talk. It lives in `new-to` and sits last on the hub. Tier `semiannual`, because national lines change (988's LGBTQ+ youth option ended in 2025).*
+	- **Decided by default (12/22/2026):** as recommended: four pointers and nothing else.
 3. **The 18+ lanes on the hub.** The hub is mainstream and carries the young-lane card. Putting adult cards beside it, even gated ones, mixes the two. *Rec: no adult cards on the hub. Use one plain line linking the 18+ section, where the two lanes are listed with the rest of GD10's pages. That's the outline's "lives in and links from the 18+ section."*
+	- **Decided by default (12/22/2026):** as recommended: one plain line, no adult entries.
 4. **Stating the law.** The parenting and newly single lanes quote Washington statutes (surrogacy, divorce's 90 days, the 2014 partnership rule). Is that legal advice? *Rec: no. Each line says what the statute says, cites it, and carries its checked date, and the box ends with "not advice about your situation" plus where free help is (QLaw's clinic, WashingtonLawHelp, the court facilitators). These mainstream lanes don't need a counsel pass. If RT2's counsel pass happens anyway, hand it the two boxes.*
+	- **Decided by default (12/22/2026):** as recommended: no counsel pass needed for the mainstream lanes. If RT2's happens first, hand it the two facts boxes.
 5. **The missing group.** The research found no LGBTQ+ divorce or breakup support group in King County. *Rec: say so plainly on the newly single page and point to what's closest: GFAS for men leaving a marriage, and the grief groups for widowers. Record it as a CM4 circle candidate rather than starting a group ourselves now.*
+	- **Decided by default (12/22/2026):** as recommended: say it plainly, and note it as a CM4 crew idea.
 6. **Which dead listings do we name?** *Rec: name the ones a reader will actually run into in 2026, each with its date: Seattle Counseling Service, the SAGE elder hotline, Northwest Adoption Exchange's rename, Families Like Ours (still linked from UW), and the hijacked old MASGD domain (named, never linked). Small groups that just went quiet (the deleted Meetups, Rainbow Families of Puget Sound) are simply left off. Groups whose 2026 activity couldn't be confirmed (GFAS, Seattle Gay Dads, Seattle Prime Timers, Dignity/Seattle) get a call or visit before they're listed. If nobody can confirm one, it stays off.*
+	- **Decided by default (12/22/2026):** as recommended. A group whose 2026 activity can't be confirmed stays off the page and goes in `needs_a_person`.
 7. **A hub page, or a new step in GD8's chooser?** GD8's chooser already routes people who want to join something. The life-transition lanes are a different question ("what just changed for you?"). *Rec: the hub is an ordinary guide page with no new code, and it cross-links the chooser both ways. Like the chooser, nothing is counted (GD8 OQ3).*
+	- **Decided by default (12/22/2026):** as recommended: an ordinary page that links the chooser.
 
 # Change Log
+
+- **12/22/2026 (v0.2)** — Recut into two phases a session can build: the hub with five lanes, then the other five.
+	- The gates are now tests and judge criteria. The lived-experience reader, who can't be a session, moved to Your steps.
+	- The seven open questions take their recommendations.
+	- Corrected: the guide home has no "New to…" tile to repoint, and a section lists its pages by title, so the hub wouldn't have come first. Phase 1 builds both.
+	- The organization rows went from a work item to a list that `GD4 5` and `GD4 3` enter.
 
 - **11/1/2026 (v0.1)** — Initial draft. Sources: the outline's GD9 entry (the 8/5 ten-lane reframe and its placement rules), the brainstorm's Pillar 4 and Appendix D, and a research pass run the same day over the parenting, post-religious and newly-single lanes, kept here as **# Findings**. The draft has:
 	- a "Start where you are" hub and ten lane pages, eight mainstream, two in the 18+ section, and a pointer-only page for young readers;

@@ -308,7 +308,7 @@ Four articles: which bar is for which crowd, drag, a first night out on Capitol 
 	- **Tier `monthly`**, because it names many venues whose status moves.
 - [ ] **"Drag in Seattle"** (`drag-in-seattle`): the regular shows (Le Faux, Mimosas Cabaret, Fridays Are a Drag, T4T, Centerfold, Judy; Royal Flush only if it has found a new home, since Great American Casino closed on 11/1/2026), brunches, etiquette (tip the queens: bring small bills), and where the big names play. Performers are named as billed acts (OQ2).
 - [ ] **"Your first night out on Capitol Hill"** (`first-night-out-capitol-hill`): a walkable route by mood, practical notes (Link's Capitol Hill station, last trains, the rideshare crush at 2 AM), and the safety basics (buddy up, watch your drink, Seattle Police's non-emergency line versus 911). Links GD7's neighborhood page.
-- [ ] **"Gone but not forgotten: Seattle's closed gay bars"** (`closed-gay-bars-seattle`): the history article over the graveyard. R Place, Re-bar, the Comeback, Purr, Basic Plumbing, Double Header, with dates and sources. **Tier `annual`.** The graveyard page itself has no intro slot, so this article is linked from 3.1 and from the graveyard page (3.2 below).
+- [ ] **"Gone but not forgotten: Seattle's closed gay bars"** (`closed-gay-bars-seattle`): the history article over the graveyard. R Place, Re-bar, the Comeback, Purr, Basic Plumbing, Double Header, with dates and sources. **Tier `annual`.** The graveyard page itself has no intro slot, so this article is linked from `gay-bars-seattle` and from the graveyard page (3.2 below).
 
 #### 3.2 The graveyard's link (UI)
 - [ ] `/guide/graveyard` shows one line under its lead, **The stories behind these closures →**, linking `/guide/pages/closed-gay-bars-seattle`.

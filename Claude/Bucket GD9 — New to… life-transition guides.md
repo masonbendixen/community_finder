@@ -121,7 +121,7 @@ A page's scene tags drive GD3's related-listings block (the venues, organization
 1. **Who this is for**, in one line.
 2. **What actually changes**: three to five plain points from gay men who've been through it. Practical, not psychological.
 3. **Where to start**: two to four groups, each with what they do, when, where and the cost, linking the org profile. Ordered by evidence that they're active.
-4. **The facts box**, where the lane involves law or process. Each line cites its source (an RCW section or an agency page) and says "checked <date>". Under the box, one line: "This is what the law says, not advice about your situation," then where free legal help is (OQ4).
+4. **The facts box**, where the lane involves law or process. Each line cites its source (an RCW section or an agency page) and says "checked {date}". Under the box, one line: "This is what the law says, not advice about your situation," then where free legal help is (OQ4).
 5. **"You'll still see these listed"**: the closures and renames a reader will actually run into, each dated (OQ6).
 6. **When you need more than a guide**: directories, phone lines and organizations only.
 7. **Related**: the matching onramp, scene and other lanes.
@@ -321,7 +321,7 @@ Newly non-religious, new to gay parenting, the two 18+ lanes (sexual exploration
 		2. **Adoption from foster care:** Alongside, formerly Northwest Adoption Exchange.
 		3. **Private or infant adoption.** The research didn't find a Washington agency with a current LGBTQ+ statement, so research it now.
 		4. **Surrogacy:** Men Having Babies for costs and its assistance program (GPAP).
-	- **Facts box: surrogacy in Washington**, "law in effect since 1/1/2019, RCW checked <date>":
+	- **Facts box: surrogacy in Washington**, "law in effect since 1/1/2019, RCW checked {date}":
 		- paid surrogacy is legal (26.26A.715);
 		- everyone must be 21 or older, each side has its own lawyer, the intended parents pay for the surrogate's, and the agreement is signed before any medical procedure (26.26A.705/.710);
 		- both dads can be named on the birth record through a court order sought before or after the birth (26.26A.740/.750);
@@ -380,7 +380,7 @@ Newly non-religious, new to gay parenting, the two 18+ lanes (sexual exploration
 | `new-to-kink` | 300–700 | `annual` | `leather` |
 | `new-to-out-young` | 60–250 | `semiannual` | none, ever |
 
-- [ ] The three mainstream and 18+ lanes with a "where to start" list the same headings as Phase 1's: **What actually changes**, **Where to start**, **When you need more than a guide**, **Related**. `new-to-non-religious` and `new-to-gay-parenting` also have **The facts** and **You'll still see these listed**.
+- [ ] The four lanes other than the young page list the same headings as Phase 1's: **What actually changes**, **Where to start**, **When you need more than a guide**, **Related**. `new-to-non-religious` and `new-to-gay-parenting` also have **The facts** and **You'll still see these listed**.
 - [ ] `new-to-sexual-exploration` and `new-to-kink` are section `adult` with `adult: true`. The other three aren't.
 - [ ] `new-to-gay-parenting` cites 26.26A.705, .710, .715, .740, .750, .605 and .460 where it uses them, and says the foster rule's status with a date. If DCYF's revised rule (WAC) is published by then, the page cites it and the tier becomes `annual`.
 - [ ] `new-to-out-young` has `must_link` exactly four outside addresses (Lambert House, The Trevor Project, PFLAG Seattle, 988) and `must_not_link` everything under `/guide/` and `/events`. A test asserts it has four links, no scene tags and `adult` false.

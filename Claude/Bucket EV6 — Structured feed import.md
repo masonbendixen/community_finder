@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Levi Kuhn (owner) · Mason Bendixen
-Last Updated: 12/17/2026
-Version: 0.4.2
+Last Updated: 12/22/2026
+Version: 0.5
 tags:
 ---
 
@@ -14,9 +14,10 @@ tags:
 **Needs:**
 - EV1 (done): the ingest door, `event_sources`, and the (source, external key) upsert.
 - **EV4 (done, 11/4):** the helper process, the `run_scheduled_jobs` permission (now honuware's), the reserved `import_event_feeds` slot, honuware's shared job handler and the admin-alerts digest. "What's already built" below lists what EV6 uses.
-- **One honuware change, H14** (§1): safe fetching, a way to run a job outside one transaction, and a small work queue. It's its own push, because H13 shipped alone as `4007233`. Decided 12/7: all of it goes in honuware, with no app-side fallback (OQ2, OQ10).
+- **H14** (built, merged 12/17): safe fetching, a job handler with no open transaction, and a small work queue, all in honuware (OQ2, OQ10). `PL5 2` moves CommunityFinder's pin to get it.
+- **`PL5 1`:** a slot that can walk the site.
 
-**Runs before EV5.** EV6 handles every source that publishes machine-readable events; EV5's AI scanner then only has to handle the rest. **EV5 (v0.1.2, drafted 12/4) lists EV6 as a hard dependency.** It reuses most of this bucket and asks two small things of it (§4.5, §4.9).
+**Runs before EV5.** EV6 handles every source that publishes machine-readable events; EV5's AI scanner then only has to handle the rest. **EV5 lists EV6 as a hard dependency.** It reuses most of this bucket. Its two asks are in Phase 1: a fetch library with no database, and the robots file's `Content-Signal` lines.
 
 **Feeds:**
 - **EV5:** it reuses the `scan_runs` audit table, the fetcher, the robots check, the RSS reader (for its editorial monitors), the feed columns on `event_sources`, the ingest rules, `cleanup_scan_runs`, and the "skip sources that have a feed" rule.
@@ -51,23 +52,32 @@ The raw captures are in the session scratchpad. Their findings are below.
 
 **Why a deterministic importer before the AI scanner:** a feed parse is exact, cheap, testable with fixed fixtures, and needs no model, no prompt and no per-run cost. Every source it covers is one EV5 never has to scan, and the scanner's guesses are reserved for the sources that need judgment.
 
-# What's already built (checked 12/6/2026)
+# Status
+
+- **Built:** the honuware half (H14), merged as `72a16c9`. See "Already built" below.
+- **Not built:** everything in this repo. `event_sources` has no feed columns and there's no `scan_runs` table (checked 12/22 at `2df4f5f`).
+- **The pin hasn't moved.** v0.4.2 said it went to `4646999` with a floor of 2979. That commit never landed: the repo still pins `6a252e5` with a floor of 2845. `PL5 2` does it.
+- **The work is now three phases:** the engine and Import now; the daily job; sources read from event pages.
+- **Decided:** all eleven open questions. Nothing here waits on Mason to build.
+- **Waits on Mason or Levi:** choosing which sources to turn on, and the asks to venues ("Your steps").
+
+# What's already built (checked 12/6/2026, corrected 12/22)
 
 EV6 was drafted on 11/1, before EV4 was built. These are the pieces EV4 left in place (plus one from EV5's reading of the code), and what each means here. Re-check them at the pinned honuware SHA when starting. **The §Findings research is from 11/1 and wasn't re-checked for v0.2.**
 
 - **The scheduler.** `communityfinder_helper` logs in as `scheduler@communityfinder.local` and sends a `POST` with an empty body to `/api/admin/<job>` on each job's interval. Job endpoints must be idempotent and self-gating. For EV6, the "due" check (pin-down 13) is the self-gating, and the upsert key (pin-down 5) is the idempotency.
-- **The reserved slot.** `communityfinder_job_catalog` has `importEventFeedsSeconds` and the `--import_event_feeds_interval` flag, both 0 ("reserved, leave at 0"). §6 turns it on.
+- **The reserved slot.** `communityfinder_job_catalog` has `importEventFeedsSeconds` and the `--import_event_feeds_interval` flag, both 0 ("reserved, leave at 0"). Phase 2 turns it on.
 - **The permission lives in honuware.** `DbSchema::kPermissionRunScheduledJobs` (`db_schema/permissions.h`) is seeded by the framework and held by Administrator. CF provisions the scheduler account with `EnsureSchedulerServiceAccount(…, {})`, so its role holds only that permission. EV6 needs no new permission.
-- **The shared job handler** is honuware's `endpoints/scheduled_job_handler.h`. `PostScheduledJob(…, name, runner)` applies the 401/403 gate, **runs the runner inside one transaction**, and logs `[scheduled_job] event=job_ran path=… result={…}` to the server log (the engine itself logs only the status code). The one-transaction part conflicts with pin-down 3, so the import job can't use the handler as it stands (§1.4, OQ10). `cleanup_scan_runs` can.
+- **The shared job handler** is honuware's `endpoints/scheduled_job_handler.h`. `PostScheduledJob(…, name, runner)` applies the 401/403 gate, **runs the runner inside one transaction**, and logs `[scheduled_job] event=job_ran path=… result={…}` to the server log (the engine itself logs only the status code). The one-transaction part conflicts with pin-down 3, so the import job uses H14's `PostScheduledJobWithDatabase` instead (OQ10). `cleanup_scan_runs` can use the plain one.
 - **One entry point for jobs.** CF's `Jobs::RunScheduledJob(tx, db, secrets, mail, name)` runs every job by name. The endpoints, the test_helper's `run-job` and `scheduled_job_routes_test.cpp` all go through it. It also takes a transaction (the same conflict). New jobs go there as well as in the catalog.
-- **Admin alerts.** `TableHelpers::AdminAlerts::AddAdminAlert` writes a row, and honuware's `notify_admin_alerts` job (moved there by EV4 §9) mails new rows hourly. EV6's failure alert (§4.7) needs nothing more.
+- **Admin alerts.** `TableHelpers::AdminAlerts::AddAdminAlert` writes a row, and honuware's `notify_admin_alerts` job (moved there by EV4 §9) mails new rows hourly. EV6's failure alert (Phase 2) needs nothing more.
 - **Archived events.** Approved events become `archived` 6 hours after they end, and an ingest never reopens an archived row (`archived_kept`). Past events stay public for `archived_events_visible_days` (default 365), then are hidden, not deleted. So a feed that still lists an old event can't bring it back (EV4 OQ8).
-- **`HttpRequest` already has `timeoutMilliseconds`**, per EV5's read of the code (12/4). That shrinks H14 (§1.1).
 - **Lessons from EV4's build that apply here:**
 	- a new endpoint needs its volatile anchor in `web_app.cpp`, or it 404s in Release only;
 	- the test_helper's one-shot mode needs each new flag declared in its `main.cpp` (EV4 §8.4 found three missing);
 	- code in an executable's anonymous namespace is untestable, so logic goes in a library function;
-	- Mason's dev database gets new columns and tables only on its next `--recreate_database`. No migrations are written while nothing is deployed.
+	- *(Corrected 12/22)* an existing database gets new columns and tables from an app migration (`business_logic/migration/app_migrations.cpp`, run with `--migrate`). v0.2 said no migrations were written yet; the first one, `app/0001_guide_curator_role`, has landed since.
+- **The review queue doesn't show `review_notes`** (checked 12/22: `manage-events.html`'s Details has the place, cost, link, description and the submitter's note). All-day and cancelled events depend on that note, so Phase 1 adds it.
 
 # Findings
 
@@ -199,12 +209,12 @@ Doghouse Leathers' RSS is new products, not events.
 
 1. **Deterministic only.** EV6 parses formats; it never guesses. Anything that needs judgment (prose, posters, a page without markup) is EV5's. A source is EV6's when its new **`feed_format`** column is set, whatever its `kind`. `kind` says what the source *is*; `feed_format` says how to *read* it. EV5 skips any source with a `feed_format`.
 2. **One door in.** Every imported item goes through EV1's `EventHelper::IngestEvents`, so EV6 gets the same upsert key, the same minor/major change rules and the same outcomes as EV5. New events land **pending** unless the source is trusted (pin-down 10).
-3. **Never hold a transaction across the network. Each source's run is an item in a small work queue** (OQ10, §1.5):
+3. **Never hold a transaction across the network. Each source's run is an item in a small work queue** (OQ10, honuware's `Work::WorkQueue`):
 	1. **Start:** a short transaction adds the item, holding the source id, a copy of what the run needs (URL, format, validators, filters), a sequence id and a deadline (5 minutes, well past a tick's 60-second budget). If the source already has a live item, it's already running, and this run skips it.
 	2. **Fetch and parse** from the copy, outside any transaction.
 	3. **Finish:** a new short transaction checks that the item is still there with the same sequence id, isn't cancelled, isn't past its deadline, and that the source still exists and is enabled. Only then does it ingest, touch `last_scanned_at_us`, write the `scan_runs` row and remove the item, all in that one transaction. Otherwise it writes only a `scan_runs` row (`cancelled` or `timed_out`) and leaves the events alone.
 
-	One bad source never rolls back another. A crashed or hung run leaves an item behind: the next run takes it over once it's past its deadline (a new sequence id, so the old run's finish fails), and the hourly `cleanup_work_items` job removes any left over (§6.4).
+	One bad source never rolls back another. A crashed or hung run leaves an item behind: the next run takes it over once it's past its deadline (a new sequence id, so the old run's finish fails), and the hourly `cleanup_work_items` job removes any left over (Phase 2).
 4. **The import window is now − 1 day to now + 90 days.** Recurrence is expanded only inside it. Entries outside are ignored, so Pan Eros's years of history cost parse time but write nothing.
 5. **External keys, by format:**
 	- **ICS, one-off:** the UID. For The Events Calendar (its `PRODID` names the plugin), use only the UID's leading id, the part before the first `-`, because the rest is the start and end time and changes on a reschedule.
@@ -245,7 +255,7 @@ Doghouse Leathers' RSS is new products, not events.
 		- the `*` lines Squarespace writes on every site it hosts, which disallow `?format=json` and `?format=ical`;
 		- the named AI-crawler groups (`GPTBot`, `ClaudeBot` and the like), which aren't us.
 
-		Squarespace owners can't edit robots.txt; they get two checkboxes, "hide from search engines" and "block AI crawlers." So a venue's real way to opt out is telling us. A curator then disables the source, and RT5's outreach says so (8.2). EV5 never reads a `squarespace` source (it skips any source with a `feed_format`), so this can't reach the AI scanner.
+		Squarespace owners can't edit robots.txt; they get two checkboxes, "hide from search engines" and "block AI crawlers." So a venue's real way to opt out is telling us. A curator then disables the source, and RT5's outreach says so. EV5 never reads a `squarespace` source (it skips any source with a `feed_format`), so this can't reach the AI scanner.
 	- **A source with a recorded `feed_permission_note`** (who said yes, and when) skips the robots check. That's the only other override.
 	- **Limits:**
 		- one request per second per host;
@@ -257,397 +267,391 @@ Doghouse Leathers' RSS is new products, not events.
 	- **The User-Agent** names us (`CommunityFinderFeeds/1.0`, renamed when the brand is final) with a contact URL from the app's secret defaults.
 12. **The URL guard (server-side request forgery).** Feed URLs are admin-entered, but the server fetches them, so a bad URL must not reach the server's own network:
 	- `http`/`https` only;
-	- no private, loopback, link-local or cloud-metadata addresses (`10/8`, `172.16/12`, `192.168/16`, `127/8`, `169.254/16`, `100.64/10`, `::1`, `fc00::/7`, `fe80::/10` and their IPv4-mapped forms), **checked against the address actually connected to**, which closes DNS rebinding. That's the honuware part (§1);
+	- no private, loopback, link-local or cloud-metadata addresses (`10/8`, `172.16/12`, `192.168/16`, `127/8`, `169.254/16`, `100.64/10`, `::1`, `fc00::/7`, `fe80::/10` and their IPv4-mapped forms), **checked against the address actually connected to**, which closes DNS rebinding. That's honuware's `webOnly`, already built;
 	- redirects are followed by EV6 itself, at most 3 hops, each re-checked.
 13. **Budgeted runs.** One import run (one job tick) handles due sources until **60 seconds** have passed, then returns; the rest are due on the next tick.
 	- **A feed source is due** once its `last_scanned_at_us` is older than the admin setting **`feed_import_interval_hours`** (default **24**, daily; OQ11) less one hour, the job's tick, so a daily read doesn't slip an hour later each day. Feeds import on that interval whatever their volatility tier. A feed is one cheap request, and the tier is EV5's cost control.
 	- **The list path (`json_ld_list`) costs one request per event page.** So it reads new links on the interval, re-reads known future events on the source's tier, and skips links that are clearly past. A sitemap's old `lastmod` is enough to tell, with no fetch. A sitemap is walked newest-`lastmod` first, so El Sueñito's 720 URLs don't eat the request cap.
-	- **The job's shape.** This is the first scheduled job that can't run inside one transaction: it fetches over the network, with each source a work-queue item between two short transactions (pin-down 3). The scheduler waits for each `POST` to return, so the 60-second budget also bounds how long the helper waits. The endpoint returns counts (sources run, totals per outcome) like EV4's jobs, logged server-side the same way (§5.1, OQ10).
+	- **The job's shape.** This is the first scheduled job that can't run inside one transaction: it fetches over the network, with each source a work-queue item between two short transactions (pin-down 3). The scheduler waits for each `POST` to return, so the 60-second budget also bounds how long the helper waits. The endpoint returns counts (sources run, totals per outcome) like EV4's jobs, logged server-side the same way (OQ10).
+14. **How a test or a walkthrough gets a feed, with the guard left on** *(12/22)*. `webOnly` refuses `127.0.0.1` and every other private address, so a feed served beside the slot can't be read, and it shouldn't be. Instead:
+	- the fetcher answers addresses ending `.stand-in.test` from pages compiled into the program, before any connection is made. `.test` is a reserved ending that no real site can have;
+	- this works only when the site isn't in production mode. A live site refuses such an address;
+	- every other address still goes through the real client with `webOnly` on. There's no switch that loosens the guard;
+	- a changed feed is a second address with the same UIDs, which the walkthrough types into the source;
+	- it needs no environment variable and no file, because a slot's server runs in a container that sees only the build.
+
+	This is honuware's own pattern for sign-in providers (`HONUWARE_STAND_IN_SIGN_IN`), except that its key is the address.
 
 # Scope
 
 **In:**
-- the honuware change (§1): fetch options, a job handler that doesn't wrap the job in a transaction, and a small work queue;
-- the `event_sources` feed columns and the shared `scan_runs` table (§2);
-- their helpers (§3);
-- the readers (ICS, event markup, RSS/Atom/sitemap lists, Squarespace), the robots check, the fetcher, the importer and the four create-time ingest rules (§4), with the fetch half as its own database-free library for EV5 (§4.9);
-- two endpoints: the scheduled job and a curator's "Import now" (§5);
-- the EV4 wiring: the job turned on, `cleanup_scan_runs`, and both added to `Jobs::RunScheduledJob` (§6);
-- test_helper commands (§7);
-- turning on the feeds the Findings found (§8).
+- the `event_sources` feed columns and the shared `scan_runs` table;
+- the readers (calendar files, Squarespace, event markup, RSS/Atom/sitemap lists), the robots check and the fetcher, as a library with no database that EV5 shares;
+- the importer, the create-time ingest rules, and cancelled and all-day entries;
+- **Import now** and each source's recent runs, for curators;
+- the daily job, its settings, the run history and the failure alert;
+- stand-in feeds and test helper commands, so all of it can be walked with no internet.
 
 **Out:**
-- **the AI scanner and the verifier (EV5)**, including the closure-news monitors. The RSS reader is built here and reused there.
-- **18+ events** (OQ9): their own bucket, with a profile setting. Pan Eros waits for it;
+- **the AI scanner and the verifier (EV5)**, including the closure-news monitors. The RSS reader is built here and reused there;
+- **18+ events** (OQ9): [[Bucket EV7 — 18+ events]]. Pan Eros waits for it;
+- **entering the real sources:** `GD4 3` loads them, and turning them on is in "Your steps";
 - **Meetup, Eventbrite, Evvnt, LeagueApps and Do206** (OQ5; see "Saved for later");
 - adapters for one venue's undocumented data (CC's, Stoup, Phoenix; OQ6). Their nights are hand-entered;
-- a public "all day" display. All-day entries come in as midnight to midnight for a curator to fix (pin-down 7);
+- a public "all day" display (pin-down 7);
 - acting on vanished events (pin-down 9);
-- outbound feeds (EV2 has them);
-- a client page for runs. Admin CRUD shows `scan_runs` read-only, and the review queue already shows each event's source.
+- outbound feeds (EV2 has them).
 
 **Saved for later** (OQ5, 12/7: "make a note and save for later"). None of these is in EV6. Each says what would bring it back:
 - **Eventbrite:** an API adapter with our own OAuth token, as its own small bucket, once EV3 submissions show organizers there want it. Its pages are off limits (§13 of its terms).
 - **Meetup:** only through Meetup Pro's API, which is paid. Its terms forbid reading the pages, and per-group iCal now needs a signed token.
 - **Evvnt:** RT5 signs up as a publisher and measures what it would add. It has no city filter.
-- **LeagueApps:** each league's read-only key (OutLoud, Queer City Sports, ECSA), asked for in 8.2. With the keys, an adapter is small.
+- **LeagueApps:** each league's read-only key (OutLoud, Queer City Sports, ECSA), asked for in "Your steps". With the keys, an adapter is small.
 - **Do206:** only through a partnership; its terms ban scraping.
 - **Until then,** organizers on these platforms submit through EV3.
 
-# Work items
+# Already built
 
-### 1. honuware: safe fetching, a transaction-free job handler and a work queue (proposed ledger item **H14**)
+The honuware half, ledger item **H14**, merged on 12/17 as `72a16c9` (PR #1). CommunityFinder's pin is still `6a252e5`, which doesn't have it. `PL5 2` moves the pin.
 
-*H13 shipped alone (honuware `4007233`, 11/4), so H14 is its own push. If EV5's optional H16 is decided by then, bundle the two.*
+- [x] **Safe fetch options on `Http::HttpRequest`** (`foundation/util/http/http_client.h`): `timeoutMilliseconds`, `connectTimeoutMilliseconds`, `maxResponseBytes` (counted after decompression), `acceptCompressed` and `webOnly`. Redirects are never followed.
+	- `webOnly` allows `http` and `https` only. After DNS and before sending anything, it checks the address actually connected to, and refuses with "Refused to fetch …: `<address>` is not a public internet address". The rule is `Http::IsPublicInternetAddress`.
+- [x] **A job handler with no open transaction:** `Endpoints::PostScheduledJobWithDatabase` (`platform/endpoints/scheduled_job_handler.h`). Its runner gets a `TransactionProvider&`. The 401/403 gate and the `[scheduled_job] event=job_ran` log line are the same as `PostScheduledJob`'s.
+- [x] **The work queue:** `Work::WorkQueue` (`Start`, `Finish`, `Cancel`, `DeleteExpired`, `List`) over the framework table `work_items` (migration `0007_work_items`).
+	- `Start` returns nothing while the key's item is live. It takes over an item that's past its deadline, or cancelled, with a new sequence id.
+	- `Finish` is true only for the same sequence id, still running, inside its deadline. It deletes the item in the caller's transaction.
+- [x] **Tests:** 25 new ones in honuware. Its suite passed on both platforms on 12/14: Windows 2210, Linux 2210.
+- [x] **The ledger entry** in [[Setting up the project]].
 
-**Touches:** repos: server_components, communityfinder · hot files: honuware migrations, CMakeLists.txt · migration: honuware · depends on: nothing
+# Implementation plan
 
-- [x] 1.1 Add optional fields to `Http::HttpRequest` (`foundation/util/http/http_client.h`). **The defaults keep today's behavior**, so the scheduler, knottyyoga and every current caller are unaffected.
-	- **Timeout:** `timeoutMilliseconds` already exists (per EV5's read, 12/4). Check that it sets `CURLOPT_TIMEOUT_MS`, and add a connect timeout if there isn't one;
-	- `maxResponseBytes` (0 = unlimited): the write callback aborts past it;
-	- `acceptCompressed` → `CURLOPT_ACCEPT_ENCODING ""`;
-	- `webOnly` → `CURLOPT_PROTOCOLS_STR "http,https"` plus a `CURLOPT_PREREQFUNCTION` check that refuses a connection to a private, loopback, link-local or metadata address (curl ≥ 7.80; the pin has 8.21).
-- [x] 1.2 Redirects stay unfollowed (curl's default), so the caller can re-check each hop.
-- [x] 1.3 **Tests** in honuware: each option's curl mapping. A live `127.0.0.1` request with `webOnly` is refused (the existing local-Crow test pattern in `http_client_test.cpp`). An over-size body fails with a clear error. A timeout fires.
-- [x] 1.4 **A job handler without the transaction** (OQ10). `endpoints/scheduled_job_handler.h` gains a variant, e.g. `PostScheduledJobWithDatabase(…, name, runner)`, whose runner receives the database instead of an open transaction and opens its own short ones. It keeps the same 401/403 gate and the same server-side count log. **Tests:** the gate, the log line, and that no transaction is open while the runner runs.
-- [x] 1.5 **A small work queue** (OQ10: Mason's "poor man's message queue"). In honuware, so EV5 and any later network job share it:
-	- **a framework table, `work_items`:** `id`; `kind` (such as `feed_import`); `item_key` (such as the source id); `payload` (JSON: the copy the run works from); `sequence_id`; `status` (`running`, `cancelled`); `created_us`; `deadline_us`. Unique on (`kind`, `item_key`), so one key runs once at a time;
-	- **`WorkQueue::Start(tx, kind, key, payload, timeoutUs)`:** adds the item and returns it with a new sequence id. When the key already has an item, it returns nothing, unless that item is past its deadline: then it takes it over with a new sequence id;
-	- **`WorkQueue::Finish(tx, id, sequenceId)`:** true only while the item is still there with that sequence id, `running` and inside its deadline. It deletes the item in the caller's transaction, so the caller's writes and the removal commit together;
-	- **`WorkQueue::Cancel(tx, id)`:** marks it `cancelled`, so that run's `Finish` fails and it writes nothing;
-	- **`WorkQueue::DeleteExpired(tx, nowUs)`:** removes items past their deadline, for the cleanup job (§6.4);
-	- **`WorkQueue::List(tx, kind)`**, for the test_helper (§7).
+Three phases. Phases 2 and 3 each need only Phase 1, so they can run side by side.
 
-	**Tests:** start, then finish removes the item; a second start on a live key returns nothing; a start past the deadline takes over, and the old sequence id's finish fails; a cancelled item's finish fails; a finish past the deadline fails; `DeleteExpired` keeps live items.
-- *As built (12/7, in Levi's local `server_components` at `b4da168`; nothing pushed):*
-	- **1.1 `Http::HttpRequest`** (`foundation/util/http/http_client.{h,cpp}`):
-		- `timeoutMilliseconds` already set `CURLOPT_TIMEOUT_MS`, as EV5 read.
-		- New fields: `connectTimeoutMilliseconds` (`CURLOPT_CONNECTTIMEOUT_MS`), `maxResponseBytes`, `acceptCompressed` and `webOnly`. `CURLOPT_NOSIGNAL` is now set whenever either timeout is.
-		- `maxResponseBytes` sets `CURLOPT_MAXFILESIZE_LARGE`, which stops a body whose `Content-Length` is already too big. The write callback also counts bytes *after* decompression, so a small compressed body can't inflate past the cap. Execute throws "Response from … exceeds the N-byte limit".
-		- `webOnly` restricts `CURLOPT_PROTOCOLS_STR` and `CURLOPT_REDIR_PROTOCOLS_STR` to `http,https`. Its `CURLOPT_PREREQFUNCTION` runs after the connection and before anything is sent. It refuses with "Refused to fetch …: <address> is not a public internet address".
-		- **The address rules are a public function, `Http::IsPublicInternetAddress`**, so they're tested without a network. They cover pin-down 12's list plus a few more: `0/8`, which reaches localhost on Linux; `192.0.0/24`; `198.18/15`; multicast and reserved space; IPv6 `::`, `fec0::/10` and multicast; and IPv4 embedded in IPv6, both `::ffff:a.b.c.d` and `::a.b.c.d`. Anything that doesn't parse is refused.
-	- **1.2** `CURLOPT_FOLLOWLOCATION` is now set to 0 explicitly, so a later default can't change it.
-	- **1.3 Tests** (`http_client_test.cpp`):
-		- `IsPublicInternetAddressAcceptsPublicAddresses` / `…RefusesInsideAddresses` (boundaries on both sides of every range);
-		- `WebOnlyRefusesAFileUrl`;
-		- one new live-server test, `RealClientAppliesTheSafeFetchOptions`. Its comment gives its own reason, as the file asks: these options only act on a real transfer. It covers Accept-Encoding off and on, a body under and over the cap, a 302 returned rather than followed, and `webOnly` refusing `127.0.0.1` with the route never reached. The same request without the guard does reach the route.
-		- A *connect* timeout isn't triggered live: that needs an address that never answers, which is flaky in CI. It's set on a passing request instead. The existing test still proves the total timeout fires.
-	- **1.4** `Endpoints::PostScheduledJobWithDatabase` (`platform/endpoints/scheduled_job_handler.{h,cpp}`) takes a `ScheduledJobDatabaseRunner`, which gets a `TransactionProvider&`.
-		- The 401/403 gate runs in its own transaction, which has closed before the runner starts.
-		- The 200, the JSON and the `[scheduled_job] event=job_ran` log line come from the existing `HandleScheduledJobPost`, unchanged.
-		- A second overload takes the provider explicitly, so a test can watch transactions open and close.
-		- **Tests** (`scheduled_job_handler_test.cpp`, 5 new):
-			- no transaction is open when the runner starts, and the runner's own transaction is the only one open;
-			- 401 signed out and 403 without the permission, with the runner never called;
-			- an unknown name is 500;
-			- through `HandleScheduledJobPost`: the JSON body and the log line;
-			- a runner that throws gets 500 and no count log.
-	- **1.5 The work queue:** `db_schema/work_items.{h,cpp}`, `sql_util/table_helpers/work_items.{h,cpp}` (`TableHelpers::WorkItems`), and `business_logic/work_queue/work_queue.{h,cpp}` (**`Work::WorkQueue`** and `Work::WorkItem`; the namespace is `Work`, so the class isn't `WorkQueue::WorkQueue`).
-		- **The table** has `status` CHECK `IN ('running','cancelled')` and `UNIQUE (kind, item_key)`. It's registered in `MakeFrameworkTables` and `FrameworkTableCreationOrder`, and in none of the admin lists or `allowed_tables`, since a payload can hold an admin-entered URL.
-		- **`Start` is one statement**, `INSERT … ON CONFLICT (kind, item_key) DO UPDATE … WHERE <past deadline or cancelled> RETURNING *`. So two runs starting one key at once can't both win.
-		- **Sequence ids:** a new item starts at 1, and each takeover adds one. A deleted-then-restarted key gets a new row id, so `(id, sequence_id)` never repeats.
-		- **`Finish`** is a `DELETE … WHERE id, sequence_id, running, deadline_us >= now_us()`.
-		- **`Start` refuses** an empty kind or key, and a timeout that isn't positive. Tests expire an item by moving its `deadline_us` back with SQL.
-		- **One choice beyond the list above: a *cancelled* item is taken over at once**, without waiting for its deadline. Otherwise "Import now" after a cancel would answer `already_running` for up to 5 minutes. The cancelled run still can't finish, since its sequence id is stale.
-		- **Migration `0007_work_items`** (`framework_migrations.cpp`) creates the table on a live database, and skips when it's already there, as 0001 and 0002 do.
-		- **Tests:** `work_items_test.cpp` (7: each statement's result, plus the status CHECK as a final statement). `work_queue_test.cpp` (7: every case in the list above, plus a takeover of a cancelled item and the input checks). `framework_migrations_test.cpp` gains `WorkItemsMigrationCreatesTheTable`, and its "run the chain twice" test now drops `work_items` too. `create_framework_tables_test.cpp` gains `WorkItemsIsBuiltAndKeptOutOfTheAdminLists`.
-- *Gates (12/10, honuware's own suite on the uncommitted tree over `b4da168`): **Windows: 2147 passed. Linux: 2147 passed** (docker `build_and_test.sh`, floor 1700). All 25 new H14 tests pass on both. 1.1–1.5 are checked off on that basis. The communityfinder-side gates come with §9.*
-- *Gates rerun (12/14, after Levi pulled honuware to `6a252e5`, four commits past `b4da168`; same uncommitted H14 tree with no conflicting files): **Windows: 2210 passed. Linux: 2210 passed** (docker `build_and_test.sh`, floor 1700, run on 4 cores because all 12 ran out of memory). All 25 H14 tests pass on both. H14 is still uncommitted and unpushed, so 1.6 stays open.*
-- [ ] 1.6 **The cross-repo bump**, per CLAUDE.md: Mason pushes honuware → Claude re-pins and verifies a strict pinned build (fresh clone, no override) on both platforms → Mason commits. Everything here is additive, so knottyyoga doesn't need to re-pin. The new `work_items` table comes with a honuware migration, since knottyyoga's database is live; knottyyoga picks it up at its next re-pin.
-	- *Pushed and merged (12/17): H14 went up as honuware PR #1 (branch `ev6-h14`, commit `87bf92a`), approved by Mason, merged as `72a16c9`. honuware master is now `4646999`, which also has Mason's CSV export commits.*
-	- *Re-pinned (12/17): CF's `GIT_TAG` moved from `6a252e5` to `4646999`. Strict pinned gates (fresh clone verified at `4646999cbce6…`, `FETCHCONTENT_SOURCE_DIR_HONUWARE` empty): **Windows: 2989 passed. Linux: 2989 passed** (Linux on 4 cores). The floor in `build_and_test.sh` was raised from 2845 to 2979. The 49 new tests over the old pin's 2940 are H14's 25 plus the CSV work's. **Open until the CF commit lands**, which carries the `CMakeLists.txt` pin and the floor. After pulling it, each dev database needs `communityfinder_database_helper --migrate` once, for `work_items` (migration 0007).*
-- [x] 1.7 **Ledger:** add H14 to [[Setting up the project]]'s cross-repo ledger. *Added 12/7 (status "BUILT in the local tree"). Updated 12/17: merged as `72a16c9` and pinned at `4646999`.*
+*Older notes in this doc and in EV5 cite the numbered sections this plan replaced: §1 is "Already built"; §2, §3, §4.1, §4.5–4.9, §5.2 and §7 are Phase 1; §4.10, §5.1, §5.4 and §6 are Phase 2; §4.2–4.4 are Phase 3, except the Squarespace reader (Phase 1); §8 and the live parts of §9 are "Your steps" and `GD4 3`.*
 
-### 2. db_schema
+### Phase 1 — The feed engine and Import now
 
-**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds) · migration: none · depends on: GD4 1
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), main.cpp (adds) · migration: app · depends on: PL5 1, PL5 2
 
-- [ ] 2.1 **`event_sources` gains** (constants in `db_schema/event_sources.h`):
+A curator opens an event source, says it's a calendar feed or a Squarespace events list, and presses **Import now**. Its events for the next 90 days land in the review queue with the right venue, series and tags. The page shows what each run did. Nothing imports on its own until Phase 2. Only a source with **How to read its feed** set can be imported.
+
+#### 1.1 Schema
+- [ ] `event_sources` gains these columns (constants in `db_schema/event_sources.h`):
 
 	| Column | Type | Default | Meaning |
 	|---|---|---|---|
-	| `feed_format` | TEXT NULL, CHECK in (`ics`, `squarespace`, `json_ld`, `json_ld_list`) | NULL | How EV6 reads the source; NULL = not EV6's. `squarespace` reads the collection's JSON (OQ1) |
-	| `feed_permission_note` | TEXT | `''` | Who granted permission to read past robots.txt, and when. Non-empty is the robots override for page formats |
-	| `include_text` | TEXT | `''` | `\|`-separated, case-insensitive substrings matched against the title **and** location; empty keeps all (Rendezvous: `drag\|queer\|gay`) |
-	| `exclude_text` | TEXT | `''` | The same, applied after include (Pan Eros: `Retail Hours`; El Sueñito: `Bellingham`) |
-	| `default_category_slugs` | TEXT | `''` | Comma-separated, for new events that state none |
-	| `default_scene_tag_slugs` | TEXT | `''` | The same |
-	| `auto_approve` | BOOLEAN | false | Trusted source (pin-down 10, OQ3) |
-	| `feed_etag`, `feed_last_modified` | TEXT | `''` | Conditional-GET validators, written by the importer |
+	| `feed_format` | TEXT NULL, CHECK in (`ics`, `squarespace`, `json_ld`, `json_ld_list`) | NULL | How to read it. NULL means it isn't a feed |
+	| `feed_permission_note` | TEXT NOT NULL | `''` | Who allowed reading past robots.txt, and when |
+	| `include_text` | TEXT NOT NULL | `''` | Case-insensitive pieces separated by a vertical bar, matched against title and location. Empty keeps all |
+	| `exclude_text` | TEXT NOT NULL | `''` | The same, applied after include |
+	| `default_category_slugs` | TEXT NOT NULL | `''` | Comma-separated, for new events that state none |
+	| `default_scene_tag_slugs` | TEXT NOT NULL | `''` | The same |
+	| `auto_approve` | BOOLEAN NOT NULL | false | A trusted source (pin-down 10) |
+	| `feed_etag`, `feed_last_modified` | TEXT NOT NULL | `''` | Validators for a conditional GET, written by the importer |
 
-	**The URL conventions** (in the column comment and the admin label):
-	- `ics`: the `.ics` URL, which may contain `{month}`. The importer fetches one URL per month of the window, as `YYYY-MM`.
-	- `squarespace`: the collection URL, without `?format=`.
-	- `json_ld`: the page URL.
-	- `json_ld_list`: an RSS/Atom feed or sitemap whose links are event pages.
-- [ ] 2.2 **New table `scan_runs`** (`db_schema/scan_runs.{h,cpp}`), shared with EV5, in `kEventsDomainTables` after `event_sources`:
-	- `id`;
-	- `source_id`, FK → `event_sources`, ON DELETE CASCADE per the house rule;
-	- `kind`, CHECK in (`feed_import`, `ai_scan`, `verify`). EV5's two kinds are defined now so EV5 needs no CHECK change on a live database;
+- [ ] New table `scan_runs` (`db_schema/scan_runs.{h,cpp}`), created after `event_sources` and shared with EV5:
+	- `id`; `source_id`, FK to `event_sources`, ON DELETE CASCADE;
+	- `kind`, CHECK in (`feed_import`, `ai_scan`, `verify`). EV5's two are allowed now, so EV5 needn't change the CHECK;
 	- `started_us`, `finished_us`;
-	- `outcome`, CHECK in (`ok`, `not_modified`, `fetch_failed`, `robots_disallowed`, `parse_failed`, `partial`, `cancelled`, `timed_out`). The last two are a work item that failed its finish check (pin-down 3);
+	- `outcome`, CHECK in (`ok`, `not_modified`, `fetch_failed`, `robots_disallowed`, `parse_failed`, `partial`, `cancelled`, `timed_out`);
 	- `http_status` (nullable);
-	- `items_seen`, `created_count`, `updated_count`, `unchanged_count`, `pending_again_count`, `skipped_count`;
-	- `error_text`;
-	- `details`: a JSON text of skip reasons with counts, the `all_day` count, ignored slugs, unrecognized TZIDs and missing keys;
+	- `items_seen`, `created_count`, `updated_count`, `unchanged_count`, `pending_again_count`, `skipped_count`, all default 0;
+	- `error_text`, and `details`: JSON text with the skip reasons and counts, the `all_day` count, ignored slugs, unrecognized time zones and keys missing from the feed;
 	- an index on (`source_id`, `started_us`).
-- [ ] 2.3 **`create_app_tables.cpp`:** the three places (`MakeAppTables`, `AppTableCreationOrder`, `PopulateAppTables`), plus admin column labels and admin enums for `feed_format`, `kind` and `outcome` (GD4 §1's pattern). `scan_runs` gets read-only admin table permissions for Administrator.
-- [ ] 2.4 **Tests:** the CHECKs reject an unknown format, kind and outcome; deleting a source cascades its runs; GD4 §1's every-CHECK-has-an-enum test covers the new columns. Then the live `--recreate_database` check (Mason runs it, per the destructive-op rule).
+- [ ] An idempotent app migration adds the columns and the table to an existing database. A second run changes nothing.
+- [ ] `create_app_tables.cpp`: creation order and admin labels. `scan_runs` is read-only in Manage Data.
+- [ ] `record_references.cpp`: a source's delete check doesn't count its runs as a reason to refuse. They go with it.
+- [ ] Tests: each CHECK refuses an unknown value; deleting a source deletes its runs; the migration run twice on a database made without it.
 
-### 3. table_helpers
+#### 1.2 Table helpers
+- [ ] `EventSources::UpdateFeedValidators(id, etag, lastModified)`.
+- [ ] `ScanRuns` (`table_helpers/scan_runs.{h,cpp}`): `Insert`, and `ListForSource(sourceId, limit)` newest first.
+- [ ] Tests for each.
 
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: EV6 2
+#### 1.3 Business logic: the fetch library
+A library with no database dependency, `business_logic/feeds/fetch/`, because EV5's worker links it. It may link honuware's foundation and nothing above it. The parsers are pure functions: text in, items and skip reasons out.
 
-- [ ] 3.1 `EventSources` gains:
-	- `ListDueFeedSources(nowUs, staleBeforeUs, limit)`: enabled, `feed_format` set, URL non-empty, and never scanned or scanned before `staleBeforeUs`, oldest first. **It skips URL-less sources**, such as the sample source from EV2 OQ11 (d);
-	- `UpdateFeedValidators(id, etag, lastModified)`.
+- [ ] Register `communityfinder_feed_fetch` in `cmake/honuware_layering.cmake`, allowed to link only `honuware_foundation`. `communityfinder_core` may link it. The Pacific zone name is passed in, or moves down to it, since `Events::kEventsTimeZone` lives in core.
+- [ ] **`ics_parser`** → `ParsedFeed { items, skips, warnings }`:
+	- lines: unfolding (CRLF or a bare LF, then a space or tab), property parameters, and unescaping of `\,` `\;` `\n` `\\`;
+	- `VEVENT` only; a nested `VALARM` is ignored;
+	- `DTSTART` with `DTEND` or `DURATION`. `VALUE=DATE` marks the item all-day (pin-down 7). Times follow pin-down 6;
+	- `SUMMARY` with HTML entities decoded; `DESCRIPTION` as plain text, tags stripped, cut at 4,000 characters; `URL`; `LOCATION`; `STATUS:CANCELLED`;
+	- an empty body, or an empty HTML page, is an empty calendar and not an error;
+	- `RRULE` with `FREQ` of DAILY, WEEKLY, MONTHLY or YEARLY, plus `INTERVAL`, `COUNT`, `UNTIL`, `BYDAY` (with ordinals like `1SA` and `-1FR` in a monthly rule), `BYMONTHDAY` and `BYMONTH`. Any other part skips that series, and the skip reason names the part;
+	- `EXDATE` (comma lists and `TZID` too), single-date `RDATE`, and `RECURRENCE-ID` overrides. A cancelled override marks that one date cancelled;
+	- expansion is in Pacific wall-clock time, inside the window only (pin-down 4);
+	- keys follow pin-down 5.
+- [ ] **`squarespace_reader`**: one read of `<collection>?format=json`. It maps `upcoming[]`'s `id` (the key), epoch-millisecond times, `title` (trimmed, spaces collapsed), `fullUrl`, `excerpt` and `location.addressTitle`. A list of exactly 30 items records the warning "The list may be cut off at 30".
+- [ ] **`robots_policy`**: parse, pick the group (our token, else `*`; or our token only, for `squarespace`), longest-match `Allow`/`Disallow` with `*` and `$`, and `Crawl-delay`. A 404 allows everything. A 5xx refuses for this run. It also returns the file's `Content-Signal` lines, for EV5.
+- [ ] **`feed_fetcher`**, over `Http::HttpClient`, with pin-down 11's limits:
+	- every request sets `webOnly`, `acceptCompressed`, a 20-second timeout and a 10 MB cap;
+	- robots per format: page formats use our group or `*`; `squarespace` only a group that names us; `ics` has no check; a non-empty `feed_permission_note` skips the check;
+	- one request per second per host (the clock and the sleep are injectable), and 50 requests per source per run;
+	- `If-None-Match` and `If-Modified-Since` from the stored validators. A 304 ends the run as `not_modified`;
+	- a 3xx is followed up to 3 hops, each a fresh guarded request;
+	- an `ics` address containing `{month}` is fetched once per month of the window, as `YYYY-MM`;
+	- the user agent is `CommunityFinderFeeds/1.0` with the site's own address (`Secrets::kWebsiteAddress`) as the contact link.
+- [ ] **`stand_in_sites`** (pin-down 14): an `Http::HttpClient` that wraps the real one. It answers hosts ending `.stand-in.test` from pages compiled into the program, and never opens a connection for them. It's active only when `Secrets::kServerProductionMode` is off. In production, such an address fails with "Stand-in addresses don't work on a live site". Every other host goes to the real client, with `webOnly` still on.
+	- Dates are worked out from `Util::NowUs()`, anchored on next week's Monday, so they're always upcoming and don't move between two runs on one day.
+	- `https://feeds.stand-in.test/weekly.ics`: "Stand-In Trivia", Tuesdays 7–9 pm, `COUNT=4`, location `The Lantern Room`;
+	- `/weekly-changed.ics`: the same UIDs, with the first date an hour later and the second cancelled;
+	- `/festival.ics`: "Stand-In Street Festival", three all-day days;
+	- `/venue-events`: a Squarespace list of three, in `Driftwood Hall`, `The Lantern Room` and `The Basement` (no such venue);
+	- `/broken.ics`: HTTP 500;
+	- `https://closed.stand-in.test/venue-events`: the same list, on a host whose robots.txt has a group naming `CommunityFinderFeeds` with `Disallow: /`.
+- [ ] Tests, `ics_parser`: folding and unescaping; `Z`, `TZID` and floating times; all-day for one day, for three days and with no `DTEND`; a weekly 7 pm series across the 11/1/2026 fall-back; first Saturday; last Friday; `COUNT` and `UNTIL`; an `EXDATE`; a moved date that keeps its original key; a cancelled override; `BYSETPOS` skipped by name; the window's edges; The Events Calendar's UID rule; an empty HTML body; 5,000 entries under a time bound.
+- [ ] Tests, the rest: a Squarespace title with extra spaces and the 30-item warning; Squarespace's default robots file refuses `?format=json` under `*` but allows it in token-only mode; an empty `Disallow:`; the `*` and `$` wildcards; every refusal (a scheme, a private address, a redirect to a private address, robots); 304; the hop limit; the request cap; pacing; stand-in hosts answered with production off and refused with it on.
+- [ ] No test touches the network. Requests go through honuware's `Http::Test::TestHttpClient` or the stand-in sites. Fixtures use made-up names.
 
-	The importer passes `staleBeforeUs` = now − (`feed_import_interval_hours` − 1 hour) (pin-down 13, §4.10).
+#### 1.4 Business logic: importing
+- [ ] **`feed_importer`** (`business_logic/feeds/`), `ImportSource(transactionProvider, sourceId, nowUs, optional documentText)`:
+	- it follows pin-down 3: `WorkQueue::Start` (kind `feed_import`, key the source id, 5-minute deadline) in one short transaction; fetch and parse with none open; then one finishing transaction with `WorkQueue::Finish`, `IngestEvents`, `TouchLastScanned`, `UpdateFeedValidators` and the `scan_runs` row;
+	- when `Finish` says no, only a `cancelled` or `timed_out` run is written. A source deleted meanwhile writes nothing;
+	- the text filters run before ingest;
+	- after a complete fetch, future events of this source whose keys weren't seen are listed in `details` as missing. Nothing happens to them (pin-down 9);
+	- `documentText` parses given text instead of fetching.
+- [ ] **`EventHelper` ingest rules** (pin-downs 7, 8 and 10). `IngestItem` gains `cancelled`, `allDay` and `locationName`:
+	- a cancelled entry sends an approved or pending event to `pending` with the note "Cancelled at the source" (outcome `cancelled_to_pending`). A new cancelled entry isn't created (`skipped_cancelled`). Rejected and archived events are untouched;
+	- an all-day entry is always pending, with pin-down 7's note. A re-import compares only its first day, so a curator's hours survive;
+	- only when the event is new: an exact, case-insensitive venue name match, else the source's venue; the source's default categories and scene tags when the item has none; a series at that venue whose normalized title matches; and `auto_approve`, with the note "Auto-approved: trusted feed" and no reviewer. A trusted source's later changes stay approved.
+- [ ] Tests, importer: a full run; a failed run writes its row and no events; a source with a live work item is skipped; a cancelled item, and one taken over after its deadline, write only their run rows; a source disabled mid-run writes no events; no transaction is open during the fetch; filters; `documentText`.
+- [ ] Tests, ingest: each create-time rule fires only on creation, and a curator's edit survives a re-import; the right room, then the fallback; cancelled approved, cancelled new, cancelled rejected; auto-approve on a new and on a moved event; all-day stays pending even with auto-approve; hours kept on the same first day; a new first day moves it and sends it back to pending; unknown default slugs reported.
 
-	**Tests:** due/not-due/disabled/URL-less/never-scanned ordering.
-- [ ] 3.2 `ScanRuns` (`table_helpers/scan_runs.{h,cpp}`):
-	- `Insert`;
-	- `ListForSource(sourceId, limit)`, newest first;
-	- `CountTrailingFailures(sourceId)`: consecutive non-`ok`/`not_modified` runs, newest first;
-	- `DeleteOlderThan(cutoffUs)`.
+#### 1.5 Endpoints
+- [ ] `POST /api/admin/event_sources/<int>/import` (`manage_events`). It imports that source now, due or not, within 60 seconds, and returns the run. A source already running answers 200 with `"already_running": true`.
+	- 401 signed out; 403 without the permission, checked before the 404 for an unknown source.
+	- 400 with "This source has no feed to read" when `feed_format` is empty, "This source is turned off" when it's disabled, and "This format isn't read yet" for `json_ld` and `json_ld_list` until Phase 3.
+- [ ] `GET /api/admin/event_sources/<int>/scan_runs?limit=` (`manage_events`), newest first, default 10, at most 50.
+- [ ] `POST /api/admin/ingest_events` accepts optional `cancelled` and `all_day`, and its `counts` include the two new outcomes.
+- [ ] Both routes are anchored in `web_app.cpp` and listed in `app_permission_matrix_test.cpp`. Tests call `ThreadPool::Shutdown()` before reading the database.
 
-	**Tests** for each, including a failure streak broken by a `not_modified` run.
+#### 1.6 UI and test helper
+- [ ] The **Event sources** editor (`/admin/edit/event-sources`, `curation-kinds.ts`) gains, in this order:
+	- **How to read its feed**: "It has no feed", "Calendar subscription (ICS)", "Squarespace events page". The hint under it: "Use the calendar's own subscribe link, or the address of the Squarespace events page.";
+	- **Only events that mention**, and **Leave out events that mention** (hint: "Separate several with |");
+	- **Categories for new events** and **Scenes for new events** (comma-separated slugs, with the hint naming where the lists are);
+	- **Trust this source** (hint: "New events are listed without review. All-day events still wait for you.");
+	- **Permission to read it** (hint: "Who said yes, and when. Leave it empty unless they did.").
+- [ ] An unknown slug in the two lists is refused on save with "There's no category called …" or "There's no scene called …".
+- [ ] Below the form, on a saved source with a feed, a **Feed** panel (`feed-import-panel`): an **Import now** button, disabled while it runs or while the form has unsaved changes; the result in words, like "Read 4 events: 4 new"; and **Recent runs**, the last 10, each with its time, result and counts, opening to show the skip reasons. With none: "Not read yet."
+	- Failures read as sentences: "The site didn't answer (500)", "The site asks us not to read this page", "That address isn't on the public internet", "Already being read. Try again in a moment."
+- [ ] The review queue's **Details** shows a **Review note** line when an event has one. Today it doesn't, and all-day and cancelled events depend on it.
+- [ ] The offline mock answers the import and the run list. Specs: the panel's states, the refused slug, the review note.
+- [ ] Test helper commands, with every new flag declared in `test_helper/main.cpp`: `create-feed-source --name --format --url [--venue_id]`, `import-feed --source_id [--file]`, `list-scan-runs [--source_id]`, `list-work-items` and `cancel-work-item --id`. Tests: `--file` over a small fixture makes pending events; a second run is all unchanged; an unknown id says so.
 
-### 4. business_logic (`business_logic/feeds/`)
+#### 1.7 Walkthrough
+On a blank slot database. Run the test helper's `populate_sample_data` first: `slot-server.mts helper <slot folder> --command=populate_sample_data`. The feeds are the stand-in sites inside the server, so nothing leaves the slot. Mason's window is signed in as the first seeded administrator.
 
-**The parsers are pure functions** (text in, items and skip reasons out) with no database and no network. They're tested with small inline fixtures shaped like the 11/1 captures but with **generic placeholder names and titles**, per the house rule on test data.
+**Part A: a calendar feed**
+- A1. In Mason's window, open `/admin/edit/event-sources` and add a source: **Name** `Stand-in calendar`, **Address** `https://feeds.stand-in.test/weekly.ics`, **Kind** "Calendar feed (ICS)", **How to read its feed** "Calendar subscription (ICS)". Save it.
+  - Expect: The source's page shows a **Feed** panel that says "Not read yet."
+- A2. Click **Import now**.
+  - Expect: The panel says it read 4 events and all 4 are new.
+  - Expect: **Recent runs** has one run.
+- A3. Open `/admin/events`.
+  - Expect: "Stand-In Trivia" is waiting for review, with The Lantern Room as its venue.
+- A4. Approve its first two dates, then open `/events` and look at next week.
+  - Expect: "Stand-In Trivia" is listed on Tuesday at 7:00 PM.
+- A5. Go back to the source and click **Import now** again.
+  - Expect: The panel says nothing changed. No event was added twice.
+**Part B: the feed changes**
+- B1. Change **Address** to `https://feeds.stand-in.test/weekly-changed.ics`, save, and click **Import now**.
+  - Expect: The panel says two events went back to review.
+- B2. Open `/admin/events` and open **Details** on each "Stand-In Trivia" that came back.
+  - Expect: One starts at 8:00 PM, with a review note that its date changed.
+  - Expect: The other's review note says "Cancelled at the source".
+**Part C: all-day events and Squarespace**
+- C1. Add a source for `https://feeds.stand-in.test/festival.ics` with **Trust this source** ticked, and import it.
+  - Expect: "Stand-In Street Festival" is in the review queue, not on `/events`.
+  - Expect: Its review note asks for the actual hours.
+- C2. Add a source for `https://feeds.stand-in.test/venue-events`, **Kind** "Venue's website", **How to read its feed** "Squarespace events page", and import it.
+  - Expect: Three events are waiting. Two have the venues Driftwood Hall and The Lantern Room. The third has no venue and shows "The Basement" as its location.
+**Part D: refusals**
+- D1. Point a source at `https://closed.stand-in.test/venue-events` as a Squarespace page and import it.
+  - Expect: The panel says the site asks us not to read this page.
+- D2. Point it at `http://127.0.0.1/weekly.ics` as a calendar and import it.
+  - Expect: The panel says that address isn't on the public internet.
+- D3. Point it at `https://feeds.stand-in.test/broken.ics` and import it.
+  - Expect: The panel says the site didn't answer, and the page still works.
+**Part E: at phone size (390×844)**
+- E1. Open the stand-in calendar's source page.
+  - Expect: The form, **Import now** and **Recent runs** fit with no sideways scrolling.
 
-- [ ] 4.1 **`ics_parser`** → `ParsedFeed { items, skips, warnings }`:
-	- **Lines:** unfolding (CRLF plus a space or tab; bare LF tolerated); property parameters (`TZID`, `VALUE=DATE`); text unescaping (`\,` `\;` `\n` `\\`).
-	- **Components:** `VEVENT` only; nested `VALARM` ignored.
-	- **Times:** `DTSTART`, plus `DTEND` or `DURATION`. A `VALUE=DATE` start marks the item all-day, midnight to midnight (pin-down 7).
-	- **Text fields:**
-		- `SUMMARY` → title, with HTML entities decoded (some ICS exports keep `&amp;`);
-		- `DESCRIPTION` → plain text: tags stripped, entities decoded, capped at 4,000 characters;
-		- `URL`;
-		- `LOCATION` → location name;
-		- `STATUS:CANCELLED`.
-	- **An empty body, or a 0-byte HTML page, is an empty calendar** (The Events Calendar's off-season answer), not an error.
-	- **Recurrence:**
-		- **`RRULE`** with `FREQ` of DAILY, WEEKLY, MONTHLY or YEARLY, plus `INTERVAL`, `COUNT`, `UNTIL`, `BYDAY` (with ordinals in a monthly rule: `1SA`, `-1FR`), `BYMONTHDAY` and `BYMONTH`. Any other rule part skips that series, with the part named;
-		- **`EXDATE`**, including comma lists and `TZID`;
-		- **`RECURRENCE-ID` overrides**, which replace their date's occurrence, and a cancelled override removes it;
-		- **`RDATE`** single dates.
+#### 1.8 Decisions
+- Stand-in feeds are answered inside the program for `.stand-in.test` addresses, and only off production. The private-address guard is never loosened, even for a test (setting: production_mode_on, an existing setting).
+- "Trust this source" is off for every source (setting: `event_sources.auto_approve`, default off; EV6 OQ3).
+- One page per source shows its runs. There's no separate runs table to browse until Phase 2 (setting: none, an engineering choice).
+- Formats read from event pages wait for Phase 3, so this phase fits one session (setting: none, an engineering choice).
 
-		Expansion is in local wall-clock time and limited to the window.
-	- **Tests:**
-		- folding and unescaping;
-		- each time form (`Z`, `TZID`, floating);
-		- `VALUE=DATE` as all-day: one day, a three-day festival (`DTEND` is the midnight after its last day), and no `DTEND`;
-		- a weekly series crossing **11/1/2026's fall-back**, which keeps 7 pm local on both sides;
-		- "first Saturday" monthly;
-		- "last Friday";
-		- `COUNT` vs `UNTIL`;
-		- an `EXDATE` removed;
-		- a moved override keeping its original-date key;
-		- a cancelled override;
-		- an unsupported `BYSETPOS` skipped with its reason;
-		- the window bounds;
-		- The Events Calendar's UID rule;
-		- an empty-HTML body;
-		- a 5,000-entry synthetic calendar parsed under a time bound.
-- [ ] 4.2 **`json_ld_extractor`**:
-	- finds every `<script type="application/ld+json">` block and parses it with `Json::Value`;
-	- walks objects, arrays and `@graph`;
-	- **keeps any `@type` ending in `Event`** (`MusicEvent`, `SocialEvent`, `ComedyEvent`, …);
-	- maps `name`, `startDate`, `endDate`, `url`, `description`, `location.name`, `eventStatus` (`EventCancelled`) and `@id`;
-	- **dates:** ISO with `Z`, `±HH:MM` or `±HHMM`, or no offset (→ Pacific). An ISO date-only value (`2026-11-02`) is all-day (pin-down 7). Non-ISO values are skipped.
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*IcsParser*:*SquarespaceReader*:*RobotsPolicy*:*FeedFetcher*:*StandInSites*:*FeedImporter*:*ScanRuns*:*EventHelper*` passes. The tests cover the lists in 1.3 and 1.4.
+- C3 *(judge, hard)* No feed address, redirect or stand-in path can make the server request a private address. Every real request has `webOnly` on, every redirect hop is a new guarded request, and the stand-in sites can't answer in production.
+- C4 *(judge, hard)* No database transaction is open while a feed is fetched, and a run that lost its work item writes no events.
+- C5 *(judge)* A curator's edits to an imported event's venue, tags, series and all-day hours survive the next import.
+- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C7 *(command)* The latest walkthrough run's Expects all held.
+- C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
-	**Tests:**
-	- several Events in one page;
-	- `@graph`;
-	- an array of occurrences sharing a URL (keys differ by start);
-	- `-0800` without a colon;
-	- a wrong offset on a right instant, which keeps the instant;
-	- `+00:00`;
-	- `"Nov 02, 2026"` skipped;
-	- `2026-11-02` as all-day, alone and with a date-only `endDate`;
-	- a malformed block skipped while the others still parse.
-- [ ] 4.3 **`link_list_reader`**: RSS 2.0, Atom and sitemaps (`<urlset>`), minimal. There's no XML library in the dependencies, so it's a small tag scanner that handles entities and CDATA.
-	- **RSS and Atom:** `guid` / `id`, `link`, `title`, and a **lenient** `pubDate` that accepts RFC 822, ISO and the JavaScript `Date.toString()` form SGN emits.
-	- **Sitemaps:** `loc` and `lastmod`.
-	- Built here for the list paths and **reused by EV5's monitors**.
+### Phase 2 — The nightly job, settings and run history
 
-	**Tests:** RSS, Atom, a sitemap, SGN's date, a CDATA title, a missing guid falling back to the link.
-- [ ] 4.4 **`page_list_adapter`** (`json_ld_list`) and **`squarespace_reader`** (`squarespace`):
-	- **The list path:**
-		1. read the list (4.3);
-		2. drop links that are clearly past: a sitemap `lastmod` older than the window. Walk a sitemap newest first;
-		3. fetch each remaining page and run 4.2 on it.
+**Touches:** repos: communityfinder · hot files: communityfinder_job_catalog.cpp (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), main.cpp (adds) · migration: none · depends on: EV6 1
 
-		Keys per pin-down 5.
-	- **`squarespace`:** one read of `<collection>?format=json`, mapping `upcoming[]`'s `id` (the key), epoch-millisecond times, `title`, `fullUrl`, `excerpt` and `location.addressTitle` (the room). Titles are trimmed and collapsed (Unicorn's trailing spaces). A list of exactly 30 items records a warning (a possibly capped list).
+Every feed is read once a day without anyone clicking. A curator turns this on with **Read feeds automatically** on Event settings, which is off by default, and chooses how often. One page shows every run, and a feed that keeps failing emails the admins once.
 
-	*Changed 12/7 (OQ1):* v0.2 read Squarespace through its RSS plus every event page, with the JSON for permission holders only. That mode and `squarespace_json` are gone.
+#### 2.1 Schema
+- [ ] No new table or column.
 
-	**Tests:**
-	- each path from fixtures;
-	- the past-link skip;
-	- the request cap on a long sitemap;
-	- the 30-item warning;
-	- a Squarespace title with trailing and doubled spaces.
-- [ ] 4.5 **`robots_policy`**: parse, group selection (our token, else `*`; or our token only, for `squarespace`), longest-match `Allow`/`Disallow` with `*` and `$`, and `Crawl-delay`. A missing robots.txt (404) allows all; a 5xx disallows for this run.
-	- **It also returns the file's `Content-Signal` lines** (EV5's second ask: EV5 pin-down 18 honors `ai-input=no`). EV6 itself ignores them.
+#### 2.2 Table helpers
+- [ ] `EventSources::ListDueFeedSources(nowUs, staleBeforeUs, limit)`: enabled, `feed_format` set, `url` not empty, and never read or read before `staleBeforeUs`. Never-read first, then oldest.
+- [ ] `ScanRuns::ListRecent(filter, limit, offset)`, `CountTrailingFailures(sourceId)` (runs in a row that aren't `ok`, `not_modified` or `partial`; `cancelled` and `timed_out` are ignored) and `DeleteOlderThan(cutoffUs)`.
+- [ ] Tests: due, not due, disabled, no address, never read, the order; a streak broken by `not_modified`.
 
-	**Tests:** Squarespace's default file blocks `?format=json` for `*`, and the token-only selection finds no group in it, so it allows; TRACTION's `/wp-json/` disallow; an empty `Disallow:`; the wildcard and `$` cases. **Plus the fetcher's rules (4.6):**
-	- an `ics` source is fetched even when its host's robots.txt is `Disallow: /`, as Google's is, and a page format on that same host is refused;
-	- a `squarespace` source is read under Squarespace's default file, and refused when a group naming our token disallows its JSON.
-- [ ] 4.6 **`feed_fetcher`** (wraps `Http::HttpClientPtr`, so tests use honuware's `Http::Test::TestHttpClient` from `honuware_testing`):
-	- the URL guard;
-	- robots, cached per host per run, applied per format (pin-down 11): page formats use our group, else `*`; `squarespace` uses only a group naming us; `ics` has no check;
-	- the per-host one-per-second pacing (with an injectable clock and sleeper for tests);
-	- conditional-GET headers;
-	- following a 3xx up to 3 hops, each guarded;
-	- the per-source request cap;
-	- the honuware options from §1.
+#### 2.3 Business logic
+- [ ] `feed_settings` (`LoadFeedSettings`, `SaveFeedSettings`), in the shape of `past_event_settings`. A missing or bad value reads as the default:
+	- `feed_import_enabled`, default **false**;
+	- `feed_import_interval_hours`, default **24**, 1 to 168;
+	- `scan_runs_keep_days`, default **180**, 30 to 730.
+- [ ] `ImportDueFeeds(transactionProvider, nowUs, budget)`: sources due at the interval less one hour (pin-down 13), one at a time, until 60 seconds have passed. The rest wait for the next tick. One source's failure doesn't stop the others. With the setting off it does nothing and says so in its counts.
+- [ ] The third failure in a row for a source raises one admin alert, "The feed for `<source>` has failed 3 times in a row". The fourth raises none. After a success, a new streak can alert again.
+- [ ] `Jobs::RunScheduledJob` gains a sibling for jobs that open their own transactions, and `import_event_feeds` runs through it from both the endpoint and the test helper's `run-job`.
+- [ ] Two ordinary jobs: `cleanup_scan_runs` (deletes runs older than `scan_runs_keep_days`) and `cleanup_work_items` (`WorkQueue::DeleteExpired`).
+- [ ] The job catalog: `importEventFeedsSeconds` defaults to **3600**, and its flag's help drops "Reserved". `--cleanup_scan_runs_interval` is 86400 and `--cleanup_work_items_interval` is 3600. `run_event_scan` is left alone; EV5 removes it.
+- [ ] Tests: the settings' defaults, ranges and bad stored values; read 23½ hours ago is due at the default and 22 hours ago isn't; the budget stops early and the next run goes on; one bad source among two; exactly one alert; the switch off; the catalog's defaults, and each job dropped at 0; each job's count keys on an empty database.
 
-	**Tests:** every refusal (scheme, a private IP literal, a redirect to a private IP, robots); 304 handling; the hop limit; the request cap; the `If-None-Match` round trip; pacing.
-- [ ] 4.7 **`feed_importer`** (`ImportDueFeeds(nowUs, budget)`, `ImportSource(sourceId, nowUs, optional documentText)`):
-	- per source, through the work queue (pin-down 3): start the item → fetch → parse → text filters → `IngestItem`s → one finishing transaction (`WorkQueue::Finish`, `IngestEvents`, `TouchLastScanned`, `UpdateFeedValidators`, a `scan_runs` row, and the "missing from the feed" list). When the finish check fails, only the `cancelled` or `timed_out` run row is written;
-	- **after 3 trailing failures it raises one admin alert** (`TableHelpers::AdminAlerts::AddAdminAlert`), which honuware's `notify_admin_alerts` job emails;
-	- **`documentText`** parses supplied text instead of fetching. That's for single-document formats only, and it's what the test_helper uses.
+#### 2.4 Endpoints
+- [ ] `POST /api/admin/import_event_feeds` (`run_scheduled_jobs`) through `PostScheduledJobWithDatabase`. It returns counts like `{"sources_run": 3, "ok": 2, "fetch_failed": 1, "created": 14}`. With nothing due, `sources_run` is 0.
+- [ ] `POST /api/admin/cleanup_scan_runs` and `POST /api/admin/cleanup_work_items` (`run_scheduled_jobs`).
+- [ ] `GET` and `PUT /api/admin/feed_settings`, with the same access as `/api/admin/past_event_settings`. Out of range is 400 with the field's name.
+- [ ] `GET /api/admin/scan_runs?source_id=&outcome=&limit=&offset=` (`manage_events`), newest first, 50 a page.
+- [ ] All are anchored and in the permission matrix. `scheduled_job_routes_test.cpp` covers the three jobs.
 
-	**Tests:** a full run over two fake sources (one ok, one failing) that leaves the good one's events and both runs; the time budget stops early and the next run resumes; the third failure raises exactly one alert; filters; `documentText`; a source with a live work item is skipped; a cancelled item, and one taken over after its deadline, write only their run rows; a source disabled mid-run writes no events.
-- [ ] 4.8 **The ingest rules, in EV1's `EventHelper`** (same stream; pin-downs 7, 8 and 10):
-	- `IngestItem.cancelled`;
-	- **`IngestItem.allDay`** (pin-down 7): always pending, even with `auto_approve`; the all-day review note; and on re-import, only the first day is compared, so a curator's hours survive;
-	- the create-time venue name match, default categories and scene tags, and series title match;
-	- `auto_approve`;
-	- new outcome constants (`cancelled_to_pending`, `skipped_cancelled`) and the review notes.
+#### 2.5 UI and test helper
+- [ ] A **Feed imports** card on Event settings (`/admin/events/settings`): the **Read feeds automatically** checkbox, "Read each feed every [24] hours", "Keep the run history for [180] days", and a link to the run history. It has a mock store and shows range errors by the field.
+- [ ] **Feed runs**, `/admin/events/feed-runs`, for people who manage events: every run with its source, time, result and counts, filtered by source and by "Problems only". A row opens to its details. Empty: "No feeds have been read yet." The source's **Recent runs** panel links here.
+- [ ] A line at the top of the page says "Feeds aren't being read automatically" with a link to the settings while the switch is off.
+- [ ] Test helper: `age-source --source_id --hours_ago` moves `last_scanned_at_us` back. `run-job` runs all three jobs.
+- [ ] Specs for the card and the page.
 
-	The `/api/admin/ingest_events` JSON gains optional `cancelled` and `allDay`.
+#### 2.6 Walkthrough
+On a blank slot database with the test helper's `populate_sample_data`. Make two sources with the test helper: `--command=create-feed-source --name="Stand-in calendar" --format=ics --url=https://feeds.stand-in.test/weekly.ics`, and the same with `--name="Broken calendar"` and `/broken.ics`. Set `admin_alerts_recipient` to any test address with `set_secret`. Mason's window is signed in as the first seeded administrator.
 
-	**Tests:**
-	- each rule fires only at creation, and a curator's edit survives a re-ingest;
-	- the venue match picks the right room and falls back to the source's venue;
-	- a cancelled approved event becomes pending with its note, and a cancelled new one is not created;
-	- auto-approve creates approved, and a major change stays approved;
-	- an all-day item lands pending with its note, even from an auto-approve source;
-	- a curator's hours on an all-day event survive a re-import with the same first day;
-	- a new first day moves it to the new days, midnight to midnight, and back to pending;
-	- unknown default slugs are reported.
-- [ ] 4.9 **Two libraries, for EV5** (EV5's first ask). The worker EV5 plans never opens a database connection, so:
-	- **a fetch library with no database dependency:** `robots_policy`, `feed_fetcher`, `link_list_reader`, the parsers and the page-list adapters. It may link foundation's http, and nothing from table_helpers or endpoints;
-	- **`business_logic/feeds`:** `feed_importer`, linking the fetch library plus table_helpers.
+**Part A: off until someone turns it on**
+- A1. Run `--command=run-job --name=import_event_feeds`. In Mason's window, open `/admin/events/feed-runs`.
+  - Expect: The page says no feeds have been read yet.
+  - Expect: It also says feeds aren't being read automatically.
+- A2. Follow the link to Event settings. In **Feed imports**, type `200` for the hours and save.
+  - Expect: The card says the number must be from 1 to 168.
+- A3. Put `24` back, tick **Read feeds automatically**, and save.
+  - Expect: The card says it's saved, and it's still ticked after a reload.
+**Part B: the job**
+- B1. Run the job again and reload `/admin/events/feed-runs`.
+  - Expect: Two runs: "Stand-in calendar" read 4 events, and "Broken calendar" didn't answer.
+- B2. Run the job once more and reload.
+  - Expect: Still two runs. Neither source is due yet.
+- B3. Run `age-source` with 25 hours for the stand-in calendar's id, run the job, and reload.
+  - Expect: A third run for "Stand-in calendar", with nothing new.
+**Part C: a feed that keeps failing**
+- C1. Open the "Broken calendar" source and click **Import now** twice. Then run `--command=run-job --name=notify_admin_alerts` and look in the mail sink.
+  - Expect: One email says the feed for "Broken calendar" has failed 3 times in a row.
+- C2. On **Feed runs**, choose **Problems only**.
+  - Expect: Only "Broken calendar" runs are listed.
+**Part D: at phone size (390×844)**
+- D1. Open `/admin/events/feed-runs`.
+  - Expect: The runs read as stacked rows with no sideways scrolling.
 
-	Register both in `honuware_layering.cmake`. **Test:** the layering check itself.
-- [ ] 4.10 **The read interval setting** (OQ11): `feed_import_interval_hours`, default **24**, allowed 1–168, in `config_secrets` with `LoadFeedSettings` / `SaveFeedSettings`, the same pattern as EV4's past-event settings (`business_logic/events/past_event_settings.h`). A missing, blank or out-of-range value reads as the default. `ImportDueFeeds` uses it for the due age (pin-down 13).
+#### 2.7 Decisions
+- Automatic reading is off until someone turns it on, so loading a list of sources never starts fetching other people's sites by itself (setting: `feed_import_enabled`, default off).
+- Each feed is read daily (setting: `feed_import_interval_hours`, default 24; EV6 OQ11).
+- Run history is kept half a year (setting: `scan_runs_keep_days`, default 180).
+- A failing feed alerts at three failures in a row (setting: none, an engineering choice).
 
-	**Tests:** the default; the range; a bad stored value reads as 24; a source read 23½ hours ago is due at the default, and one read 22 hours ago isn't.
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*FeedSettings*:*FeedImporter*:*ScanRuns*:*EventSources*:*ScheduledJob*:*JobCatalog*` passes. The tests cover the list in 2.3.
+- C3 *(judge, hard)* With `feed_import_enabled` off, no scheduled path makes a request to any source. With it on, one slow or broken source can't stop the others or hold a transaction open.
+- C4 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C5 *(command)* The latest walkthrough run's Expects all held.
+- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
-Split for two streams (D7):
+### Phase 3 — Feeds read from event pages
 
-#### 4a Fetch library: parsers, robots and fetcher (4.1–4.6, the fetch half of 4.9)
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: EV6 1
 
-**Touches:** repos: communityfinder · hot files: honuware_layering.cmake (adds) · migration: none · depends on: EV6 1
+Two more kinds of source can be imported: a page whose code describes its events (schema.org event markup, as ticketing pages have), and a sitemap or RSS list whose links are such pages. That covers Le Faux's show page and El Sueñito's sitemap. It also builds the RSS reader that EV5's news monitors use.
 
-#### 4b Ingest rules and the read interval (4.8, 4.10)
+#### 3.1 Schema
+- [ ] No change. Phase 1's `feed_format` already allows `json_ld` and `json_ld_list`.
 
-**Touches:** repos: communityfinder · hot files: app_secret_keys.h (adds) · migration: none · depends on: EV6 2
+#### 3.2 Business logic
+All in Phase 1's fetch library, with no database.
+- [ ] **`json_ld_extractor`**: finds every `<script type="application/ld+json">` block, parses it with `Json::Value`, and walks objects, arrays and `@graph`. It keeps any `@type` ending in `Event`, and maps `name`, `startDate`, `endDate`, `url`, `description`, `location.name`, `eventStatus` (`EventCancelled`) and `@id`.
+	- Dates: ISO with `Z`, `±HH:MM` or `±HHMM`, or no offset (Pacific). A date-only value is all-day. Anything that isn't ISO is skipped and counted.
+	- Keys: `@id`, else `url|startDate` (pin-down 5).
+- [ ] **`link_list_reader`**: RSS 2.0, Atom and sitemaps, as a small tag scanner that handles entities and CDATA (there's no XML library). It returns the id, link, title, summary and date. RSS dates may be RFC 822, ISO or JavaScript's `Date.toString()` form. A missing guid falls back to the link.
+- [ ] **`page_list_adapter`** (`json_ld_list`): read the list, drop links whose sitemap `lastmod` is older than the window, walk a sitemap newest first, then fetch each remaining page and extract it.
+	- New links are read every run. Pages of known future events are read again on the source's **Re-check cadence**.
+	- The run stops at the 50-request cap or the time budget, as `partial`. A partial run never reports missing events.
+- [ ] Both formats honor robots.txt fully, unless the source has a permission note.
+- [ ] The stand-in sites gain `https://pages.stand-in.test/show` (event markup with two dates sharing one address, and one unreadable date), `/sitemap.xml` (three event pages, one of them long past) and a robots.txt that allows both and disallows `/private/`.
+- [ ] Tests, extractor: several events in a page; `@graph`; two dates sharing an address get different keys; `-0800`; a wrong offset on a right instant; `Nov 02, 2026` skipped; a date-only start with and without a date-only end; one broken block among good ones.
+- [ ] Tests, lists: RSS, Atom, a sitemap, the JavaScript date form, a CDATA title, a missing guid; the past link skipped; the cap on a long sitemap; robots refusing one page while the others are read.
 
-#### 4c The importer (4.7, the `business_logic/feeds` half of 4.9)
+#### 3.3 Endpoints
+- [ ] No new route. `POST /api/admin/event_sources/<int>/import` now accepts the two formats, and "This format isn't read yet" is gone.
 
-**Touches:** repos: communityfinder · hot files: honuware_layering.cmake (adds) · migration: none · depends on: EV6 3, EV6 4a, EV6 4b
+#### 3.4 UI
+- [ ] **How to read its feed** gains "Event details in the page" and "A list of event pages (sitemap or RSS)", with the hint "Use the page's own address, or the address of the list."
+- [ ] The Feed panel shows how many pages a run read, and "Stopped early; the rest come next time" for a partial run.
+- [ ] Specs for both.
 
-### 5. endpoints
+#### 3.5 Walkthrough
+On a blank slot database with the test helper's `populate_sample_data`. The pages are stand-ins inside the server. Mason's window is signed in as the first seeded administrator.
 
-**Touches:** repos: communityfinder · hot files: web_app.cpp (adds), submission-settings.ts (adds) · migration: none · depends on: EV6 4c
+**Part A: one page**
+- A1. Add an event source: **Name** `Stand-in show`, **Address** `https://pages.stand-in.test/show`, **Kind** "Ticketing page", **How to read its feed** "Event details in the page". Save, and click **Import now**.
+  - Expect: The panel says 2 new events, and 1 skipped because its date couldn't be read.
+- A2. Open `/admin/events`.
+  - Expect: Both dates of the show are waiting as separate events.
+**Part B: a list of pages**
+- B1. Add a source for `https://pages.stand-in.test/sitemap.xml`, **How to read its feed** "A list of event pages (sitemap or RSS)", and import it.
+  - Expect: The panel says it read 2 pages and found 2 new events. The old page wasn't read.
+- B2. Click **Import now** again.
+  - Expect: Nothing new, and nothing is listed twice.
+**Part C: a page that's off limits**
+- C1. Add a source for `https://pages.stand-in.test/private/show`, "Event details in the page", and import it.
+  - Expect: The panel says the site asks us not to read this page.
+**Part D: at phone size (390×844)**
+- D1. Open the stand-in show's source page.
+  - Expect: The panel and its skip reasons fit with no sideways scrolling.
 
-- [ ] 5.1 **`POST /api/admin/import_event_feeds`** (`admin_import_event_feeds.cpp`), the scheduled job:
-	- **who:** `run_scheduled_jobs` (the scheduler account and Administrator), through §1.4's handler;
-	- **body:** empty. It runs the due sources within the 60-second budget;
-	- **returns** a count summary, such as `{"sources_run": 3, "ok": 2, "fetch_failed": 1, "created": 14, …}`, logged server-side like EV4's jobs;
-	- **idempotent and self-gating**, as scheduler endpoints must be;
-	- anchored in `web_app.cpp` per the volatile-anchor rule.
-- [ ] 5.2 **`POST /api/admin/event_sources/{id}/import`**, a curator's "Import now":
-	- **who:** `manage_events`;
-	- imports that one source now, due or not, and returns its run summary;
-	- the same work-queue rule (pin-down 3). A source that's already running answers with `already_running` in its summary instead of a second run.
+#### 3.6 Decisions
+- A date that isn't ISO is skipped, never guessed. Massive's dates are like that, so it stays hand entry or EV5's (setting: none, an engineering choice).
+- At most 50 pages are read per source per run (setting: none, an engineering choice).
 
-	*Why two endpoints (changed 12/6):* v0.1 had one endpoint that took either an empty body or `{"sourceId": N}`, gated on either permission. The shared job handler checks only `run_scheduled_jobs` and expects an empty body, and the scheduler account shouldn't get `manage_events`. Two routes keep each gate simple. EV5's "Scan now" has the same shape. A button in the admin source editor is a small later follow-up.
-- [ ] 5.3 **Tests:**
-	- 401 and 403 for both, with `scheduled_job_routes_test.cpp` extended to the new job route;
-	- an empty body with nothing due;
-	- "Import now" on a source that isn't due;
-	- an unknown source gives 404;
-	- "Import now" on a source with a live work item answers `already_running`;
-	- **`ThreadPool::Shutdown()` before the database assertions**, per the testing conventions.
-- [ ] 5.4 **The read interval on the admin events settings page** (OQ11, §4.10):
-	- `GET` / `PUT /api/admin/feed_settings`, gated like `/api/admin/past_event_settings`; an out-of-range value answers 400 with the field's name;
-	- a "Feed imports" card on the events settings page (`submission-settings`), beside the past-events card: "Read each feed every [24] hours", with its offline-demo mock store.
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*JsonLdExtractor*:*LinkListReader*:*PageListAdapter*:*FeedImporter*` passes. The tests cover the two lists in 3.2.
+- C3 *(judge, hard)* robots.txt is honored for every page and list read in these two formats, and a partial run never reports an event as missing.
+- C4 *(command)* The latest walkthrough run's Expects all held.
+- C5 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
-	**Tests:** 401/403, the round trip, the range error; the card's spec (shows the value, saves, shows the range error).
+# Your steps
 
-### 6. EV4 wiring
-
-**Touches:** repos: communityfinder · hot files: communityfinder_job_catalog.cpp (adds), scheduled_jobs.cpp, web_app.cpp (adds) · migration: none · depends on: EV6 5
-
-EV4 is built, so this section is done with the rest of EV6, not deferred.
-
-- [ ] 6.1 **Turn on the import job.** In `communityfinder_job_catalog`, `importEventFeedsSeconds` defaults to **3600**, and the `--import_event_feeds_interval` flag's help drops "reserved, leave at 0." Each tick imports what's due within the 60-second budget.
-- [ ] 6.2 **Add it to `Jobs::RunScheduledJob`**, so the test_helper's `run-job --name=import_event_feeds` and the endpoint share one path. It needs §1.4's runner shape, so the entry point gains a branch (or a sibling function) for jobs that open their own transactions.
-- [ ] 6.3 **Add `cleanup_scan_runs`**, daily (86400): it deletes runs older than 180 days through `ScanRuns::DeleteOlderThan`. It's an ordinary one-transaction job, so it uses honuware's existing `PostScheduledJob`. It needs an endpoint and its anchor, a catalog field and `--cleanup_scan_runs_interval` flag, and a `Jobs::RunScheduledJob` entry. *EV5 §7.2 later widens it to `listing_checks` and resolved findings.*
-- [ ] 6.4 **Add `cleanup_work_items`**, hourly (3600): the cleanup pass for the work queue (OQ10). It removes items past their deadline through `WorkQueue::DeleteExpired` and counts them. A crashed run's item is already taken over by the next run (pin-down 3), so this only clears what's left. An ordinary one-transaction job, with the same endpoint, anchor, catalog field, `--cleanup_work_items_interval` flag and `Jobs::RunScheduledJob` entry as 6.3.
-- [ ] 6.5 **Tests:** the catalog test (all three jobs present at their defaults, and dropped at 0); `RunScheduledJob` on an empty database reports exactly each job's count keys; the routes test.
-- [ ] 6.6 **Leave the `run_event_scan` slot alone.** EV5 §7.1 removes it.
-
-### 7. test_helper commands
-
-**Touches:** repos: communityfinder · hot files: command_runner.cpp (adds), main.cpp (adds) · migration: none · depends on: EV6 6
-
-- [ ] 7.1 **`import-feed --source_id=N [--file=path]`:** imports one source now. With `--file`, it parses the file instead of fetching, so offline development and the 11/1 captures work with no network.
-- [ ] 7.2 **`list-scan-runs [--source_id=N]`:** the latest runs with outcome, counts and details.
-- [ ] 7.3 **`create-feed-source --format=ics --url=… [--venue_id=N]`:** a source row for local testing.
-- [ ] 7.4 **`run-job --name=import_event_feeds`**, **`--name=cleanup_scan_runs`** and **`--name=cleanup_work_items`** work through §6.2, with no new command.
-- [ ] 7.4a **`list-work-items`** and **`cancel-work-item --id=N`:** the queue's live items (kind, key, sequence id, age, deadline), and the cancel that OQ10 asks for. A button for curators can come with the "Import now" button (§5.2).
-- [ ] 7.5 **One-shot mode:** declare `--source_id`, `--file`, `--format`, `--url`, `--venue_id` and `--id` in the test_helper's `main.cpp`, reusing any flag that already exists. EV4 §8.4 found that commands tested through the registry never notice a missing flag.
-- [ ] 7.6 **Tests** in `events_commands_test.cpp`'s style: `--file` over a small fixture creates pending events; a second run is all `unchanged`; `cancel-work-item` marks a live item cancelled, and an unknown id says so.
-
-### 8. Turning the feeds on (content-ops, rides GD4a)
-
-- [ ] 8.1 **Set `feed_format` on the sources the Findings marked "Yes":**
-	- **`squarespace`:** Kremwerk complex, Cuff, Queer/Bar, Unicorn, Rendezvous (with `include_text`), PNW Black Pride, Three Dollar Bill;
-	- **`ics`:** Club Z, PFLAG, Rainbow City (the concerts feed only), Rain City Soccer (Kickabouts, Programs, Ripple Effect and Skills Clinics as four sources), Entre Hermanos, ECSA. **Pan Eros / Gallery Erato is entered but left disabled** until the 18+ events bucket ships (OQ9);
-	- **`json_ld`:** the Le Faux show page;
-	- **`json_ld_list`:** El Sueñito's event sitemap (excluding `Bellingham`; include `queer|drag`).
-
-	Set each source's default categories and scene tags while entering it.
-- [ ] 8.2 **The asks**, for RT5's outreach (each yes recorded in `feed_permission_note`):
-	- **Tell the Squarespace venues** that we read their events list, and that a word to us stops it. They can't edit their robots.txt, so that word is their opt-out (OQ1). It's a courtesy, not an ask: the import doesn't wait on it;
-	- **Queer Mountaineers:** does it keep one calendar (Google, Eventbrite organizer, SweatPals host) for all its gym nights? One organizer source would replace seven gym booking systems;
-	- TRACTION; Queer Social Club; Charlie's Queer Books;
-	- **Seattle Quake's calendar address**;
-	- **LeagueApps keys** from OutLoud, Queer City Sports and ECSA;
-	- Pride Sports Seattle; GSBA's calendar export; EverOut and Out x Out terms.
-- [ ] 8.3 **The GD4 corrections** from §Findings:
-	- the dead and hijacked domains (Neighbours, Great American Casino);
-	- the renamed CC's and Club Z's real domain;
-	- the gone sources;
-	- the parked Comet site and the unconfirmed Caliente night;
-	- the climb-night rotation (Half Moon's Tuesday, Edgeworks' missing 2nd Wednesday).
-
-	GD4 v0.1.1 carries the first batch.
-
-### 9. Gates
-
-**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: EV6 7
-
-- [ ] 9.1 The docker gate green with the new test count, and the floor in `build_and_test.sh` raised. The Windows build and tests run too ("Windows: N passed. Linux: M passed.").
-- [ ] 9.2 **No test touches the network.** Every fetch goes through the test HTTP client.
-- [x] 9.3 **The strict pinned gate** after H14's push (§1.6): a fresh clone with no honuware override, on both platforms. *Done 12/17 at honuware `4646999`: Windows: 2989 passed. Linux: 2989 passed. Details in §1.6. 9.1 still runs at the bucket's end with its own count.*
-- [ ] 9.4 **A live smoke run, by hand** (Levi or Mason, on a dev database). Re-check each feed first, since the Findings are from 11/1.
-	1. `import-feed` against PFLAG's ICS, Kremwerk's JSON, and Rain City's Kickabouts;
-	2. the events appear pending in `/admin/events`;
-	3. approve a few and see them on `/events`;
-	4. **compare the Kickabouts dates with the club's Google Calendar page.** The fall-back DST case is covered by tests; check across the next change (3/14/2027) once it's inside the 90-day window;
-	5. `list-scan-runs` shows the runs, and a second run shows `unchanged` or `not_modified`.
-- [ ] 9.5 **The scheduled run:** `communityfinder_helper --import_event_feeds_interval=60`, with the other jobs at 0, against the local server. The server log shows `job_ran path=/api/admin/import_event_feeds` with counts. The first tick imports the due sources, and later ticks find nothing due. Then set a source's `last_scanned_at_us` back a day and see the next tick pick it up.
-- [ ] 9.6 The live seed check (`--recreate_database`, run by Mason, announced and destructive) with the new columns and table. Mason's own dev database needs the same rebuild to get them.
+1. **Pick the sources to turn on.** `GD4 3`'s registry rows carry `feed_format`, so most of this is loading them. From the Findings:
+	- `squarespace`: Kremwerk, the Cuff, Queer/Bar, Unicorn, Rendezvous (only `drag|queer|gay`), PNW Black Pride, Three Dollar Bill;
+	- `ics`: Club Z (disabled, with Pan Eros, until EV7), PFLAG, Rainbow City (concerts only), Rain City Soccer (Kickabouts, Programs, Ripple Effect and Skills Clinics, as four sources), Entre Hermanos, ECSA;
+	- after Phase 3, `json_ld`: the Le Faux show page; `json_ld_list`: El Sueñito's event sitemap (only `queer|drag`, leaving out `Bellingham`).
+	- **Pan Eros / Gallery Erato stays disabled** until [[Bucket EV7 — 18+ events]] is on.
+2. **A live check on your dev database** (you or Levi), since the Findings are from 11/1. Import PFLAG, Kremwerk and Rain City's Kickabouts. Approve a few and look at `/events`. Compare the Kickabouts dates with the club's own calendar page, and again across the 3/14/2027 clock change once it's inside 90 days.
+3. **Turn on Read feeds automatically** once the first imports look right.
+4. **The asks, with RT5's outreach.** Record each yes in **Permission to read it**.
+	- Tell the Squarespace venues we read their events list, and that a word to us stops it. This is a courtesy; the import doesn't wait on it.
+	- Ask Queer Mountaineers whether one calendar covers all their gym nights. It would replace seven booking systems.
+	- Ask TRACTION, Queer Social Club, Charlie's Queer Books and Pride Sports Seattle for permission; Seattle Quake for its calendar's address; GSBA for a calendar export; and EverOut and Out x Out about their terms.
+	- Ask OutLoud, Queer City Sports and ECSA for their LeagueApps keys (saved for later).
+5. **The GD4 corrections** from the Findings: the hijacked and dead domains (Neighbours, Great American Casino), CC's new name, Club Z's real address, the sources that are gone, the parked Comet site and unconfirmed Caliente night, and the climb nights (Half Moon on Tuesdays, Edgeworks' 2nd Wednesday). `GD4 3` carries them; read its rows for these.
 
 # Open Questions
 
@@ -744,6 +748,13 @@ EV4 is built, so this section is done with the rest of EV6, not deferred.
 	- Claude- Decided (12/7) — the admin setting `feed_import_interval_hours`, default 24, allowed 1–168, on the events settings page. Pin-down 13, §3.1, §4.10, §5.4.
 
 # Change Log
+
+- **12/22/2026 (v0.5)** — The work items are now three phases for the pipeline. No decision changed.
+	- **Phase 3 is new.** The registry had two phases. The ones that read event pages (`json_ld`, `json_ld_list`) and the RSS reader moved to a third so Phase 1 fits one session.
+	- **Stand-in feeds** (pin-down 14): walkthroughs read feeds the server answers itself, so the private-address guard is never loosened.
+	- **Corrected:** the pin is still `6a252e5` and the floor 2845; v0.4.2's re-pin never landed, so `PL5 2` does it. App migrations exist now. The review queue doesn't show review notes, so Phase 1 adds them.
+	- **Added:** an off-by-default switch for automatic reading, the kept-days setting for run history, a Feed panel on each source with **Import now**, and a Feed runs page. v0.4 had the button as a later follow-up and no page for runs.
+	- H14 moved to "Already built". Turning sources on, the asks and the live checks moved to "Your steps".
 
 - **12/17/2026 (v0.4.2)** — §1.6: H14 merged into honuware (PR #1, `72a16c9`) and CF re-pinned to `4646999`. Strict pinned gates: Windows and Linux each pass 2989. The floor rose to 2979. §9.3 ticked. 1.6 closes when the CF commit lands. No design change.
 - **12/14/2026 (v0.4.1)** — §1: H14's gates rerun on top of honuware `6a252e5` (the pull brought four new commits). Windows and Linux each pass 2210, including all 25 H14 tests. No design change.

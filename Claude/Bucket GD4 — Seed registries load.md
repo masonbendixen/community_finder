@@ -127,36 +127,36 @@ Build the slices in this order, and commit each once its own tests pass:
 A developer editing a row in Manage Data picks a status, kind or cadence from a dropdown instead of typing it. The curator editors at `/admin/edit/…` already do this (AD1, `curation-kinds.ts`), so they don't change. The dropdowns are built from the database's own checks, so they can't offer a value it refuses, and a table added later gets its dropdowns without anyone listing them. There is no setting.
 
 #### 1.1 The fixed lists, read from the schema
-- [ ] New `db_schema/fixed_lists.h/.cpp`: `DbSchema::FixedLists(const DatabaseInfo&, const std::vector<std::string_view>& tables)` returns one `FixedList { table, column, values, nullable }` per check constraint whose whole expression is `column IN ('a', 'b', …)`, with the values in the order written.
-- [ ] A constraint of any other shape is ignored: `guide_links_exactly_one_parent`, `guide_pages_adult_section_check`, the video-URL checks, and `listing_reports`' `effective_date_us IS NULL OR kind IN (…)`.
-- [ ] Tests (`fixed_lists_test.cpp`, suite `FixedListsTest`): `organizations` gives `org_kind`, `status` and `volatility_tier` with exactly the constants' values in order; each ignored shape gives nothing; `event_submissions.reject_reason` is marked nullable.
+- [x] New `db_schema/fixed_lists.h/.cpp`: `DbSchema::FixedLists(const DatabaseInfo&, const std::vector<std::string_view>& tables)` returns one `FixedList { table, column, values, nullable }` per check constraint whose whole expression is `column IN ('a', 'b', …)`, with the values in the order written. *As built:* as planned.
+- [x] A constraint of any other shape is ignored: `guide_links_exactly_one_parent`, `guide_pages_adult_section_check`, the video-URL checks, and `listing_reports`' `effective_date_us IS NULL OR kind IN (…)`. *As built:* as planned. Any check that is more than one list is ignored.
+- [x] Tests (`fixed_lists_test.cpp`, suite `FixedListsTest`): `organizations` gives `org_kind`, `status` and `volatility_tier` with exactly the constants' values in order; each ignored shape gives nothing; `event_submissions.reject_reason` is marked nullable. *As built:* as planned, with cases for quoting and spacing too.
 
 #### 1.2 Seed and migration
-- [ ] `EnsureAdminEnums(Transaction&, DatabaseHelper, DbSchema::DatabaseInfo)` in `create_app_tables.h/.cpp`: for each fixed list on a table in `AppTableCreationOrder()` whose column is not nullable, one `admin_enums` row named `{table}.{column}`, its `admin_enum_values` (value 0, 1, 2… in order), and one `admin_column_enums` row linking it to the column's `admin_column_data_info` row. It uses honuware's `TableHelpers::AdminEnums`, `AdminEnumValues` and `AdminColumnEnums`, as Knotty Yoga's `PopulateAdminEnums` does.
-- [ ] A nullable column (`event_submissions.reject_reason` today) keeps its text box: `hw-simple-enum` has no blank choice, so a dropdown couldn't clear it.
-- [ ] It is safe to run twice: an enum that exists is left as it is, and values its check has gained are added.
-- [ ] `PopulateAppTables` calls it after `PopulateAdminMetadata`.
-- [ ] An app migration, `<next>_admin_enums`, calls the same function, so an existing database gets the dropdowns with `--migrate`. It does nothing on a database the seed already gave them.
-- [ ] A fixed-list column with no `admin_column_data_info` row fails the seed, naming the column.
+- [x] `EnsureAdminEnums(Transaction&, DatabaseHelper, DbSchema::DatabaseInfo)` in `create_app_tables.h/.cpp`: for each fixed list on a table in `AppTableCreationOrder()` whose column is not nullable, one `admin_enums` row named `{table}.{column}`, its `admin_enum_values` (value 0, 1, 2… in order), and one `admin_column_enums` row linking it to the column's `admin_column_data_info` row. It uses honuware's `TableHelpers::AdminEnums`, `AdminEnumValues` and `AdminColumnEnums`, as Knotty Yoga's `PopulateAdminEnums` does. *As built:* as planned, over every not-null fixed list; at least 30.
+- [x] A nullable column (`event_submissions.reject_reason` today) keeps its text box: `hw-simple-enum` has no blank choice, so a dropdown couldn't clear it. *As built:* as planned.
+- [x] It is safe to run twice: an enum that exists is left as it is, and values its check has gained are added. *As built:* as planned.
+- [x] `PopulateAppTables` calls it after `PopulateAdminMetadata`. *As built:* as planned.
+- [x] An app migration, `<next>_admin_enums`, calls the same function, so an existing database gets the dropdowns with `--migrate`. It does nothing on a database the seed already gave them. *As built:* `0003_admin_enums`. Where a behind database lacks a column's info row, the migration skips that list so it can finish; the seed still refuses.
+- [x] A fixed-list column with no `admin_column_data_info` row fails the seed, naming the column. *As built:* as planned (`AFixedListWithoutItsColumnInfoFailsTheSeedByName`). The column hints no longer repeat the lists.
 
 #### 1.3 Tests
-- [ ] `create_app_tables_test.cpp`, `CreateAppTablesTest.EveryFixedListHasItsDropdown`: for every not-null fixed list in `MakeDatabaseInfo`, the enum exists, is linked to that column, and lists exactly the check's values in order. It is generic, like `CheckboxesStartAsTheirColumnDefaults`, so a future column is covered. It asserts at least 30 lists were seen.
-- [ ] `app_migrations_test.cpp`, `AppMigrationsTest.AdminEnumsMigration…`: adds them to a database without them; a second run changes nothing; a value added to a check is added to an existing enum.
-- [ ] `crud_test.cpp`: `get_db_schema` for a developer returns `enum_values` for `organizations.org_kind`, holding the eight kinds. A curator is still refused the schema (403).
+- [x] `create_app_tables_test.cpp`, `CreateAppTablesTest.EveryFixedListHasItsDropdown`: for every not-null fixed list in `MakeDatabaseInfo`, the enum exists, is linked to that column, and lists exactly the check's values in order. It is generic, like `CheckboxesStartAsTheirColumnDefaults`, so a future column is covered. It asserts at least 30 lists were seen. *As built:* as planned.
+- [x] `app_migrations_test.cpp`, `AppMigrationsTest.AdminEnumsMigration…`: adds them to a database without them; a second run changes nothing; a value added to a check is added to an existing enum. *As built:* as planned.
+- [x] `crud_test.cpp`: `get_db_schema` for a developer returns `enum_values` for `organizations.org_kind`, holding the eight kinds. A curator is still refused the schema (403). *As built:* as planned (`TheDbSchemaOffersAFixedListsValues`).
 
 #### Slice 2 — The registry and content loader
 One command fills a database from files in the repo: listings, event sources, series and links as JSON, and guide pages as Markdown drafts. Another checks the files without a database. A row that's already there is never overwritten. Everything GD4 to GD10 write goes through this, so the file format below is a contract: later phases may add keys, never change one. There is no setting; nothing runs unless someone runs the command.
 
 #### 1.4 Where the files are
-- [ ] `server/communityfinder_server/data/registry/*.json` and `server/communityfinder_server/data/content/{section}/{slug}.md`. Every `.json` in `registry` is read, in name order; a reference may point to a row in another file. The checker and the loader ignore every other folder in `data`, `content_rules` and `content_evidence` included: slice 3 adds those two and extends the checker to read them. Nothing in them ever reaches a database.
-- [ ] A CMake target, `communityfinder_data`, replaces the `data` folder beside each of `communityfinder_database_helper`, `communityfinder_test_helper` and `communityfinder_tests` on every build, so an edited or deleted file never leaves a stale copy. The three programs depend on it. It is not a post-build step, which would run only when a program relinks.
-- [ ] A made-up fixture, `server/communityfinder_server/test/registry_fixture/good` and `…/bad`, each with its own `registry` and `content` folders, copied the same way beside the test helper and the tests as `registry_fixture`. Every name in it starts "Example". It never ships in a release.
-- [ ] `.gitattributes` pins the data folder's `.json` and `.md` files to LF, and the reader accepts CRLF and a UTF-8 byte order mark. A body is stored with LF.
-- [ ] `data/registry/blocked-domains.json` starts with the four known bad domains: `neighboursnightclub.com`, `clubzseattle.com`, `comettavern.com` and `thegayagenda.fyi`, each with its reason.
+- [x] `server/communityfinder_server/data/registry/*.json` and `server/communityfinder_server/data/content/{section}/{slug}.md`. Every `.json` in `registry` is read, in name order; a reference may point to a row in another file. The checker and the loader ignore every other folder in `data`, `content_rules` and `content_evidence` included: slice 3 adds those two and extends the checker to read them. Nothing in them ever reaches a database. *As built:* as planned.
+- [x] A CMake target, `communityfinder_data`, replaces the `data` folder beside each of `communityfinder_database_helper`, `communityfinder_test_helper` and `communityfinder_tests` on every build, so an edited or deleted file never leaves a stale copy. The three programs depend on it. It is not a post-build step, which would run only when a program relinks. *As built:* as planned.
+- [x] A made-up fixture, `server/communityfinder_server/test/registry_fixture/good` and `…/bad`, each with its own `registry` and `content` folders, copied the same way beside the test helper and the tests as `registry_fixture`. Every name in it starts "Example". It never ships in a release. *As built:* as planned; the fixture never goes beside the database helper, the one program that ships.
+- [x] `.gitattributes` pins the data folder's `.json` and `.md` files to LF, and the reader accepts CRLF and a UTF-8 byte order mark. A body is stored with LF. *As built:* as planned.
+- [x] `data/registry/blocked-domains.json` starts with the four known bad domains: `neighboursnightclub.com`, `clubzseattle.com`, `comettavern.com` and `thegayagenda.fyi`, each with its reason. *As built:* as planned, held by `TheKnownBadDomainsAreBlocked`.
 
 #### 1.5 The JSON shape
-- [ ] Each file is one object holding any of these keys, each an array: `venues`, `organizations`, `places`, `services`, `event_sources`, `series`, `scene_links`, `left_out`, `blocked_domains`. An unknown key, at any level, is an error that names it.
-- [ ] **Every listing row** (the first six) has:
+- [x] Each file is one object holding any of these keys, each an array: `venues`, `organizations`, `places`, `services`, `event_sources`, `series`, `scene_links`, `left_out`, `blocked_domains`. An unknown key, at any level, is an error that names it. *As built:* as planned. A key given twice in one object is an error too.
+- [x] **Every listing row** (the first six) has: *As built:* as planned.
 
 	| Key | Rule |
 	|---|---|
@@ -165,7 +165,7 @@ One command fills a database from files in the repo: listings, event sources, se
 	| `sources` | array of `http(s)` addresses; at least one whenever `verified_on` is set |
 	| `note` | required: what the source showed that day, or what couldn't be confirmed. Never loaded |
 
-- [ ] **The other keys by array.** Each is the column of the same name unless said otherwise, and may be left out when marked optional, so the column's default (or the table helper's) applies:
+- [x] **The other keys by array.** Each is the column of the same name unless said otherwise, and may be left out when marked optional, so the column's default (or the table helper's) applies: *As built:* as planned, all from one table of keys, `ArrayRules()`.
 
 	| Array | Required | Optional |
 	|---|---|---|
@@ -180,10 +180,10 @@ One command fills a database from files in the repo: listings, event sources, se
 	| `left_out` | `kind` (one of the six listing arrays), `slug`, `name`, `reason`, `checked_on` | none |
 	| `blocked_domains` | `domain`, `reason` | none |
 
-- [ ] `neighborhood`, `scene`, `scene_tags` and `categories` hold vocabulary slugs. `venue` holds a venue's slug. A `links` item is `label`, `platform`, `url`. `service_listings` is filled from `services`.
-- [ ] **A venue's slug is its profile's slug.** `venues` and `event_sources` have no slug column, so a venue with no `profile`, and every event source, uses its slug only inside the files.
-- [ ] **Feed keys** on an event source: `feed_format`, `include_text`, `exclude_text`, `default_category_slugs`, `default_scene_tag_slugs`, `feed_permission_note`, all strings. EV6's first phase adds the columns. The loader writes a feed key only when `event_sources` has that column, and otherwise reports "feed settings left out (this database has no feed columns)". So GD4's data can be written before or after EV6. `auto_approve` is not a file key: trusting a source is a person's choice in the editor.
-- [ ] An example, kept in the fixture and in `data/README.md`:
+- [x] `neighborhood`, `scene`, `scene_tags` and `categories` hold vocabulary slugs. `venue` holds a venue's slug. A `links` item is `label`, `platform`, `url`. `service_listings` is filled from `services`. *As built:* as planned.
+- [x] **A venue's slug is its profile's slug.** `venues` and `event_sources` have no slug column, so a venue with no `profile`, and every event source, uses its slug only inside the files. *As built:* as planned.
+- [x] **Feed keys** on an event source: `feed_format`, `include_text`, `exclude_text`, `default_category_slugs`, `default_scene_tag_slugs`, `feed_permission_note`, all strings. EV6's first phase adds the columns. The loader writes a feed key only when `event_sources` has that column, and otherwise reports "feed settings left out (this database has no feed columns)". So GD4's data can be written before or after EV6. `auto_approve` is not a file key: trusting a source is a person's choice in the editor. *As built:* as planned: loaded when the columns are there, else reported as left out.
+- [x] An example, kept in the fixture and in `data/README.md`: *As built:* as planned; a test checks that the README's examples pass.
 
 	```json
 	{
@@ -208,11 +208,11 @@ One command fills a database from files in the repo: listings, event sources, se
 	```
 
 #### 1.6 The Markdown shape
-- [ ] A page is front matter between two `---` lines, then the body. Keys: `title`, `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `verified_on`, `sources`, `note`. Required: `title`, `slug`, `section`, `verified_on`, `sources` (at least one). `adult` defaults to false and `scene_tags` to none. With no `volatility_tier`, `GuidePages::AddPage` picks it: adult monthly, health semiannual, the rest annual. An unknown key is an error.
-- [ ] The front matter is a small subset of YAML, parsed by `front_matter.h/.cpp` with no new library: `key: value`, a value plain or in double quotes, `true`/`false`, a list as `[a, b]` or as following `  - item` lines, and whole-line `#` comments. Anything else (nesting, anchors, block text) is an error with its line number.
-- [ ] The file is `content/{section}/{slug}.md`, and both must match the front matter.
-- [ ] `sources` and `note` are not stored in the database. The load report prints each draft's file path, which is where a curator finds its sources.
-- [ ] An example:
+- [x] A page is front matter between two `---` lines, then the body. Keys: `title`, `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `verified_on`, `sources`, `note`. Required: `title`, `slug`, `section`, `verified_on`, `sources` (at least one). `adult` defaults to false and `scene_tags` to none. With no `volatility_tier`, `GuidePages::AddPage` picks it: adult monthly, health semiannual, the rest annual. An unknown key is an error. *As built:* as planned.
+- [x] The front matter is a small subset of YAML, parsed by `front_matter.h/.cpp` with no new library: `key: value`, a value plain or in double quotes, `true`/`false`, a list as `[a, b]` or as following `  - item` lines, and whole-line `#` comments. Anything else (nesting, anchors, block text) is an error with its line number. *As built:* as planned.
+- [x] The file is `content/{section}/{slug}.md`, and both must match the front matter. *As built:* as planned.
+- [x] `sources` and `note` are not stored in the database. The load report prints each draft's file path, which is where a curator finds its sources. *As built:* as planned.
+- [x] An example: *As built:* as planned.
 
 	```markdown
 	---
@@ -231,9 +231,9 @@ One command fills a database from files in the repo: listings, event sources, se
 	```
 
 #### 1.7 The checker
-- [ ] New `business_logic/registry/`: `registry_files.h/.cpp` (reads a folder into plain structs), `registry_checker.h/.cpp` (`CheckRegistry(files, vocabulary, databaseInfo, today) → std::vector<RegistryProblem>`), `front_matter.h/.cpp`, `registry_loader.h/.cpp`. None needs a database but the loader.
-- [ ] It is built to be extended: slice 3 adds page rules beside it, in the same list of problems, and its four lists after them. It reports **every** problem, not the first, one per line: `registry/venues.json venues[3] example-tavern: neighborhood "cap-hill" isn't a neighborhood slug`. A page's line is `content/freeze/x.md:7: …`.
-- [ ] It checks the shape in 1.5 and 1.6, and:
+- [x] New `business_logic/registry/`: `registry_files.h/.cpp` (reads a folder into plain structs), `registry_checker.h/.cpp` (`CheckRegistry(files, vocabulary, databaseInfo, today) → std::vector<RegistryProblem>`), `front_matter.h/.cpp`, `registry_loader.h/.cpp`. None needs a database but the loader. *As built:* as planned, with `content_text` (links and lines) and `registry_command` (what both programs print) beside them.
+- [x] It is built to be extended: slice 3 adds page rules beside it, in the same list of problems, and its four lists after them. It reports **every** problem, not the first, one per line: `registry/venues.json venues[3] example-tavern: neighborhood "cap-hill" isn't a neighborhood slug`. A page's line is `content/freeze/x.md:7: …`. *As built:* as planned.
+- [x] It checks the shape in 1.5 and 1.6, and: *As built:* as planned. It also refuses two rows the loader couldn't tell apart, and the exact texts `NULL` and `now_us()`, which the table helpers read as SQL.
   - every fixed-list value against `DbSchema::FixedLists` (slice 1), so it can't disagree with the database;
   - vocabulary slugs against the seeded lists, which move from `create_app_tables.cpp`'s private arrays to a function both use, `SeededVocabulary()`;
   - every `venue` reference;
@@ -245,12 +245,12 @@ One command fills a database from files in the repo: listings, event sources, se
   - no address anywhere, bodies included, is on a blocked domain;
   - no email address anywhere;
   - a slug is not both entered and in `left_out` for the same kind.
-- [ ] **Internal links** in every page body, `description` and `crowd_vibe`: `/guide/venues/…` (a venue with a profile), `/guide/orgs/…`, `/guide/places/…`, `/guide/pages/…`, `/events/series/…` must name a row or page in the files; `/guide/scenes/…` and `/guide/neighborhoods/…` a vocabulary slug; `/guide/sections/…` a section. Allowed as they are, with or without a query: `/`, `/events`, `/events/calendar`, `/events/series`, `/events/submit`, `/guide`, `/guide/venues`, `/guide/orgs`, `/guide/services`, `/guide/neighborhoods`, `/guide/graveyard`, `/guide/onramp`, `/tips`. Any other address starting `/` is an error. A page whose target isn't written yet leaves the link out, and the later page's phase adds it.
+- [x] **Internal links** in every page body, `description` and `crowd_vibe`: `/guide/venues/…` (a venue with a profile), `/guide/orgs/…`, `/guide/places/…`, `/guide/pages/…`, `/events/series/…` must name a row or page in the files; `/guide/scenes/…` and `/guide/neighborhoods/…` a vocabulary slug; `/guide/sections/…` a section. Allowed as they are, with or without a query: `/`, `/events`, `/events/calendar`, `/events/series`, `/events/submit`, `/guide`, `/guide/venues`, `/guide/orgs`, `/guide/services`, `/guide/neighborhoods`, `/guide/graveyard`, `/guide/onramp`, `/tips`. Any other address starting `/` is an error. A page whose target isn't written yet leaves the link out, and the later page's phase adds it. *As built:* as planned. A page whose target isn't written yet can list it under `wants_links` (1.11).
 
 #### 1.8 The loader
-- [ ] `LoadRegistry(Transaction&, DatabaseHelper, files) → RegistryLoadReport`. The caller runs the checker first; a file problem never opens a transaction. The vocabulary is then checked again against the database's own lists, enabled or not.
-- [ ] Everything is one transaction, in this order: venues and profiles, organizations, places, services, event sources, series, scene links, pages. Any failure rolls all of it back, and the message names the file, row and slug.
-- [ ] **Insert-only.** A row that's there already is left exactly as it is, with its tags and links. How a row is matched:
+- [x] `LoadRegistry(Transaction&, DatabaseHelper, files) → RegistryLoadReport`. The caller runs the checker first; a file problem never opens a transaction. The vocabulary is then checked again against the database's own lists, enabled or not. *As built:* as planned.
+- [x] Everything is one transaction, in this order: venues and profiles, organizations, places, services, event sources, series, scene links, pages. Any failure rolls all of it back, and the message names the file, row and slug. *As built:* inside a savepoint of the caller's transaction, so a failure undoes the load and nothing else.
+- [x] **Insert-only.** A row that's there already is left exactly as it is, with its tags and links. How a row is matched: *As built:* as planned.
 
 	| Row | Already there when |
 	|---|---|
@@ -260,20 +260,20 @@ One command fills a database from files in the repo: listings, event sources, se
 	| event source | a source has the same name, ignoring case, enabled or not |
 	| scene link | the scene has a link with the same address |
 
-- [ ] New table-helper reads for that, each tested: `Venues::GetVenueByNameAndCity`, `EventSources::GetSourceByName`. They return the lowest id when two match.
-- [ ] `verified_on` sets `last_verified_at_us` to noon Seattle time that day, so the page shows the right month. Without it the stamp is null ("Not yet verified"). An event source has no stamp, so its date stays in the file.
-- [ ] A page loads with `draft = true` and `publish_at_us` null. Publishing takes both: a curator unchecks **Draft** and sets **Goes public** in `/admin/edit/guide-pages`. The front matter has no key that can publish.
-- [ ] Listings have no draft state, so a loaded venue, organization, place, service, series or link is public at once.
-- [ ] **It refuses a database that holds the sample data:** `HasSampleData(transaction)`, in `populate_sample_data.h/.cpp`, is true when an event source is named "Sample data" (enabled or not) or a venue profile has one of the sample's slugs. The sample shares slugs with real pages (`denny-blaine-park`, `beat-the-freeze`), so a mixed load would keep the made-up ones.
-- [ ] Tags and links reuse the existing assignment and `GuideLinks` helpers; link order is the file's, in steps of 10.
+- [x] New table-helper reads for that, each tested: `Venues::GetVenueByNameAndCity`, `EventSources::GetSourceByName`. They return the lowest id when two match. *As built:* as planned; upper and lower case count as the same.
+- [x] `verified_on` sets `last_verified_at_us` to noon Seattle time that day, so the page shows the right month. Without it the stamp is null ("Not yet verified"). An event source has no stamp, so its date stays in the file. *As built:* as planned.
+- [x] A page loads with `draft = true` and `publish_at_us` null. Publishing takes both: a curator unchecks **Draft** and sets **Goes public** in `/admin/edit/guide-pages`. The front matter has no key that can publish. *As built:* as planned. A front matter key that tried to publish is an unknown key.
+- [x] Listings have no draft state, so a loaded venue, organization, place, service, series or link is public at once. *As built:* as planned.
+- [x] **It refuses a database that holds the sample data:** `HasSampleData(transaction)`, in `populate_sample_data.h/.cpp`, is true when an event source is named "Sample data" (enabled or not) or a venue profile has one of the sample's slugs. The sample shares slugs with real pages (`denny-blaine-park`, `beat-the-freeze`), so a mixed load would keep the made-up ones. *As built:* as planned.
+- [x] Tags and links reuse the existing assignment and `GuideLinks` helpers; link order is the file's, in steps of 10. *As built:* as planned.
 
 #### 1.9 The commands
-- [ ] `communityfinder_database_helper --check_registry=<folder>` and `--load_registry=<folder>`. An empty value (`--load_registry=`) means the `data` folder in the program's own folder. A folder that isn't there: `No registry folder at {path}.`, exit 1.
-- [ ] `--check_registry` runs alone and never connects to a database. `--load_registry` may follow `--recreate_database`, `--install_schema` or `--migrate` in one run, and can't be combined with `--populate_sample_data`. It needs no `HONUWARE_ALLOW_DESTRUCTIVE`: it only adds. The usage text lists both.
-- [ ] Test helper commands `check_registry` and `load_registry`, with an optional `--folder=`, sharing the same code and printing the same text. This is how a slot loads it.
-- [ ] The test helper's one-shot mode gains the flags `--folder` and `--slug`. `publish-page` needs `--slug` and today can only be run from its interactive prompt.
-- [ ] **Exit codes:** 0 when the files are good, or the load finished (even if every row was already there); 1 for any problem, refusal or failure.
-- [ ] **What it prints.** A good check: `Registry files are good: 58 venues, 80 organizations, …, 12 pages. Left out: 9.` A bad one: `Registry files have 3 problems:` and the lines. A load:
+- [x] `communityfinder_database_helper --check_registry=<folder>` and `--load_registry=<folder>`. An empty value (`--load_registry=`) means the `data` folder in the program's own folder. A folder that isn't there: `No registry folder at {path}.`, exit 1. *As built:* as planned. A relative folder that isn't in the current folder is also looked for beside the program.
+- [x] `--check_registry` runs alone and never connects to a database. `--load_registry` may follow `--recreate_database`, `--install_schema` or `--migrate` in one run, and can't be combined with `--populate_sample_data`. It needs no `HONUWARE_ALLOW_DESTRUCTIVE`: it only adds. The usage text lists both. *As built:* as planned.
+- [x] Test helper commands `check_registry` and `load_registry`, with an optional `--folder=`, sharing the same code and printing the same text. This is how a slot loads it. *As built:* as planned; short names `check-reg` and `load-reg`.
+- [x] The test helper's one-shot mode gains the flags `--folder` and `--slug`. `publish-page` needs `--slug` and today can only be run from its interactive prompt. *As built:* as planned.
+- [x] **Exit codes:** 0 when the files are good, or the load finished (even if every row was already there); 1 for any problem, refusal or failure. *As built:* as planned.
+- [x] **What it prints.** A good check: `Registry files are good: 58 venues, 80 organizations, …, 12 pages. Left out: 9.` A bad one: `Registry files have 3 problems:` and the lines. A load: *As built:* as planned.
 
 	```
 	Registry loaded: 61 added, 2 already there.
@@ -286,51 +286,51 @@ One command fills a database from files in the repo: listings, event sources, se
 	```
 
 	A row that was there and matches its file is only counted. One that differs is named with the columns that differ, so a person can carry a correction over by hand.
-- [ ] A refusal: `This database holds the sample data, so nothing was loaded. Load the registry into a database without it.` A failure: `Registry not loaded, nothing was changed.` and the problem.
-- [ ] `data/README.md` documents the format, the research rule and the commands. `CLAUDE.md` gets a short "Registry and content files" section pointing to it.
+- [x] A refusal: `This database holds the sample data, so nothing was loaded. Load the registry into a database without it.` A failure: `Registry not loaded, nothing was changed.` and the problem. *As built:* as planned.
+- [x] `data/README.md` documents the format, the research rule and the commands. `CLAUDE.md` gets a short "Registry and content files" section pointing to it. *As built:* as planned, and a test holds the README to every key.
 
 #### 1.10 Tests
-- [ ] `front_matter_test.cpp` (`FrontMatterTest`): every allowed form, CRLF, a byte order mark, and an error with its line for each forbidden form.
-- [ ] `registry_checker_test.cpp` (`RegistryCheckerTest`): one test per rule in 1.7, and the bad fixture reports each of its problems in one run.
-- [ ] `registry_loader_test.cpp` (`RegistryLoaderTest`): the good fixture fills every table, with tags, categories and links; a second load adds nothing and changes nothing; a row edited after the load keeps the edit and is reported as different; a venue a curator already made gains its profile and keeps its own facts; a bad last row leaves the tables empty; `verified_on` gives noon in Seattle on both sides of a clock change, and its absence gives null; a page is a draft with no publish time, and the public page read doesn't return it; sample data is refused, also with its source disabled; a `content_rules` or `content_evidence` folder beside the others is ignored; feed keys without the columns are reported, not failed.
-- [ ] `registry_data_test.cpp` (`RegistryDataTest.TheRepoFilesAreGood`): the checker passes on the real `data` folder, found through a compile definition naming the copy beside the tests. So a bad row fails the gate. A helper there, `ExpectEnteredOrLeftOut(kind, slugs)`, is what each data phase's own test calls.
-- [ ] Test helper tests: both commands are registered, `load_registry --folder` fills the test database, and a bad folder returns 1.
+- [x] `front_matter_test.cpp` (`FrontMatterTest`): every allowed form, CRLF, a byte order mark, and an error with its line for each forbidden form. *As built:* as planned.
+- [x] `registry_checker_test.cpp` (`RegistryCheckerTest`): one test per rule in 1.7, and the bad fixture reports each of its problems in one run. *As built:* as planned.
+- [x] `registry_loader_test.cpp` (`RegistryLoaderTest`): the good fixture fills every table, with tags, categories and links; a second load adds nothing and changes nothing; a row edited after the load keeps the edit and is reported as different; a venue a curator already made gains its profile and keeps its own facts; a bad last row leaves the tables empty; `verified_on` gives noon in Seattle on both sides of a clock change, and its absence gives null; a page is a draft with no publish time, and the public page read doesn't return it; sample data is refused, also with its source disabled; a `content_rules` or `content_evidence` folder beside the others is ignored; feed keys without the columns are reported, not failed. *As built:* as planned.
+- [x] `registry_data_test.cpp` (`RegistryDataTest.TheRepoFilesAreGood`): the checker passes on the real `data` folder, found through a compile definition naming the copy beside the tests. So a bad row fails the gate. A helper there, `ExpectEnteredOrLeftOut(kind, slugs)`, is what each data phase's own test calls. *As built:* as planned; the helper is in `registry_data_test_support.h`.
+- [x] Test helper tests: both commands are registered, `load_registry --folder` fills the test database, and a bad folder returns 1. *As built:* as planned (`RegistryCommandsTest`).
 
 #### Slice 3 — The page checker
 `check_registry` (from slice 2) already refuses a page with bad front matter, a missing source or a dead link. This slice makes it also check what a page must contain and that its facts are backed by an excerpt, so a content phase can be tested by a program. **It runs before GD5 Phase 1**, and before any phase of GD6, GD7, GD9 or GD10. Pages with no rules row still load and pass; the checker lists them.
 
 #### 1.11 The two files
-- [ ] `content_rules/<item>.json`, one file per phase so two items never edit the same one. `pages` rows: `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `words` (`min`, `max`), `headings`, `must_say`, `must_not_say`, `must_link`, `must_not_link`, `wants_links`, `allow_words`, `not_a_bar` (used by GD5 Phase 1), `refresh_first` (what to re-check first). `profiles` rows: `slug`, `words`, `short_because`, `must_say`, `must_not_say`. Only `slug` and `words` are required.
-- [ ] `content_evidence/<slug>.json`, and `venue-<slug>.json` for a profile: `claims` (`text`, `source`, `read_on`, `excerpt`) and `needs_a_person` (`what`, `who`, `how`).
-- [ ] An unknown field, a wrong type or invalid JSON is an error naming the file and the field.
-- [ ] `load_registry` ignores both folders: nothing in them reaches a database.
+- [x] `content_rules/<item>.json`, one file per phase so two items never edit the same one. `pages` rows: `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `words` (`min`, `max`), `headings`, `must_say`, `must_not_say`, `must_link`, `must_not_link`, `wants_links`, `allow_words`, `not_a_bar` (used by GD5 Phase 1), `refresh_first` (what to re-check first). `profiles` rows: `slug`, `words`, `short_because`, `must_say`, `must_not_say`. Only `slug` and `words` are required. *As built:* as planned. A `not_a_bar` entry is `{ "slug", "reason" }`. With `short_because`, only the largest word count holds. One row for each page or profile.
+- [x] `content_evidence/<slug>.json`, and `venue-<slug>.json` for a profile: `claims` (`text`, `source`, `read_on`, `excerpt`) and `needs_a_person` (`what`, `who`, `how`). *As built:* as planned. `claims` must have at least one entry. A file that no rules row is for is an error.
+- [x] An unknown field, a wrong type or invalid JSON is an error naming the file and the field. *As built:* as planned, and so is a blank value.
+- [x] `load_registry` ignores both folders: nothing in them reaches a database. *As built:* as planned (`TheCheckersOwnFoldersNeverReachTheDatabase`).
 
 #### 1.12 The rules (`content_rules.{h,cpp}`, beside slice 2's checker)
 Each failure names the page, the rule and the line. All failures are reported, not only the first.
-- [ ] A rules row whose page or profile doesn't exist fails.
-- [ ] Section, `adult`, tier and scene tags equal the row's.
-- [ ] Word count is within range. Headings, link addresses and front matter aren't counted.
-- [ ] Every heading in `headings` is there, in that order. Every `must_say` is in the body; no `must_not_say` is (both ignore case and match whole words).
-- [ ] Every `must_link` is linked; no `must_not_link` is.
-- [ ] No image, no raw HTML, and every outside link starts with `https://` or `http://`.
-- [ ] These words fail unless `allow_words` lists them: newest, recently, currently, best, notorious, vibrant, "hidden gem", "must-visit", iconic.
-- [ ] A paragraph, list item or table row with a dollar amount, a percentage or a clock time has a date (`Month YYYY`, `M/YYYY` or `M/D/YYYY`) in it, in the line that introduces its list, or in its table's heading.
-- [ ] An 18+ page or listing is never linked from a page that isn't 18+. `/guide/sections/adult` may be, only as a paragraph with no other link.
+- [x] A rules row whose page or profile doesn't exist fails. *As built:* as planned.
+- [x] Section, `adult`, tier and scene tags equal the row's. *As built:* each is compared only when the row gives it.
+- [x] Word count is within range. Headings, link addresses and front matter aren't counted. *As built:* as planned. A profile's words are `crowd_vibe` and `closure_note` together.
+- [x] Every heading in `headings` is there, in that order. Every `must_say` is in the body; no `must_not_say` is (both ignore case and match whole words). *As built:* as planned.
+- [x] Every `must_link` is linked; no `must_not_link` is. *As built:* as planned. An address with no path means any page of that site; `must_not_link` also covers everything under the address.
+- [x] No image, no raw HTML, and every outside link starts with `https://` or `http://`. *As built:* as planned. Links must be written inline, since a separate address line would hide which paragraph links where.
+- [x] These words fail unless `allow_words` lists them: newest, recently, currently, best, notorious, vibrant, "hidden gem", "must-visit", iconic. *As built:* as planned; the title counts, and so do profiles.
+- [x] A paragraph, list item or table row with a dollar amount, a percentage or a clock time has a date (`Month YYYY`, `M/YYYY` or `M/D/YYYY`) in it, in the line that introduces its list, or in its table's heading. *As built:* as planned. The line can be a paragraph or a heading right above the list, or the item it's nested in.
+- [x] An 18+ page or listing is never linked from a page that isn't 18+. `/guide/sections/adult` may be, only as a paragraph with no other link. *As built:* as planned; the site's own address written in full is caught too.
 
 #### 1.13 The evidence
-- [ ] A page or profile with a rules row and no evidence file fails.
-- [ ] Every claim's `text` is in the body word for word (for a profile, in `crowd_vibe` or `closure_note`), its `source` is in the front matter's or row's `sources`, and its `excerpt` is 1 to 40 words.
-- [ ] Every paragraph, list item or table row with a dollar amount, a percentage, a clock time, a phone number or a year holds at least one claim.
-- [ ] `verified_on` is the latest `read_on`, and no `read_on` is more than 14 days before it.
-- [ ] `needs_a_person` entries have all three fields filled.
+- [x] A page or profile with a rules row and no evidence file fails. *As built:* as planned.
+- [x] Every claim's `text` is in the body word for word (for a profile, in `crowd_vibe` or `closure_note`), its `source` is in the front matter's or row's `sources`, and its `excerpt` is 1 to 40 words. *As built:* as planned; the words must be within one paragraph, list item or table row.
+- [x] Every paragraph, list item or table row with a dollar amount, a percentage, a clock time, a phone number or a year holds at least one claim. *As built:* as planned. An "as of" date holds a year, so that paragraph needs a claim too.
+- [x] `verified_on` is the latest `read_on`, and no `read_on` is more than 14 days before it. *As built:* as planned. An unverified venue with no `verified_on` has no date to compare.
+- [x] `needs_a_person` entries have all three fields filled. *As built:* as planned.
 
 #### 1.14 The command's report
-- [ ] After its errors, `check_registry` prints four lists: **Needs a person** (page, what, who, how), **Re-check first** (page and its `refresh_first`), **Links waiting for a page that now exists** (from `wants_links`), and **Pages with no rules**. None of the four changes its exit code; an error does.
+- [x] After its errors, `check_registry` prints four lists: **Needs a person** (page, what, who, how), **Re-check first** (page and its `refresh_first`), **Links waiting for a page that now exists** (from `wants_links`), and **Pages with no rules**. None of the four changes its exit code; an error does. *As built:* as planned; an empty list prints "none".
 
 #### 1.15 Tests
-- [ ] `content_rules_test.cpp` (`ContentRulesTest`): a passing page, and one failing case for each rule in 1.11 to 1.13, on small pages written in the test.
-- [ ] `content_pages_test.cpp` (`ContentPagesTest.EveryShippedPagePassesItsRules`): runs the checker over the real `data/` folder and prints every failure. With no rules files yet it passes and says it checked 0 pages.
-- [ ] `ContentPagesTest.EveryRulesRowHasAPage` and `ContentPagesTest.NoContentLoadsFromTheRulesFolders`.
+- [x] `content_rules_test.cpp` (`ContentRulesTest`): a passing page, and one failing case for each rule in 1.11 to 1.13, on small pages written in the test. *As built:* as planned, 26 tests, with `content_blocks_test.cpp` for the Markdown and fact reading under them.
+- [x] `content_pages_test.cpp` (`ContentPagesTest.EveryShippedPagePassesItsRules`): runs the checker over the real `data/` folder and prints every failure. With no rules files yet it passes and says it checked 0 pages. *As built:* as planned.
+- [x] `ContentPagesTest.EveryRulesRowHasAPage` and `ContentPagesTest.NoContentLoadsFromTheRulesFolders`. *As built:* as planned.
 
 #### 1.16 Walkthrough
 One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.

@@ -3,7 +3,7 @@ fileClass: Project
 Category: Claude
 Status: Active
 Authors: Mason Bendixen
-Last Updated: 7/24/2026
+Last Updated: 12/22/2026
 Version: 0.3
 tags:
 ---
@@ -230,15 +230,13 @@ Split during execution (2026-07-25): **14 endpoints are framework-clean and move
 - [x] **⇑ bump-point (all of 0.2, mostly done 2026-07-25):** [Mason] committed + pushed the 0.2 changes on top of `fc3ba91` → honuware SHA **`ce022da`** ("The rest of phase 0", CI-assumed-green). [Claude] re-pinned knottyyoga `GIT_TAG` `fc3ba91`→`ce022da` and **verified the pinned build** (fresh GitHub clone, no override): **4609 tests green + `knottyyoga_the_server` + `knottyyoga_helper` build**. **PENDING [Mason]: commit the knottyyoga working tree** — it holds the 0.3 knotty changes *and* the 0.2 knotty changes *and* the `GIT_TAG` re-pin (`ce022da` now carries both 0.2 and 0.3 honuware-side, since 0.2 was pushed on top of the 0.3 commit `fc3ba91`).
 
 ### 0.3 Scheduler engine → `honuware_scheduler` (H9) **[hw + knottyyoga gate]** — needed by Phase 12
-
-> **12/22/2026:** Built, as [[Bucket EV4 — Scheduled jobs]]. The list below is the August design, kept for its reasoning; it is not work left to do.
 - [x] `components/scheduler/` foundation-only side target; move `scheduled_job` / `api_client` / `job_scheduler` / `scheduler` + tests; knottyyoga's `knotty_yoga_scheduler` consumes it (catalog + main stay app-side). Gate + re-pin.
   - **DONE (co-dev green, 2026-07-24).** New `honuware_scheduler` component (foundation-only side branch, mirrors square) in `components/scheduler/scheduler/`; 3 engine tests → `honuware_tests`. knottyyoga's empty `knotty_yoga_scheduler` target deleted; `knotty_yoga_tests` + `knottyyoga_helper` repointed to `honuware_scheduler`; only 2 app includes needed the `scheduler/` prefix (`knottyyoga_job_catalog.h`, `main.cpp`); app-superset layering DAG updated. **Gates:** honuware standalone **1430** (+55 engine tests now covered standalone) `[honuware] OK`; knottyyoga co-dev **4609** (unchanged — engine tests moved bags within the exe) `[knottyyoga] OK`; `knottyyoga_helper` builds+links clean.
   - **⇑ bump-point (mostly done, 2026-07-24):** (1) ✅ [Mason] pushed `server_components` → honuware CI green → SHA **`fc3ba91`** ("Phase 0 — Cross-repo prerequisites in honuware"). (2) ✅ [Claude] re-pinned knottyyoga `GIT_TAG` `8df437d`→`fc3ba91` and **verified the pinned-SHA build** on the `knottyyoga-linux-build-pinned` volume (fresh GitHub clone, no override): **4609 tests green + `knottyyoga_helper` built**. (3) **PENDING [Mason]:** Windows build/test, then commit the knottyyoga side (all 0.3 app-side edits + the `GIT_TAG` re-pin are uncommitted in the working tree; server_components is already committed + pushed at `fc3ba91`).
 
 ### 0.4 Docs & hygiene (H6/H7, trailing)
 - [x] **honuware README new-consumer checklist (2026-07-26).** An 8-step "New-consumer checklist" section added to `server_components/README.md`, distilled from the H2/H8/H9 extraction: pin+link (side-branch rules for square/scheduler), compose the framework+app `DatabaseInfo`, bootstrap via `CreateFrameworkTables`/`PopulateFrameworkTables` + name-based role/permission refs (+ the enum-metadata gap + scheduler service account), register+**anchor** endpoints (volatile-anchor/-O2 gotcha), the `WebApp::SetService` seams (`PostRegisterHook`/`PublicPhotoTables`), secrets (`HONUWARE_SECRET_KEY` dev fallback), the test harness (**your own** test-DB name + the "harness doesn't run the seed" gotcha), and the co-dev gate. Doc-only ⇒ no gate; rides the 0.1 honuware push.
-- **Deferred (reasoned):** (a) **legacy `kTestDatabaseName = "test_knottyyoga"`** (in honuware `components/testing/.../global_database_test_support.h`) → **CF bootstrap (Phase 1.2)**: removing the branded default from shared testing code is a generalization best validated by the *second* consumer supplying its own test-DB name, and it re-gates both suites — not worth a blind rename at the tail of the 0.1 session. (b) **CMake-comment brand scrub** (10 lines across 7 files naming `knotty_yoga_*` targets) → marginal; the comments document real extraction state (which test doubles are still app-side). (c) **shared Conan requirements mechanism** → optional (plan), pick up if a concrete duplication pain appears.
+- [ ] **Deferred (reasoned):** (a) **legacy `kTestDatabaseName = "test_knottyyoga"`** (in honuware `components/testing/.../global_database_test_support.h`) → **CF bootstrap (Phase 1.2)**: removing the branded default from shared testing code is a generalization best validated by the *second* consumer supplying its own test-DB name, and it re-gates both suites — not worth a blind rename at the tail of the 0.1 session. (b) **CMake-comment brand scrub** (10 lines across 7 files naming `knotty_yoga_*` targets) → marginal; the comments document real extraction state (which test doubles are still app-side). (c) **shared Conan requirements mechanism** → optional (plan), pick up if a concrete duplication pain appears.
 
 ## Phase 1 — Repo & dev-environment bootstrap
 
@@ -494,6 +492,7 @@ Sketch unchanged: per-source scan → Claude (web fetch/search tools + structure
 
 # Change Log
 
+- **12/22/2026** — Phases 10–15 are marked built or replaced, each pointing at its bucket, and their boxes are no longer open work. The work left is in [[Initial Project Implementation Outline]].
 - **11/4/2026 (EV4 v0.5)** — H13 re-pinned: honuware `4007233` is pushed, and CF and knottyyoga both pin it. Strict pinned gates are green on both platforms in both apps ([[Bucket EV4 — Scheduled jobs]] §1.2).
 - **11/3/2026 (EV4 v0.4)** — H13 widened and built ([[Bucket EV4 — Scheduled jobs]] §9, OQ6 (a)): the five shared jobs and `run_scheduled_jobs` move into honuware, and both apps drop their copies. Follow-ups (1) and (2) close. The push and both re-pins are next.
 - **11/3/2026 (later)** — H13 revised after EV4 OQ1: no forwarder, knottyyoga re-pins now, and H13 may widen to EV4 §9's shared-jobs extraction. Hold the honuware push until that's decided.

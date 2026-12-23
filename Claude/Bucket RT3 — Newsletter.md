@@ -4,7 +4,7 @@ Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen
 Last Updated: 12/22/2026
-Version: 0.2
+Version: 0.3
 tags:
 ---
 
@@ -22,8 +22,8 @@ The email is assembled from approved events, a person checks it, and it goes out
 # Status
 
 - **Built:** nothing of the newsletter. The site has the pieces it stands on: approved events, scheduled jobs, SMTP mail, admin alerts, and a rate limiter for signed-out forms.
-- **Left:** all five phases. Build order: 1 and 4 can run side by side, then 2, then 3 and 5 in either order.
-- **Two phases more than the outline's three:** honuware's mail can't set email headers, so Phase 4 adds that, and Phase 2 waits for it. The public archive is Phase 5, because it didn't fit in Phase 2. Nothing waits for it.
+- **Left:** all six phases. Build order: 1 and 4 can run side by side. Then 2, then 6 (which also needs 4), then 3 and 5 in either order.
+- **Three phases more than the outline's three:** Phase 4 adds email headers to honuware, Phase 5 is the public archive, and Phase 6 is approving and sending. Sending is the riskiest part, so it gets its own review. The numbers aren't the build order.
 - **Everything ships switched off.** Waits on Mason: a postal address, a production mail sender, and turning on the switches ([[#Your steps]]).
 
 # What the code does today
@@ -209,153 +209,118 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
-### Phase 2 — This Week in Gay Seattle, drafted, reviewed and sent
+### Phase 2 — This Week in Gay Seattle, drafted and edited
 
-**Touches:** repos: communityfinder · hot files: CMakeLists.txt (pin), create_app_tables.cpp (adds), make_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), communityfinder_job_catalog.cpp (adds), admin.routes.ts (adds) · migration: app · depends on: RT3 1, RT3 4, EV7 1
+**Touches:** repos: communityfinder · hot files: create_app_tables.cpp (adds), make_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), communityfinder_job_catalog.cpp (adds), admin.routes.ts (adds) · migration: app · depends on: RT3 1, EV7 1
 
-Each week the site drafts an issue from the coming week's approved events. A curator reorders it, drops events, writes an intro and sends themselves a test. Someone approves it, and it goes out in batches at the set time. The switch is **Draft and send issues**, off by default, and nothing goes out until the postal address from Phase 1 is set.
+Each week the site drafts an issue from the coming week's approved events. A curator reorders it, drops and adds events, writes an intro, previews it and sends themselves a test. **Nothing in this phase can email a subscriber:** approving and sending are Phase 6. The weekly draft's switch is **Draft an issue every week**, off by default. A curator can start a draft by hand at any time.
 
 #### 2.1 Schema
-- [ ] If the pinned honuware is older than Phase 4's commit, move the pin to one that has it.
-- [ ] `newsletter_issues`: `id`; `slug` (unique: the send date in Seattle, `2027-01-07`); `status`, one of `draft`, `approved`, `sending`, `paused`, `sent`, `skipped`; `subject`; `intro` (default empty); `send_at_us`; `covers_from_us` and `covers_to_us`; `body_html` (empty until approved); `created_us`, `updated_us`; `approved_us` and `approved_by_person_id` (nullable, a plain id as events do, so deleting an account never deletes an issue); `started_us`, `finished_us`; and `sent_count`, `failed_count`, `unsure_count`, `not_sent_count`, written when it finishes.
-- [ ] `newsletter_issue_items`: `id`, `issue_id` (foreign key), `event_id` (a plain id, not a foreign key, because honuware's foreign keys cascade and deleting an event would rewrite a sent issue), `position`, `note` (up to 300 characters), and the frozen `title`, `when_text`, `place_text`, `cost_text`, `path` and `adult` (18+), filled at approval. Unique on `(issue_id, event_id)`.
-- [ ] `newsletter_deliveries`: `id`, `issue_id` and `subscriber_id` (foreign keys), `status` (`queued`, `sending`, `sent`, `failed`, `unsure`, `not_sent`), `claimed_us`, `finished_us`. **Unique on `(issue_id, subscriber_id)`.** An index on `(issue_id, status)`.
-- [ ] None of the three is in the admin tables or the generic reads. One app migration creates them, and running it twice changes nothing.
+- [ ] `newsletter_issues`: `id`; `slug` (unique: the send date in Seattle, `2027-01-07`); `status`, one of `draft`, `skipped`, `approved`, `sending`, `paused`, `sent`, by a check constraint, default `draft`; `subject`; `intro` (default empty); `send_at_us`; `covers_from_us` and `covers_to_us`; `created_us`, `updated_us`. This phase only ever sets `draft` and `skipped`; the rest are there so Phase 6 needn't change the constraint.
+- [ ] `newsletter_issue_items`: `id`, `issue_id` (foreign key), `event_id` (a plain id, not a foreign key, because honuware's foreign keys cascade and deleting an event would rewrite a sent issue), `position`, and `note` (up to 300 characters). Unique on `(issue_id, event_id)`.
+- [ ] Neither is in the admin tables or the generic reads. One app migration creates both, and running it twice changes nothing.
 
 #### 2.2 Table helpers
-- [ ] `TableHelpers::NewsletterIssues`, `NewsletterIssueItems` and `NewsletterDeliveries`, each with tests.
-- [ ] `NewsletterDeliveries::QueueForIssue`: one `INSERT … SELECT` of every `confirmed` subscriber, with `ON CONFLICT DO NOTHING`.
-- [ ] `NewsletterDeliveries::ClaimNext(issueId)`: one statement that takes one `queued` row with `FOR UPDATE SKIP LOCKED`, marks it `sending` with `claimed_us`, and returns the address and unsubscribe token. A row whose subscriber is no longer `confirmed` becomes `not_sent` instead.
+- [ ] `TableHelpers::NewsletterIssues` and `NewsletterIssueItems`, each with tests.
 
 #### 2.3 Settings
 - [ ] Added to the **Newsletter** card and `NewsletterSettings`:
 
 | Key | Label | Default | Allowed |
 |---|---|---|---|
-| `newsletter_issues_enabled` | Draft and send issues | off | on, off |
+| `newsletter_drafts_enabled` | Draft an issue every week | off | on, off |
 | `newsletter_send_day` | Send on | Thursday | a weekday |
 | `newsletter_send_hour` | Send at | 8 AM | any hour, Seattle time |
 | `newsletter_draft_hours_before` | Draft it this many hours before | 24 | 2–96 |
 | `newsletter_days_covered` | Days each issue covers | 7 | 3–14 |
 | `newsletter_max_events` | Most events in an issue | 20 | 5–60 |
 | `newsletter_include_adult` | Include 18+ events | off | on, off |
-| `newsletter_curators_approve` | Curators may approve an issue | off | on, off |
-| `newsletter_send_unapproved` | Send without anyone's approval | off | on, off |
-| `newsletter_batch_size` | Emails per run | 50 | 1–500 |
-| `newsletter_daily_cap` | Most emails in 24 hours | 400 | 10–50,000 |
 
 #### 2.4 Drafting
-- [ ] Job `draft_newsletter`, every 15 minutes by default. It finds the next send time from the day and hour in Seattle time, through `LocalWallClockToUs`, so the hour stays right across a daylight-saving change. Inside the draft window, with no issue for that date, it makes one.
+- [ ] Job `draft_newsletter`, every 15 minutes by default. With the switch on, it finds the next send time from the day and hour in Seattle time, through `LocalWallClockToUs`, so the hour stays right across a daylight-saving change. Inside the draft window, with no issue for that date, it makes one.
 - [ ] An event is in the draft when it's `approved`, starts between the send time and the end of the days covered, and isn't 18+ by EV7's rule unless the setting includes them. The order is start time. Only the first date of each series is used. Past the maximum, the rest are left out, and the email ends with "And {n} more on the calendar."
 - [ ] The subject is "{newsletter name}: {first day}–{last day}", such as "This Week in Gay Seattle: Jan 7–13".
-- [ ] With no events, no draft is made, and one admin alert that week says so. A made draft raises one alert: "The newsletter for Jan 7 is ready to look at." A draft still unapproved at its send time raises one more, and nothing goes out.
-- [ ] With **Send without anyone's approval** on, a draft that reaches its send time is approved by the job, with `approved_by_person_id` null. The postal address rule still holds.
+- [ ] With no events, the job makes no draft, and one admin alert that week says so. A made draft raises one alert: "The newsletter for Jan 7 is ready to look at."
+- [ ] **Start a draft** does the same by hand for the next send time, whether the switch is on or off. An issue already there for that date: 409, "There's already an issue for that day." No events: "There are no approved events in those days."
 
-#### 2.5 Editing and approving
+#### 2.5 Editing
 - [ ] While an issue is a `draft`, a curator can change the subject (up to 150 characters), the intro (plain text, up to 2,000 characters, a blank line starts a paragraph, `https://` addresses become links), the send time, each event's note, and the order. They can drop an event and add any approved upcoming event.
-- [ ] Until approval, the `slug` follows the send date, and a date another issue has is refused: "There's already an issue for that day." Changing the send time doesn't change the events or the days covered. A send time that has passed is allowed, back to the start of today; the issue then goes out at the next run after approval.
-- [ ] Everything typed is escaped in the email. A line break in the subject is removed.
-- [ ] **Approving** needs `admin_portal`, or `manage_events` when curators may approve. In one transaction it checks that the postal address is set, that there's at least one event, and that every event is still approved and upcoming. Then it freezes the items and `body_html`, and sets `approved`. Its refusals:
-  - "Add the newsletter's postal address in Site settings before sending.";
-  - "Add at least one event first.";
-  - "{title} isn't on the calendar any more. Drop it or approve it again."
-- [ ] Approval names the issue version the person saw (`updated_us`). If someone changed it since: 409, "Someone changed this issue. Look at it again before approving."
-- [ ] **Take back approval** returns an `approved` issue to `draft`, until the first email is claimed. If an event in an approved issue stops being approved before sending starts, the job returns it to `draft` and raises an alert naming the event.
+- [ ] The `slug` follows the send date, and a date another issue has is refused: "There's already an issue for that day." Changing the send time doesn't change the events or the days covered. A send time that has passed is allowed, back to the start of today.
+- [ ] A save names the version it started from (`updated_us`). If someone saved since: 409, "Someone changed this issue. Reload it before saving."
+- [ ] An event that's no longer approved or upcoming stays in the list, marked "Not on the calendar any more", and is left out of the preview and the test.
 - [ ] **Skip this week** makes a draft `skipped`, so the job won't make another for that date. **Bring it back** undoes that. A draft or skipped issue can be deleted; the question says a new draft may be made if the draft window is still open.
-- [ ] **Send me a test** sends the issue as it stands to the signed-in person's own verified address, with "[Test]" before the subject and an unsubscribe link that does nothing. It makes no delivery row. It needs the postal address, and allows 10 an hour per person.
 
-#### 2.6 Sending
-- [ ] `Newsletter::IssueSender` is the only class that sends an issue. Job `send_newsletter`, every 5 minutes by default, runs through `PostScheduledJobWithDatabase`, so it has no transaction of its own. If EV6 already added a way for the app's jobs to take the database, it uses that. The test helper's `run-job` can run it too.
-- [ ] **Starting:** an `approved` issue whose time has come becomes `sending` and gets its delivery rows in one transaction.
-- [ ] **Each email:** claim one row and commit. Send with no transaction open. Record `sent` or `failed` and commit. So a crash at any point leaves at most one row in doubt.
-- [ ] A row left in `sending` for 15 minutes becomes `unsure`. It's never sent again. If its run was only slow and then succeeds, the row becomes `sent`.
-- [ ] When the mail server refuses the connection or the sign-in (`Mail::MailNotSentError`, Phase 4), nothing was sent: the row goes back to `queued` and the run stops. Three such runs in a row make the issue `paused` with an alert. **Resume** continues it.
-- [ ] Any other failure is `failed` and isn't retried. After three failed issues in a row, the subscriber becomes `bounced`.
-- [ ] A run stops at the batch size, at the daily cap (deliveries claimed in the last 24 hours, across issues), or when **Draft and send issues** is turned off. The next run carries on.
-- [ ] An issue is finished when nothing is `queued` or `sending`, or 48 hours after it started, when what's left becomes `not_sent`. Its counts are written then.
-- [ ] Every email carries `List-Unsubscribe` with the address of `/api/newsletter/unsubscribe?token=…` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. Its foot has the unsubscribe link, the postal address, and "You're getting this because you signed up at {site name}."
-- [ ] The email has events under day headings, each with its title linked to `/events/<id>`, the time, the place, the cost and the note, and "18+" on an 18+ event. No images, no tracking parameters. It uses `Mail::LoadMailBranding` for its fonts and colors.
+#### 2.6 The email, and a test of it
+- [ ] `Newsletter::IssueRenderer` makes the email's subject and HTML from an issue, its events and an unsubscribe address. The preview and the test use it, and Phase 6 will.
+- [ ] The email has the intro, then events under day headings, each with its title linked to `/events/<id>`, the time, the place, the cost, the note, and "18+" on an 18+ event. No images, no tracking parameters. It uses `Mail::LoadMailBranding` for its fonts and colors.
+- [ ] Its foot has the unsubscribe link, the postal address, and "You're getting this because you signed up at {site name}."
+- [ ] Everything typed is escaped. A line break in the subject is removed.
+- [ ] **Send me a test** goes only to the signed-in person's own verified address; the request can't name another. The subject starts "[Test]", and the unsubscribe link carries a token that belongs to nobody. Its refusals:
+  - no postal address: "Add the newsletter's postal address in Site settings before sending.";
+  - more than 10 an hour for one person: 429, "That's a lot of tests. Try again in an hour.";
+  - the mail server failed: "The test couldn't be sent. Please try again."
 
 #### 2.7 Endpoints
-- [ ] `manage_events`: list issues, read one, start a draft now, change, reorder, add and drop items, preview, test, skip, bring back, and delete, under `/api/admin/newsletter/issues`. Approving follows 2.5. Taking back approval and **Resume** need the same permission as approving.
-- [ ] The two job routes need `run_scheduled_jobs`, like every job.
-- [ ] Matrix rows and anchors for all of them. None is public: a signed-out caller gets 401 and a member 403.
+- [ ] `manage_events`: list issues, read one, start a draft, change, reorder, add and drop items, preview, test, skip, bring back, and delete, under `/api/admin/newsletter/issues`. Signed out is 401 and a member is 403.
+- [ ] The job's route needs `run_scheduled_jobs`, like every job.
+- [ ] Matrix rows and anchors for all of them. None is public.
 
 #### 2.8 UI
-- [ ] `/admin/newsletter` for events curators and admins; the dashboard's **Newsletter** tile now opens it. It lists issues with their status, send time and counts, a **Start a draft** button, and, for admins, a link to the subscribers.
+- [ ] `/admin/newsletter` for events curators and admins; the dashboard's **Newsletter** tile now opens it. It lists issues with their status and send time, a **Start a draft** button, and, for admins, a link to the subscribers. Empty: "No issues yet."
 - [ ] `/admin/newsletter/:id`, the editor: subject, intro, send date and time (`hw-simple-date` for both), and the events as cards with a note box, **Drop**, and drag handles that also have **Move up** and **Move down** buttons. **Add an event** searches upcoming events. A preview beside it shows the email as it will look, in a sandboxed frame.
-- [ ] Its buttons: **Save**, **Send me a test**, **Approve**, **Skip this week**. **Approve** asks first: "Send this to {n} people on {date} at {time}?" With the time already past: "…within a few minutes?" With no postal address, a banner links to Site settings and **Approve** is off.
-- [ ] A sent issue shows its counts: sent, failed, not sure, not sent. "Not sure" explains: "The server stopped while sending these. We don't send again, so nobody gets it twice."
-- [ ] Specs for the list, the editor's order and refusals, and the approve question.
+- [ ] Its buttons: **Save**, **Send me a test**, **Skip this week**, **Delete**. With no postal address, a banner links to Site settings and **Send me a test** is off. There's no approve button yet, and nothing on the page says the issue will go out.
+- [ ] Specs for the list, the editor's order, its refusals, a stale save and the banner.
 
 #### 2.9 Tests
-- [ ] **Never twice** (suite `NewsletterSenderTest`):
-  - two senders over one issue send each subscriber one email;
-  - a run that dies after the claim and before the result: the next run doesn't send that one, and sends all the rest;
-  - a run that dies after the send and before the result: the same;
-  - approving, taking back and approving again makes one set of rows;
-  - no transaction is open while `SendMail` runs, seen through a provider that records it.
-- [ ] A refused connection sends nothing and loses nobody. Three of them pause the issue.
-- [ ] Someone who unsubscribes after the rows are made gets nothing.
-- [ ] The batch size, the daily cap, the 48-hour end and the switch.
-- [ ] Drafting: the window, an 18+ event with the setting off and on, one date per series, the maximum, no events, a skipped week, and the send hour across the March 2027 clock change.
-- [ ] No postal address refuses an approval, a test and the job.
-- [ ] Script and HTML typed in a subject, an intro, a note and an event's title come out as text.
+- [ ] Drafting (`NewsletterDraftTest`): the window, an 18+ event with the setting off and on, one date per series, the maximum, no events, a skipped week, two runs making one draft, and the send hour across the March 2027 clock change.
+- [ ] Editing: each limit, a taken date, a stale save, and an event that left the calendar.
+- [ ] The email: script and HTML typed in a subject, an intro, a note and an event's title come out as text.
+- [ ] The test send: with confirmed subscribers in the database, exactly one email goes, to the person who asked; no postal address and an unverified address are refused.
 
 #### 2.10 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. Mason's window is signed in as the first seeded administrator. Alex is a signed-out visitor.
+On a blank slot database with the test helper's `populate_sample_data`. Mason's window is signed in as the first seeded administrator.
 
-**Part A: getting ready**
-- A1. In Mason's window, open **Site settings**. In the **Newsletter** card turn on **Take newsletter signups** and **Draft and send issues**, and press **Save**.
-  - Expect: A message says it was saved.
-- A2. In Alex's window, sign up on the home page, and confirm from the message in the mail sink.
-  - Expect: "You're on the list."
-**Part B: the draft**
-- B1. In Mason's window, open **Admin**, then **Newsletter**, and press **Start a draft**.
+**Part A: the draft**
+- A1. In Mason's window, open **Admin**, then **Newsletter**.
+  - Expect: "No issues yet."
+- A2. Press **Start a draft**.
   - Expect: The editor opens with a subject starting "This Week in Gay Seattle".
   - Expect: Sample events are listed, and none is marked 18+.
-  - Expect: A banner says the postal address is missing, and **Approve** is off.
-- B2. Type an intro, press **Move down** on the first event and **Drop** on the last, and press **Save**.
+  - Expect: A banner says the postal address is missing, and **Send me a test** is off.
+**Part B: editing**
+- B1. Type an intro, press **Move down** on the first event and **Drop** on the last, and press **Save**.
   - Expect: The preview shows the intro and the new order, without the dropped event.
-**Part C: approving**
+- B2. Press **Add an event** and add the dropped one back.
+  - Expect: It's in the list again.
+**Part C: a test**
 - C1. In **Site settings**, type a made-up postal address and press **Save**. Go back to the draft.
-  - Expect: The banner is gone and **Approve** is on.
+  - Expect: The banner is gone.
 - C2. Press **Send me a test**.
-  - Expect: The mail sink has a message whose subject starts "[Test]", with the postal address at its foot.
-- C3. Set the send time to earlier today, save, and press **Approve**, then confirm.
-  - Expect: The question said it goes to 1 person.
-  - Expect: The issue shows as approved.
-**Part D: sending**
-- D1. Run the test helper's `run-job` for `send_newsletter`, then run it again.
-  - Expect: The mail sink has exactly one issue for Alex.
-  - Expect: The issue's page says 1 sent.
-**Part E: leaving, and at phone size (390×844)**
-- E1. In Alex's window, follow the unsubscribe link in the issue and press **Unsubscribe**.
-  - Expect: "You're off the list."
-- E2. In Mason's window, open **Admin**, then **Newsletter**, and open the issue.
-  - Expect: The issue and its counts fit the screen with no sideways scrolling.
+  - Expect: The mail sink has one new message whose subject starts "[Test]", with the postal address at its foot.
+**Part D: skipping, at phone size (390×844)**
+- D1. Press **Skip this week**.
+  - Expect: The issue shows as skipped, and the page fits with no sideways scrolling.
+- D2. Press **Bring it back**.
+  - Expect: It's a draft again.
 
 #### 2.11 Decisions
-- The issue goes out Thursday at 8 AM Seattle time (setting: Send on and Send at, default Thursday 8 AM).
-- An admin approves (setting: Curators may approve an issue, default off).
+- The weekly draft is off until someone turns it on (setting: Draft an issue every week, default off).
+- The issue is meant for Thursday at 8 AM Seattle time (setting: Send on and Send at, default Thursday 8 AM).
 - 18+ events stay out (setting: Include 18+ events, default off).
-- 400 emails a day fits under a personal Gmail account's limit of 500 (setting: Most emails in 24 hours, default 400).
-- An email in doubt is never sent again (setting: none, an engineering choice).
-- An issue stops after 48 hours, since old events help nobody (setting: none, an engineering choice).
+- The test goes through honuware's mail as it is, without the unsubscribe headers, so this phase doesn't wait for Phase 4 (setting: none, an engineering choice).
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
 - C2 *(command)* `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 2.9.
-- C3 *(judge, hard)* No path sends one issue twice to a subscriber: not a crash at any point, two servers or two runs at once, a retry, a resume, or approving again. The claim is committed before the email is handed to the mail server.
-- C4 *(judge, hard)* With the default settings, no issue reaches a subscriber unless a signed-in person with the right permission approved that version of it, and the postal address was set.
-- C5 *(judge)* The email has no image, tracking parameter or per-person address except the unsubscribe links.
-- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
-- C7 *(command)* The latest walkthrough run's Expects all held.
-- C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C3 *(judge, hard)* Nothing in this phase can email a subscriber. The only email it sends is the test, and only to the signed-in person's own verified address.
+- C4 *(judge)* The email has no image, tracking parameter or per-person address except the unsubscribe link.
+- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C6 *(command)* The latest walkthrough run's Expects all held.
+- C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 ### Phase 3 — The one-click poll
 
-**Touches:** repos: communityfinder · hot files: create_app_tables.cpp (adds), make_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), app.routes.ts (adds), admin.routes.ts (adds) · migration: app · depends on: RT3 2
+**Touches:** repos: communityfinder · hot files: create_app_tables.cpp (adds), make_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), app.routes.ts (adds), admin.routes.ts (adds) · migration: app · depends on: RT3 6
 
 Once a quarter, the newsletter asks one question: did you join something because of the site? A reader answers with one click, and nobody can tell who said what. Admins see the counts for each quarter beside the Mission targets. The switch is **Ask the quarterly question**, off by default.
 
@@ -385,7 +350,7 @@ Once a quarter, the newsletter asks one question: did you join something because
 - [ ] Specs for the page's four cases and the card.
 
 #### 3.5 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. Mason's window is the first seeded administrator. Alex is signed out. First turn on signups and issues, set a made-up postal address, and sign Alex up as in Phase 2's walkthrough.
+On a blank slot database with the test helper's `populate_sample_data`. Mason's window is the first seeded administrator. Alex is signed out. First, in **Site settings**, turn on **Take newsletter signups** and **Send approved issues** and set a made-up postal address. Then sign Alex up as in Phase 6's walkthrough.
 
 **Part A: asking**
 - A1. In Mason's window, open **Site settings**, turn on **Ask the quarterly question** and save.
@@ -421,7 +386,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 
 **Touches:** repos: server_components · hot files: none · migration: none · depends on: nothing
 
-An app can add its own headers to an email, such as `List-Unsubscribe`, and can tell "nothing was sent" from "it may have been sent". Existing emails don't change. Phase 2 needs this, so build it early; it's numbered last only because the other numbers were taken.
+An app can add its own headers to an email, such as `List-Unsubscribe`, and can tell "nothing was sent" from "it may have been sent". Existing emails don't change. Phase 6 needs this, so build it early.
 
 #### 4.1 Headers
 - [ ] `MailMessage::AddHeader(name, value)` and `GetHeaders()`, in order. The test helper's `operator==` compares them.
@@ -439,7 +404,7 @@ An app can add its own headers to an email, such as `List-Unsubscribe`, and can 
 - [ ] `util/mail/CLAUDE.md` explains the headers, the new error, and that only `MailNotSentError` is safe to retry.
 
 #### 4.4 Walkthrough
-Nothing to see: this is a library change with no page. Phase 2's walkthrough sends the first email that uses it.
+Nothing to see: this is a library change with no page. Phase 6's walkthrough sends the first email that uses it.
 
 #### 4.5 Decisions
 - Added headers are for apps; the helper's own can't be replaced (setting: none, an engineering choice).
@@ -455,7 +420,7 @@ Nothing to see: this is a library change with no page. Phase 2's walkthrough sen
 
 ### Phase 5 — Past issues on the site
 
-**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), app.routes.ts (adds) · migration: app · depends on: RT3 2
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), app.routes.ts (adds) · migration: app · depends on: RT3 6
 
 Anyone can read the issues that have gone out, at `/newsletter`, and sign up from there. A curator can hide one that shouldn't stay up. The switch is **Show past issues on the site**, on by default; nothing shows until an issue has been sent.
 
@@ -488,7 +453,7 @@ Anyone can read the issues that have gone out, at `/newsletter`, and sign up fro
 - [ ] If the app already registers its sitemap and page heads with honuware (`Branding::RegisterSiteIndex` and `RegisterPageTagsLookup`, RT4 Phase 1), `/newsletter` and each issue in the archive are added to both. Hidden issues and a switched-off archive are in neither. If RT4 Phase 1 hasn't merged, this phase registers nothing, and the hand-over says the archive still has to be added there.
 
 #### 5.6 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. Mason's window is signed in as the first seeded administrator. Alex is a signed-out visitor. In **Site settings**, first turn on **Take newsletter signups** and **Draft and send issues** and set a made-up postal address.
+On a blank slot database with the test helper's `populate_sample_data`. Mason's window is signed in as the first seeded administrator. Alex is a signed-out visitor. In **Site settings**, first turn on **Take newsletter signups** and **Send approved issues** and set a made-up postal address.
 
 **Part A: before the first issue**
 - A1. In Alex's window, open `/newsletter`.
@@ -526,6 +491,131 @@ On a blank slot database with the test helper's `populate_sample_data`. Mason's 
 - C5 *(command)* The latest walkthrough run's Expects all held.
 - C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
+### Phase 6 — Approving an issue and sending it
+
+**Touches:** repos: communityfinder · hot files: CMakeLists.txt (pin), create_app_tables.cpp (adds), make_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), communityfinder_job_catalog.cpp (adds) · migration: app · depends on: RT3 2, RT3 4
+
+An admin approves a draft from Phase 2, and at its send time it goes to every confirmed subscriber in batches. A restart in the middle loses at most one email and never sends one twice. The switch is **Send approved issues**, off by default, and nothing goes out until the postal address from Phase 1 is set.
+
+#### 6.1 Schema
+- [ ] If the pinned honuware is older than Phase 4's commit, move the pin to one that has it.
+- [ ] `newsletter_issues` gains `body_html` (empty until approved); `approved_us` and `approved_by_person_id` (nullable, a plain id as events do, so deleting an account never deletes an issue); `started_us` and `finished_us` (nullable); and `sent_count`, `failed_count`, `unsure_count` and `not_sent_count`, default 0, written when it finishes.
+- [ ] `newsletter_issue_items` gains the frozen `title`, `when_text`, `place_text`, `cost_text`, `path` and `adult`, filled at approval.
+- [ ] `newsletter_deliveries`: `id`, `issue_id` and `subscriber_id` (foreign keys), `status` (`queued`, `sending`, `sent`, `failed`, `unsure`, `not_sent`), `claimed_us`, `finished_us`. **Unique on `(issue_id, subscriber_id)`.** An index on `(issue_id, status)`. It isn't in the admin tables or the generic reads.
+- [ ] One app migration does all three on a database that already holds drafts, and running it twice changes nothing.
+
+#### 6.2 Table helpers
+- [ ] `TableHelpers::NewsletterDeliveries`, with tests.
+- [ ] `QueueForIssue`: one `INSERT … SELECT` of every `confirmed` subscriber, with `ON CONFLICT DO NOTHING`.
+- [ ] `ClaimNext(issueId)`: one statement that takes one `queued` row with `FOR UPDATE SKIP LOCKED`, marks it `sending` with `claimed_us`, and returns the address and unsubscribe token. A row whose subscriber is no longer `confirmed` becomes `not_sent` instead.
+
+#### 6.3 Settings
+- [ ] Added to the **Newsletter** card and `NewsletterSettings`:
+
+| Key | Label | Default | Allowed |
+|---|---|---|---|
+| `newsletter_sending_enabled` | Send approved issues | off | on, off |
+| `newsletter_curators_approve` | Curators may approve an issue | off | on, off |
+| `newsletter_send_unapproved` | Send without anyone's approval | off | on, off |
+| `newsletter_batch_size` | Emails per run | 50 | 1–500 |
+| `newsletter_daily_cap` | Most emails in 24 hours | 400 | 10–50,000 |
+
+#### 6.4 Approving
+- [ ] **Approving** needs `admin_portal`, or `manage_events` when curators may approve. In one transaction it checks everything below, freezes the items and `body_html` through `Newsletter::IssueRenderer`, and sets `approved`. Its refusals:
+  - "Turn on Send approved issues in Site settings first.";
+  - "Add the newsletter's postal address in Site settings before sending.";
+  - "Add at least one event first.";
+  - "{title} isn't on the calendar any more. Drop it or approve it again."
+- [ ] Approval names the issue version the person saw (`updated_us`). If someone changed it since: 409, "Someone changed this issue. Look at it again before approving."
+- [ ] An approved issue can't be edited, skipped or deleted. **Take back approval** returns it to `draft`, until it starts sending; after that, 409, "It's already going out."
+- [ ] If an event in an approved issue stops being approved before sending starts, the job returns the issue to `draft` and raises an alert naming the event.
+- [ ] A draft still unapproved at its send time raises one alert, "The newsletter for Jan 7 is waiting for approval.", and doesn't go out. Approved later, it goes at the next run.
+- [ ] With **Send without anyone's approval** on, the job approves a draft that reaches its send time, with `approved_by_person_id` null. Every other check above still holds.
+
+#### 6.5 Sending
+- [ ] `Newsletter::IssueSender` is the only class that emails subscribers an issue. Job `send_newsletter`, every 5 minutes by default, runs through `PostScheduledJobWithDatabase`, so it has no transaction of its own. If EV6 already added a way for the app's jobs to take the database, it uses that. The test helper's `run-job` can run it too.
+- [ ] **Starting:** an `approved` issue whose time has come becomes `sending` and gets its delivery rows in one transaction.
+- [ ] **Each email:** claim one row and commit. Send with no transaction open. Record `sent` or `failed` and commit. So a crash at any point leaves at most one row in doubt.
+- [ ] A row left in `sending` for 15 minutes becomes `unsure`. It's never sent again. If its run was only slow and then succeeds, the row becomes `sent`.
+- [ ] When the mail server refuses the connection or the sign-in (`Mail::MailNotSentError`, Phase 4), nothing was sent: the row goes back to `queued` and the run stops. Three such runs in a row make the issue `paused` with an alert. **Resume** continues it.
+- [ ] Any other failure is `failed` and isn't retried. After three failed issues in a row, the subscriber becomes `bounced`.
+- [ ] A run stops at the batch size, at the daily cap (deliveries claimed in the last 24 hours, across issues), or when **Send approved issues** is turned off or the postal address is cleared. The next run carries on once it can.
+- [ ] An issue is finished when nothing is `queued` or `sending`, or 48 hours after it started, when what's left becomes `not_sent`. Its counts are written then.
+- [ ] Every issue email carries `List-Unsubscribe` with the full address of `/api/newsletter/unsubscribe?token=…` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, with the subscriber's own token. The test email from Phase 2 now carries both too, with its token that belongs to nobody.
+- [ ] Logs name the issue and the delivery's id, never an address or a token.
+
+#### 6.6 Endpoints
+- [ ] Under `/api/admin/newsletter/issues`: approve, take back and resume, all with approval's permission. A curator gets 403 while the setting is off. The read and list routes from Phase 2 gain the counts.
+- [ ] The job's route needs `run_scheduled_jobs`.
+- [ ] Matrix rows and anchors for all of them. None is public.
+
+#### 6.7 UI
+- [ ] The editor gains **Approve** for people who may. It asks first: "Send this to {n} people on {date} at {time}?" With the time already past: "…within a few minutes?" With no postal address or sending switched off, a banner says which and links to Site settings, and **Approve** is off.
+- [ ] An approved issue is read-only and has **Take back approval**. A paused one says why and has **Resume**.
+- [ ] An issue that has gone out shows its counts: sent, failed, not sure, not sent. "Not sure" explains: "The server stopped while sending these. We don't send again, so nobody gets it twice."
+- [ ] Specs for the question, both banners, the read-only state, the counts, and a curator with the setting off and on.
+
+#### 6.8 Tests
+- [ ] **Never twice** (suite `NewsletterSenderTest`):
+  - two senders over one issue send each subscriber one email;
+  - a run that dies after the claim and before the send: the next run doesn't send that one, and sends all the rest;
+  - a run that dies after the send and before the result: the same;
+  - approving, taking back and approving again makes one set of rows;
+  - resuming a paused issue sends only what's still queued;
+  - no transaction is open while `SendMail` runs, seen through a provider that records it.
+- [ ] A refused connection sends nothing and loses nobody. Three of them pause the issue.
+- [ ] Someone who unsubscribes after the rows are made gets nothing.
+- [ ] The batch size, the daily cap, the 48-hour end, and the switch turned off halfway.
+- [ ] Each of approval's refusals, by a person and by the job, and an approval of a stale version.
+- [ ] Both unsubscribe headers are on every issue email, and posting to the address in one unsubscribes that subscriber and nobody else.
+
+#### 6.9 Walkthrough
+On a blank slot database with the test helper's `populate_sample_data`. Mason's window is signed in as the first seeded administrator. Alex is a signed-out visitor.
+
+**Part A: getting ready**
+- A1. In Mason's window, open **Site settings**, turn on **Take newsletter signups**, and press **Save**.
+  - Expect: A message says it was saved.
+- A2. In Alex's window, sign up on the home page, and confirm from the message in the mail sink.
+  - Expect: "You're on the list."
+- A3. In Mason's window, open **Admin**, **Newsletter**, and press **Start a draft**.
+  - Expect: A banner says what's missing, and **Approve** is off.
+- A4. In **Site settings**, turn on **Send approved issues**, type a made-up postal address and press **Save**. Go back to the draft.
+  - Expect: The banner is gone and **Approve** is on.
+**Part B: approving**
+- B1. Set the send time to earlier today, save, and press **Approve**.
+  - Expect: The question says it goes to 1 person.
+- B2. Confirm.
+  - Expect: The issue shows as approved and can't be edited.
+- B3. Press **Take back approval**, then approve it again.
+  - Expect: The issue shows as approved.
+**Part C: sending**
+- C1. Run the test helper's `run-job` for `send_newsletter`, then run it again.
+  - Expect: The mail sink has exactly one issue for Alex, with the postal address at its foot.
+- C2. Reload the issue's page.
+  - Expect: It says 1 sent, 0 failed, 0 not sure and 0 not sent.
+**Part D: leaving, and at phone size (390×844)**
+- D1. In Alex's window, follow the unsubscribe link in the issue and press **Unsubscribe**.
+  - Expect: "You're off the list."
+- D2. In Mason's window, open the issue.
+  - Expect: The issue and its counts fit the screen with no sideways scrolling.
+
+#### 6.10 Decisions
+- Sending has its own switch, apart from drafting (setting: Send approved issues, default off).
+- An admin approves (setting: Curators may approve an issue, default off).
+- 400 emails a day fits under a personal Gmail account's limit of 500 (setting: Most emails in 24 hours, default 400).
+- An email in doubt is never sent again (setting: none, an engineering choice).
+- An issue stops after 48 hours, since old events help nobody (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 6.8.
+- C3 *(judge, hard)* No path sends one issue twice to a subscriber: not a crash at any point, two servers or two runs at once, a retry, a resume, or approving again. The claim is committed before the email is handed to the mail server.
+- C4 *(judge, hard)* With the default settings, no issue reaches a subscriber unless a signed-in person with the right permission approved that version of it, and the postal address was set.
+- C5 *(judge, hard)* Every issue email has both unsubscribe headers and a working unsubscribe link, each with that subscriber's own token and no one else's.
+- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*PermissionMatrix*:*PublicRoutes*` passes
+- C7 *(command)* The latest walkthrough run's Expects all held.
+- C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
 # Your steps
 
 Nothing here blocks the build.
@@ -534,7 +624,7 @@ Nothing here blocks the build.
 2. **Before the first real issue:** the production mail sender from [[Bucket PL2 — Deployment]] is working on the site's own domain, with SPF, DKIM and DMARC. Then raise **Most emails in 24 hours** to what the sender allows. At 400 a day, a list of 500 takes two days.
 3. **Send yourself a test at a Gmail address.** In "Show original", check that SPF, DKIM and DMARC pass and that both `List-Unsubscribe` headers are there. Mail apps show their own unsubscribe button only when DKIM covers those headers.
 4. **At launch:** turn on **Take newsletter signups**, as the brainstorm wanted from the first public deploy.
-5. **Within two weeks of launch,** once two weeks of events look solid: turn on **Draft and send issues**.
+5. **Within two weeks of launch,** once two weeks of events look solid: turn on **Draft an issue every week** and **Send approved issues**.
 6. **Each week:** the editor of the week reads the draft, writes the intro, sends a test, and an admin approves it.
 7. **After the second issue or so:** turn on **Ask the quarterly question**.
 
@@ -544,5 +634,6 @@ None. The provider question from the brainstorm is settled in pin-down 1, and ca
 
 # Change Log
 
+- **12/22/2026 (v0.3)** — Phase 2 split again: it's now drafting, editing, preview and the test send, and can't email a subscriber. Approving and batched sending are the new Phase 6. Phases 3 and 5 depend on Phase 6. Drafting and sending have a switch each, in place of "Draft and send issues".
 - **12/22/2026 (v0.2)** — The public archive moved out of Phase 2 into a new Phase 5, which nothing depends on. Phase 2 has no public page now. Phase 5 adds a way to hide a sent issue.
 - **12/22/2026 (v0.1)** — First draft, from the outline's RT3 entry and the brainstorm's Q8, metrics menu and Phase F. Four phases: the outline's three, and a small honuware phase for email headers. Sending from our own server replaces the brainstorm's "beehiiv-class provider". The open-rate metric is dropped, because it needs tracking.

@@ -3,127 +3,93 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · Mason Bendixen · Levi Kuhn
-Last Updated: 11/1/2026
-Version: 0.1.2
+Last Updated: 12/22/2026
+Version: 0.2.0
 tags:
 ---
 
 # Bucket GD4 — Seed registries load
 
-**Track:** GD — Guide & content · **Size:** M · **Streams:** split.
-- **GD4a**, event sources and the recurring-series skeleton, rides Stream A (owner: Levi).
-- **GD4b**, venues, profiles, organizations, places and services, rides Stream B (owner: Mason).
+**Track:** GD — Guide & content · **Size:** 8 pipeline phases.
 
-**Needs:** EV1 (done) for GD4a · GD2 + GD3 (done) for GD4b · **§1, the dropdown slice, first** · EV6's feed research for GD4a's feed columns, if EV6 lands first.
+**Needs:** EV1, GD2, GD3 and AD1 (all built) · PL5's slot (its first phase) for every walkthrough.
 
 **Feeds:**
-- milestone **M1**: "GD4a seeded";
-- milestone **M2**: "GD4b seeded";
-- the Content Pool (GD5–GD10), whose pages link to these rows by slug;
+- milestones **M1** ("GD4a seeded": Phases 3 and 7) and **M2** ("GD4b seeded": Phases 4, 5, 6 and 8);
+- the content buckets (GD5–GD10), whose pages load through Phase 2 and link to these rows by slug;
 - EV5 and EV6, which work from the `event_sources` registry.
 
 # Context
 
 Implements [[Initial Project Implementation Outline]] bucket GD4: "The Appendix inventories entered as real data via admin CRUD: ~40 event sources (Wave 1 slice), then venues + orgs + health registries (Wave 2 slice). Content-ops, not code; every entry gets a fresh verification pass on entry." It also carries the outline's **do-first item** (GD2 OQ9 (f), 10/29): switch the admin editor's fixed-value fields to dropdowns before entry starts.
 
-**The raw material** is [[Brainstorming on the website]]'s Appendix A–H (a research snapshot from **7/31/2026**). That data is now three months old, and the appendix itself flags fast-moving entries:
+**The raw material** is [[Brainstorming on the website]]'s Appendix A–H (a research snapshot from **7/31/2026**). It is nearly five months old, and the appendix itself flags fast-moving entries:
 - Queer/Bar sold 6/2026 and is remodeling;
 - Neighbours' building is for sale;
 - Club Z's building is for sale;
 - Gay City's rename is "in flux";
 - the Center was closed for parts of July.
 
-So **nothing is entered from the appendix as-is**. Every row is checked against a primary source on the day it's entered (§2), and that check is what sets its "Verified" stamp.
+So **nothing is entered from the appendix as-is**. Every row is checked against a primary source on the day it's written, and that check is what sets its "Verified" stamp.
 
 **Definitions this bucket uses, not re-litigates:**
 - [[Bucket GD1 — Taxonomy & editorial foundations]] §4 (listing types and fields), §5 (status, `last_verified_at`, tiers), §6 (voice, for the one-line descriptions) and §8 (listing policy: inclusion criteria);
 - [[Bucket GD2 — Directory data layer, server]]'s tables;
 - [[Bucket EV1 — Events domain, server]]'s `venues`, `event_sources` and `series`.
 
+# Status
+
+- **Built:** the tables, the public pages, and AD1's editors at `/admin/edit/…`, which already show a dropdown for every fixed list a curator edits. No registry row has been entered.
+- **Left:** Phase 1 (dropdowns in the developer's Manage Data, all that remains of the do-first item), Phase 2 (the loader), then six data phases, about 280 rows.
+- **Order:** 1, 2, then 4, 5, 6 and 8 in any order or side by side. 3 and 7 come after 4, because sources and series name venues.
+- **Waits on Mason:** nothing before the build. Afterwards: load your own database, look at the "Needs a person" list, publish drafts (Your steps).
+
 # Scope
 
-**In:**
-- §1, the dropdown slice (code, seed-only);
-- §2, the entry runbook and verification standard;
-- §3, the optional bulk loader (OQ1);
-- the registries as claimable checklists: §4 event sources and series (GD4a), §5 venues and profiles, §6 organizations, §7 places, §8 services, §9 "where this scene talks" links (GD4b);
-- §10, gates.
+**In:** the last dropdowns; the registry and content loader and its checker; the registries as data files: event sources, recurring series, venues with profiles, organizations, places, services, and "where this scene talks" links.
 
 **Out (explicit non-goals):**
-- editorial pages (the Content Pool GD5–GD10; profile `crowd_vibe` here is one to three factual sentences, and GD5 writes the real crowd profiles);
+- editorial pages (GD5–GD10; profile `crowd_vibe` here is one to three factual sentences, and GD5 writes the real crowd profiles);
 - event entry beyond what a source brings in (events arrive by EV3, EV5 and EV6, or the EV2 editor);
-- photos (CM3's consent policy first; venue exterior shots are fine later);
-- anything that needs a schema change;
+- photos (CM3's consent policy first; none is ever taken from the web);
+- changing or deleting a loaded row from a file: after the first load, the editors at `/admin/edit/…` are where rows change;
 - individual people as listings (GD1 §6.9).
 
 # Design pin-downs
 
-- **Venues are entered by Stream B, together with their profiles.** The `venues` table is Stream A's *schema* (Contract 2 is about files, not data), but every guide venue needs both rows. GD2 OQ9 (d) nests the profile under its venue in the admin editor, so one sitting does both. GD4a's sources then pick the venue from the list. *Order: neighborhoods (seeded) → venues + profiles → event sources → series.*
+**What a row is**
 - **Every venue gets a `venues` row; only guide-worthy venues get a profile.**
 	- **Profile:** every queer venue, adult venue and graveyard entry, plus each mainstream venue that hosts a standing queer night. That's the "venues in this scene" list on scene pages.
-	- **Venue row only:** a brewery that hosts one queer trivia a year.
-- **Slugs are forever** (GD1 §4): kebab-case from the current name (`the-cuff-complex`, `queer-bar`, `seattle-eagle`). Settle the slug before saving; the Pool's pages will link to it.
+	- **Venue row only:** a brewery that hosts one queer trivia a year; the climbing gyms.
+- **Slugs are forever** (GD1 §4): kebab-case from the current name. The slugs in the phases below are settled; the content buckets link to them.
 - **Descriptions are one to three factual sentences** in the GD1 §6 voice, with every volatile claim dated ("Sold to the Cuff's owners, June 2026").
 - **Status:**
-	- an appendix item marked UNVERIFIED that you can't confirm is entered as `unverified` with a note, or not entered at all if it might not exist (OQ4);
+	- an appendix item marked UNVERIFIED that can't be confirmed is entered as `unverified` with a note, or left out if it might not exist;
 	- something that turns out closed is entered as `closed` with a `closure_note` (the graveyard is a feature);
-	- "indefinite pause" (Three Dollar Bill Cinema's 2026 festivals) is `seasonal` with the pause in the description (OQ5).
+	- "indefinite pause" (Three Dollar Bill Cinema's 2026 festivals) is `seasonal` with the dated pause in the description.
 - **Scene tags:** accurate, not aspirational (GD1 §2): a mixed bar is not `bear` because bears go there. `sapphic`/`trans`/`qtpoc` label shared anchors accurately and never promise curation.
 - **The 18+ flag:** set on adult venues' profiles (Steamworks, Club Z), sex-positive orgs (Pan Eros, per GD2 OQ11 (b)) and the Denny Blaine and Howell places.
-- **Health flag:** `is_health` starts checked (GD2 OQ9 (b)). Uncheck it only for everyday services.
+- **Health flag:** true for every service kind except `everyday-service`, and false there.
 
-# Layered work items
+**The research rule (Phases 3–8, and every content bucket)**
+1. The build session reads the web. A row is `verified_on` a date only if a **primary source** was read that day and is listed in `sources`: the place's own site or social account, its provider, or its own calendar. An own-site page counts as proof that it's operating when it shows activity from the last 60 days or current hours. For a closure: a news report (CHS, SGN, The Stranger) or the business's own announcement.
+2. Every fact entered (address, URL, meeting cadence, kind) is checked against that source, not the appendix.
+3. What can't be confirmed is left out (`left_out`, with the reason), or entered as `unverified` when it clearly exists but its details can't be confirmed. Both go in the item's hand-over under **Needs a person**.
+4. Never invent a quote, a price, an hour or a first-person experience. No photo comes from the web. A site that refuses automated reads is not worked around: use another primary source or say so.
+5. When the appendix or this doc is wrong, the file has the right fact and the row's `note` says what changed. The brainstorm stays as the historical snapshot; nobody edits it.
+6. The repo is public, so a file holds only what could be published. No email addresses.
 
-### 1. Do first: dropdowns for the fixed lists (code, seed-only; owner: whoever starts entry first)
+**Files**
+- They live in `server/communityfinder_server/data/`. The build container sees only `server/`, and slot programs see only the build volume, so the CMake build copies the folder beside the programs.
+- Each data phase writes its own file, so phases can run side by side.
+- A listed row that isn't entered is recorded in `left_out`. So "nothing was lost" is a test, not a promise.
 
-**Touches:** repos: communityfinder · hot files: create_app_tables.cpp · migration: none · depends on: nothing
+**How a slot walkthrough loads it** (used by GD4–GD10). On a blank seeded database, never one with the sample data:
+1. `slot-server.mts helper <slot folder> --command=check_registry`, which reads only the files;
+2. `slot-server.mts helper <slot folder> --command=load_registry`, which loads the copy the build made;
+3. sign in as the first seeded administrator and open the pages. Guide pages are drafts: an administrator sees them with "Curator preview: this page isn't published."; everyone else gets "Page not found". To publish one, use its editor, or `--command=publish-page --slug=…`.
 
-- [ ] 1.1 In `create_app_tables.cpp`, add a `PopulateAdminEnums` that registers one honuware admin enum per fixed list, using the platform's `AdminEnums` / `AdminEnumValues` / `AdminColumnEnums` helpers (knottyyoga's `PopulateAdminEnums` in its `create_database.cpp` is the model). It links each enum to its column's `admin_column_data_info` row:
-	- **EV1:** `scene_tags.coverage` · `neighborhoods.region` · `venues.status` / `volatility_tier` · `event_sources.kind` / `volatility_tier` · `series.status` / `volatility_tier` · `events.origin` / `status`
-	- **GD2:** `venue_profiles.volatility_tier` · `organizations.org_kind` / `status` / `volatility_tier` · `places.place_kind` / `status` / `volatility_tier` · `service_listings.service_kind` / `status` / `volatility_tier` · `guide_pages.section` / `status` / `volatility_tier` · `guide_links.platform`
-	- plus EV3's and EV6's lists if those have landed.
-
-	**The values come from the same constants that build the CHECKs** (`db_schema/freshness.h` and each table's value list), so a dropdown can never offer a value the database refuses.
-- [ ] 1.2 **Test** (`create_app_tables_test.cpp`): for every CHECK-constrained text column in the app schema, an admin enum exists, is linked to that column, and lists exactly the CHECK's values in the same order. Written generically over `MakeDatabaseInfo`, like GD2 OQ9 (e)'s checkbox test, so a future enum column fails the test until it gets its dropdown.
-- [ ] 1.3 Live seed check (announced, destructive), then a browser check: `/admin/tables` → organizations → new row shows Kind, Status and Cadence as dropdowns.
-
-### 2. The entry runbook (read once; applies to every row in §4–§9)
-
-- [ ] 2.1 **Verification standard. A row is verified when someone has, that day:**
-	1. **Confirmed it exists and is operating** from a primary source: its own website or social account showing activity in the last 60 days, its Google Maps listing with current hours, or a phone call. For a closure, a news report (CHS, SGN, The Stranger) or the business's own announcement.
-	2. **Checked the facts entered** (address, URL, meeting cadence, kind) against that source.
-	3. **Set `last_verified_at_us` to today in the admin editor.** The verification act is explicit (GD1 §5): routine edits never set it, and the loader (§3) sets it only when the file row carries a `verified_on` date.
-
-	Write the source in this doc's checklist line ("✓ 11/4, site + IG") so the next verifier knows where to look.
-- [ ] 2.2 **Claim a batch** by putting your name on its heading, enter it in one sitting, then tick the lines. Batches are sized for an hour or two each.
-- [ ] 2.3 **When the appendix is wrong,** fix the row and add a dated note under the batch ("Diesel: closed Mondays now, 11/4"). The brainstorm stays as the historical snapshot; nobody edits it.
-
-### 3. Optional: a bulk loader (OQ1, so build it only if "Agreed")
-
-**Touches:** repos: communityfinder · hot files: main.cpp (adds) · migration: none · depends on: nothing
-
-- [ ] 3.1 `business_logic/registry_loader.{h,cpp}`: `LoadRegistry(Transaction&, DatabaseHelper, const Json::Value&) → RegistryLoadReport`. It takes JSON with one array per table (`venues`, `venue_profiles` keyed by the venue's slug-to-be, `organizations`, `places`, `service_listings`, `event_sources`, `series`, `guide_links`, and scene tags by slug).
-	- **Insert-only by slug:** a row whose slug already exists is skipped and reported, never overwritten. After the first load the database is the source of truth, and edits happen in the admin editor.
-	- `populate_sample_data`'s shape and report wording (EV2 §6) are the model.
-- [ ] 3.2 `database_helper --load_registry=<path>`. It is **not** destructive-gated: it only adds rows, and real data is the point. It refuses to run if `--populate_sample_data` rows are present, so fake and real listings never mix (OQ6).
-- [ ] 3.3 **Tests** (`registry_loader_test.cpp`): every table loads; re-running changes nothing; an unknown slug reference fails the whole load before writing; `verified_on` sets `last_verified_at_us` and its absence leaves it empty; a CHECK-violating value fails with the row named.
-- [ ] 3.4 The registry files live in `data/registry/*.json` in the repo, so entries are reviewed in PRs. *This is a public repo, but these are public facts about public businesses, which the site publishes anyway.*
-
-### 4. GD4a — Event sources and recurring series (Stream A; owner: Levi)
-
-**Event-source fields:**
-- `name`;
-- `url` (the page or feed);
-- `kind`: `ics_feed` · `venue_site` · `ticketing_org` · `aggregator` · `editorial_monitor` · `submission` · `social`;
-- `venue_id` when the source is one venue's own calendar (its events default to that venue, EV1 OQ10 (b));
-- `scan_hints`: plain-English notes for EV5 ("events page lists only this month; drag nights are on IG first");
-- `volatility_tier`: `weekly` for calendars, `monthly` for slow org pages;
-- `enabled`;
-- `notes`.
-
-**Check EV6's research table** ([[Bucket EV6 — Structured feed import]] §Findings) before entering a source. Where a machine-readable feed exists, its URL goes in, and once EV6's columns land, `feed_format` is set (`ics`, `squarespace` or `json_ld`). `kind` still says what the source is: Kremwerk stays `venue_site` with `feed_format = squarespace`.
-
-> **Corrections from the 11/1 feed research** (EV6 §Findings has the evidence). Apply them while entering:
+> **Corrections from the 11/1 feed research** (EV6 §Findings has the evidence). Apply them in Phases 3, 4 and 7:
 > - **Never link `neighboursnightclub.com`.** It now redirects to a gambling site. Neighbours is Instagram/Facebook-only until a new site appears, and whether it's open needs checking.
 > - **CC Attle's is now "CC's Seattle"** at `ccsseattle.com`. Club Z's site is **`thezclub.com`**, not clubzseattle.com (parked).
 > - **Dead sites:** `dieselseattle.com` (host error) and `changesinwallingford.com` (no DNS). Pony's certificate expired again on 11/1.
@@ -135,363 +101,973 @@ So **nothing is entered from the appendix as-is**. Every row is checked against 
 > - **`comettavern.com` is parked for sale**, and "Caliente Thursdays" wasn't found anywhere. Confirm it with the Comet (Instagram) before entering the series.
 > - **The climb-night rotation:**
 > 	- Half Moon's queer climb club is every Tuesday, with Queer Mountaineers on the 4th Tuesday, not Monday;
-> 	- Edgeworks' Queer Climb Night (2nd Wednesday) is missing below;
+> 	- Edgeworks' Queer Climb Night (2nd Wednesday) was missing from the appendix;
 > 	- Vertical World North's site lists no queer night, and Uplift's page shows only a stale date, so confirm both with Queer Mountaineers, which runs every gym's night;
 > 	- Climb NORA is in Federal Way.
-> - Southgate's site works over plain HTTP only (enter `http://`).
+> - Southgate's and the Seattle Eagle's sites work over plain HTTP only (enter `http://`).
 
-**Sources never scraped** are still entered (`social`, `enabled = false`), so the registry is the complete map of where events come from and EV5 knows never to visit them.
+# Already built
 
-- **4.1 Venue calendars** *(claimed: ______)*. `venue_site` unless EV6 found a feed:
-	- [ ] Kremwerk + Timbre Room + Cherry complex (the appendix's "clean 4-month feed"; about 9 weeks ahead as of 11/1)
-	- [ ] Julia's on Broadway / Le Faux
-	- [ ] Unicorn / Narwhal
-	- [ ] Neighbours *(its old domain is hijacked: `social` rows only)*
-	- [ ] Wildrose
-	- [ ] The Cuff Complex
-	- [ ] Queer/Bar *(remodeling since 7/2026; check it's reopened)*
-	- [ ] Massive
-	- [ ] Diesel
-	- [ ] CC's Seattle (formerly CC Attle's; `ccsseattle.com`)
-	- [ ] Lumber Yard Bar
-	- [ ] Southgate Roller Rink
-	- [ ] Rough & Tumble
-	- [ ] Charlie's Queer Books
-	- [ ] Pony *(site SSL expired in 7/2026; IG is its live channel: enter the site plus a disabled `social` row)*
-- **4.2 Organization calendars** *(claimed: ______)*:
-	- [ ] Seattle Pride (year-round community calendar)
-	- [ ] GSBA
-	- [ ] GenPride
-	- [ ] Gay City / Seattle's LGBTQ+ Center
-	- [ ] Ingersoll Gender Center
-	- [ ] Lambert House
-	- [ ] PFLAG Seattle
-	- [ ] Seattle Men's / Women's Chorus (`seattlechoruses.org`)
-	- [ ] Rainbow City Performing Arts
-- **4.3 Leagues** *(claimed: ______)*, `monthly` tier (seasons move slowly):
-	- [ ] ECSA
-	- [ ] Seattle Quake
-	- [ ] ORCA
-	- [ ] Seattle Frontrunners
-	- [ ] OutLoud Sports
-	- [ ] Pride Sports Seattle
-	- [ ] Rain City Soccer
-	- [ ] Cascade Flag Football
-	- [ ] Seattle Pride Hockey Association
-	- [ ] Cheer Seattle
-	- [ ] Seattle Tennis Alliance
-	- [ ] Queer City Sports (LeagueApps)
-- **4.4 Ticketing and group platforms** *(claimed: ______)*, `ticketing_org`:
-	- [ ] Eventbrite: Queer Mountaineers
-	- [ ] Eventbrite: PNW Black Pride
-	- [ ] Eventbrite: Queer Figure Drawing
-	- [ ] Eventbrite: Vertical World
-	- [ ] Meetup: Another Gay Social Club
-	- [ ] Meetup: Seattle Queer & Ally Hiking
-	- [ ] Meetup: Seattle Gaymers
-	- [ ] Meetup: Queer Geek!
-	- [ ] Meetup: West Seattle LGBT+
-	- [ ] Meetup: Banter Date
-	- [ ] Meetup: Aces & Aros
-	- [ ] RunSignup (Frontrunners races and Pride runs)
-- **4.5 Aggregators** *(claimed: ______)*, `aggregator`, **`enabled = false` until permission or credit terms are settled** (RT5's coopetition outreach):
-	- [ ] Sapphie Taffy (consent and credit first; the brainstorm's rule)
-	- [ ] Queer Social Club (Seattle)
-	- [ ] ~~The Gay Agenda (Seattle)~~ *(shut down by 11/2026; skip)*
-	- [ ] seattleprideguide.com
-	- [ ] Do206
-	- [ ] Evvnt (publisher signup is RT5's)
-- **4.6 Editorial monitors** *(claimed: ______)*, `editorial_monitor`, closure and ownership news for EV5, never events:
-	- [ ] CHS Capitol Hill Seattle
-	- [ ] Seattle Gay News
-	- [ ] Seattle Gay Scene
-	- [ ] The Stranger / EverOut (read by humans; `enabled = false` for any automated pass. The Stranger's RSS feeds are fine for EV5's monitors, and EverOut's robots.txt no longer blocks crawlers, but its terms need checking)
-- **4.7 Never-scrape social leads** *(claimed: ______)*, `social`, `enabled = false`, for humans to check for leads:
-	- [ ] @seattlequeerevents
-	- [ ] @bloom.seattle
-	- [ ] @thesocialqueer
-	- [ ] @seattledykealliance
-	- [ ] Queer Exchange Seattle (FB group)
-- **4.8 The recurring-series skeleton** (Appendix C), so a scene's "regular nights" exist before the first event does (OQ3) *(claimed: ______)*. Each needs a slug, title, cadence text, venue, categories and scene tags, `status = open`, and verification that it still runs:
-	- **Weekly:**
-		- [ ] Board Gayme Night (Stoup, Mon)
-		- [ ] Dum Top Trivia (Cuff, Tue)
-		- [ ] Drag Queen Bingo (Unicorn, Tue)
-		- [ ] Pride Skate (Southgate, Wed)
-		- [ ] Seattle Gaymers night (CC's, Wed)
-		- [ ] Queeraoke (Lumber Yard, Wed)
-		- [ ] Wildrose karaoke (Thu)
-		- [ ] Caliente (Comet, Thu)
-		- [ ] Le Faux (Julia's, Fri)
-		- [ ] MX (Queer/Bar, Fri)
-		- [ ] Fridays Are a Drag (Neighbours)
-		- [ ] Lashes (Unicorn, Fri)
-		- [ ] Bad Girls Brunch (Julia's, Sat)
-		- [ ] Mimosas Cabaret (Unicorn, Sun)
-		- [ ] Flammable Sundays (Chop Suey)
-		- [ ] Bear Social (Lumber Yard, Sun)
-	- **Monthly:**
-		- [ ] The Gathering (PNW Black Pride @ CC's, 1st Fri)
-		- [ ] Leather Social (CC's, 1st Fri)
-		- [ ] Safeword (Kremwerk, 1st Sat)
-		- [ ] Centerfold (Queer/Bar, 2nd Thu)
-		- [ ] Queen4Queen (Pony, 2nd Fri)
-		- [ ] T4T (Kremwerk, 2nd Sat)
-		- [ ] Queerly Beloved (Jet City Improv, 2nd Sat)
-		- [ ] Judy (Queer/Bar, 4th Sun)
-		- [ ] Qu-Art sober artists (PUSH/PULL, last Fri)
-		- [ ] Out in Tech happy hour (Rough & Tumble, 2nd Wed)
-		- [ ] Another Gay Social Club (2nd Mon + last Fri)
-		- [ ] Rainbow Elder Play & Connect (Crossroads, 3rd Sat)
-		- [ ] VALA queer figure drawing (Redmond, 3rd Sun)
-		- [ ] Queer Dharma (1st/3rd Mon)
-	- **The climb-night rotation:**
-		- [ ] Vertical World North (1st Thu)
-		- [ ] Uplift (2nd Mon)
-		- [ ] Climb NORA (2nd Fri)
-		- [ ] Castle (3rd Mon)
-		- [ ] SBP Poplar (3rd Thu)
-		- [ ] Half Moon (4th Mon → **4th Tue** per its site, 11/1; queer climb club every Tue)
-		- [ ] Edgeworks (2nd Wed) *(added 11/1 from the feed research)*
+- [x] Dropdowns for every fixed list a curator edits, at `/admin/edit/…` (AD1).
 
-### 5. GD4b — Venues and profiles (Stream B; owner: Mason)
+# Implementation plan
 
-**Profile fields:**
-- `slug`;
-- `crowd_vibe` (one to three sentences now; GD5 deepens them);
-- `price_band` (`$`–`$$$`);
-- `adult`;
-- `closure_note` for closed venues;
-- scene tags;
-- `last_verified_at_us`.
+### Phase 1 — Dropdowns for the fixed lists
 
-**Venue fields:** name, address, city, zip, url, neighborhood, status.
+**Touches:** repos: communityfinder · hot files: create_app_tables.cpp (adds), app migrations (adds) · migration: app · depends on: PL5 1
 
-- **5.1 Queer venues** *(claimed: ______)*:
-	- [ ] Pony (Capitol Hill) · dive/arty/cruisy
-	- [ ] The Cuff Complex (Capitol Hill) · `leather`, `bear` · sold 3/2025
-	- [ ] Queer/Bar (Capitol Hill) · drag-forward · sold 6/2026, remodeling: **the highest-volatility entry**, set its tier to `monthly`
-	- [ ] Seattle Eagle (Capitol Hill) · `leather` · oldest leather bar
-	- [ ] Diesel (Capitol Hill) · `bear`
-	- [ ] CC Attle's (Capitol Hill) · mixed · 1st-Fri Leather Social
-	- [ ] Madison Pub (Capitol Hill) · low-key sports and pool
-	- [ ] Wildrose (Capitol Hill) · `sapphic` · est. 1984, the oldest US lesbian bar
-	- [ ] Neighbours (Capitol Hill) · dance club, est. 1983 · **building for sale: watch**
-	- [ ] Massive (downtown) · three-floor dance club, 2023
-	- [ ] Union (Capitol Hill, *not* SODO as the Seattle Times has it) · cocktail lounge
-	- [ ] Crescent Lounge (Capitol Hill) · karaoke dive since the 1940s
-	- [ ] Unicorn / Narwhal (Capitol Hill) · carnival and drag
-	- [ ] Julia's on Broadway / Le Faux (Capitol Hill) · drag dinner theatre
-	- [ ] Kremwerk + Timbre Room + Cherry (downtown) · queer-owned electronic
-	- [ ] Lumber Yard Bar (White Center) · `bear` · arson 2021, reopened 11/2022
-	- [ ] Boombox (White Center)
-	- [ ] Changes (Wallingford) · the only gay bar north of the Ship Canal
-- **5.2 Venues with a standing queer night** *(claimed: ______)*. Profiles describe the night, not the whole venue:
-	- [ ] Southgate Roller Rink (White Center) · Wed 21+ Pride Skate
-	- [ ] Chop Suey (Capitol Hill) · Flammable Sundays
-	- [ ] Comet Tavern (Capitol Hill) · Caliente Thursdays
-	- [ ] Rough & Tumble (Ballard) · queer trivia; Out in Tech
-	- [ ] Stoup Brewing Capitol Hill · Board Gayme Night
-	- [ ] El Sueñito · book club, run club, karaoke
-	- [ ] Charlie's Queer Books (Fremont) · four book clubs
-	- [ ] Jet City Improv · Queerly Beloved
-	- [ ] Phoenix Comics & Games · queer board games
-	- [ ] West Seattle Bowl · three queer leagues
-	- [ ] ~~Great American Casino Tukwila · Royal Flush drag~~ *(closed 11/1/2026; domain hijacked; skip)*
-	- [ ] Gallery Erato
-	- [ ] Raygun Lounge
-	- [ ] Asylum Collective · `sapphic` goth
-	- [ ] Métier Brewing · bingo
-	- [ ] The climbing gyms from §4.8, as venue rows only, unless GD5 writes a climbing profile
-- **5.3 Adult venues** *(claimed: ______)*. Profile `adult` = true, tier `quarterly`:
-	- [ ] Steamworks (1520 Summit Ave, Capitol Hill) · 24/7
-	- [ ] Club Z (1117 Pike St) · est. 1976, its 50th year · **building listed for sale 2/2026: watch**
-	- [ ] Doghouse Leathers (retail and community hub) · `leather` · decide whether its profile is adult (it's a shop)
-	- [ ] Center for Sex Positive Culture · *listed CLOSED in research, needs primary confirmation*: enter as closed only once confirmed
-- **5.4 The closure graveyard** *(claimed: ______)*. `status = closed`, `closure_note` with year and reason, a successor where one exists, no `last_verified_at` needed beyond confirming the closure:
-	- [ ] The Comeback (2023)
-	- [ ] R Place (2021, lease lost)
-	- [ ] Re-bar (2020)
-	- [ ] Purr (2018)
-	- [ ] Basic Plumbing / Tribe (2012)
-	- [ ] Double Header (2015)
-	- [ ] Supernova SoDo: *UNVERIFIED queer status; enter only if confirmed it was a queer venue*
+A developer editing a row in Manage Data picks a status, kind or cadence from a dropdown instead of typing it. The curator editors at `/admin/edit/…` already do this (AD1, `curation-kinds.ts`), so they don't change. The dropdowns are built from the database's own checks, so they can't offer a value it refuses, and a table added later gets its dropdowns without anyone listing them. There is no setting.
 
-### 6. GD4b — Organizations (Stream B)
+#### 1.1 The fixed lists, read from the schema
+- [ ] New `db_schema/fixed_lists.h/.cpp`: `DbSchema::FixedLists(const DatabaseInfo&, const std::vector<std::string_view>& tables)` returns one `FixedList { table, column, values, nullable }` per check constraint whose whole expression is `column IN ('a', 'b', …)`, with the values in the order written.
+- [ ] A constraint of any other shape is ignored: `guide_links_exactly_one_parent`, `guide_pages_adult_section_check`, the video-URL checks, and `listing_reports`' `effective_date_us IS NULL OR kind IN (…)`.
+- [ ] Tests (`fixed_lists_test.cpp`, suite `FixedListsTest`): `organizations` gives `org_kind`, `status` and `volatility_tier` with exactly the constants' values in order; each ignored shape gives nothing; `event_submissions.reject_reason` is marked nullable.
 
-**Fields:**
-- `name`, `slug`;
-- `org_kind`: `sports-league` · `chorus-performance` · `club-hobby` · `recovery` · `faith` · `professional` · `community-support` · `social-meetup`;
-- `description`, `url`;
-- `meeting_cadence_text` ("Mondays 6:30 PM, Cal Anderson");
-- neighborhood, which is empty for countywide or online groups;
-- `adult`;
-- scene tags;
-- status.
+#### 1.2 Seed and migration
+- [ ] `EnsureAdminEnums(Transaction&, DatabaseHelper, DbSchema::DatabaseInfo)` in `create_app_tables.h/.cpp`: for each fixed list on a table in `AppTableCreationOrder()` whose column is not nullable, one `admin_enums` row named `{table}.{column}`, its `admin_enum_values` (value 0, 1, 2… in order), and one `admin_column_enums` row linking it to the column's `admin_column_data_info` row. It uses honuware's `TableHelpers::AdminEnums`, `AdminEnumValues` and `AdminColumnEnums`, as Knotty Yoga's `PopulateAdminEnums` does.
+- [ ] A nullable column (`event_submissions.reject_reason` today) keeps its text box: `hw-simple-enum` has no blank choice, so a dropdown couldn't clear it.
+- [ ] It is safe to run twice: an enum that exists is left as it is, and values its check has gained are added.
+- [ ] `PopulateAppTables` calls it after `PopulateAdminMetadata`.
+- [ ] An app migration, `<next>_admin_enums`, calls the same function, so an existing database gets the dropdowns with `--migrate`. It does nothing on a database the seed already gave them.
+- [ ] A fixed-list column with no `admin_column_data_info` row fails the seed, naming the column.
 
-- **6.1 Sports** *(claimed: ______)*, all `jock` unless noted:
-	- [ ] ECSA softball (Sundays, north SeaTac; 47th year)
-	- [ ] Rain City Softball (women, trans and NB · `sapphic`, `trans`)
-	- [ ] Seattle Quake RFC
-	- [ ] Seattle Mudhens rugby *(verify who it serves)*
-	- [ ] Seattle Frontrunners (est. 1985; Monday Cal Anderson mini-run, the perfect low-barrier onramp)
-	- [ ] ORCA Swim (est. 1984)
-	- [ ] Seattle Otters water polo (1990)
-	- [ ] Different Spokes
-	- [ ] Outspoken cycling
-	- [ ] OutLoud Sports (kickball, dodgeball, volleyball, bowling, darts, pickleball)
-	- [ ] Pride Sports Seattle
-	- [ ] Queer City Sports
-	- [ ] Rain City Soccer (2000)
-	- [ ] Cascade Flag Football
-	- [ ] Seattle Pride Hockey Association
-	- [ ] Seattle Basketball Club
-	- [ ] Seattle Tennis Alliance
-	- [ ] Cheer Seattle
-	- [ ] the three West Seattle Bowl leagues *(one row or three: decide on entry)*
-	- [ ] SkiBuddies
-	- [ ] Olympic Yacht Club
-	- [ ] OutVentures (outdoors, decades old)
-	- [ ] Queer Mountaineers
-	- [ ] Team Seattle (umbrella)
-- **6.2 Arts and performance** *(claimed: ______)*:
-	- [ ] Seattle Men's Chorus
-	- [ ] Seattle Women's Chorus
-	- [ ] Captain Smartypants
-	- [ ] Rainbow City Performing Arts
-	- [ ] Three Dollar Bill Cinema (SQFF and TRANSlations on "indefinite pause" for 2026 · OQ5)
-	- [ ] Intiman Theatre
-	- [ ] ArtsWest
-	- [ ] Pride Across the Bridge figure drawing
-	- [ ] Gay History Tour
-- **6.3 Community and support** *(claimed: ______)*:
-	- [ ] Gay City / Seattle's LGBTQ+ Center (use the current name, with the former name noted)
-	- [ ] Lambert House (youth: pointer-only per GD1 §6.7)
-	- [ ] GenPride / Pride Place (`elders`)
-	- [ ] Entre Hermanos (`bipoc`)
-	- [ ] UTOPIA WA (`bipoc`, `qtpoc`)
-	- [ ] Lavender Rights Project (`trans`)
-	- [ ] Ingersoll Gender Center (`trans`, est. 1977)
-	- [ ] Pride Foundation
-	- [ ] PFLAG Seattle
-	- [ ] Camp Ten Trees
-	- [ ] Peer Seattle
-	- [ ] Seattle Dyke Alliance (`sapphic`, link-out)
-	- [ ] Queer the Land
-	- [ ] Seattle Counseling Service (**`closed`, 2022** — the market's number-one stale-data trap; its `closure_note` names the successors, which GD6 spells out)
-- **6.4 Recovery, faith and professional** *(claimed: ______)*:
-	- [ ] Gay Men in Recovery AA (`sober`; point at seattleaa.org and the Meeting Guide app for times)
-	- [ ] Gay & Lesbian Beginners AA (`sober`)
-	- [ ] Queer Grief Club (virtual)
-	- [ ] Queer Dharma (Shambhala, 1st/3rd Mon · `faith`)
-	- [ ] Out in Tech Seattle
-	- [ ] Seattle Queer in Tech
-	- [ ] Lesbians Who Tech (`sapphic`, link-out)
-	- [ ] GSBA (`professional`)
-- **6.5 Social and Meetup groups** *(claimed: ______)*, `social-meetup`:
-	- [ ] Another Gay Social Club (~3,900 members; likely the "Gay People in Seattle gatherings")
-	- [ ] Seattle Queer & Ally Hiking
-	- [ ] Seattle Gaymers (`geek`)
-	- [ ] Queer Geek! (`geek`)
-	- [ ] West Seattle LGBT+
-	- [ ] Banter Date
-	- [ ] Aces & Aros
-- **6.6 Eastside, first-class** *(claimed: ______)*:
-	- [ ] Monthly Eastside LGBTQ+ Happy Hour
-	- [ ] East King County LGBTQ+ All Ages Meetup
-	- [ ] Rainbow Elder Play & Connect (`elders`)
-	- [ ] Rainbow on the Eastside (annual, August)
-	- [ ] Eastside QTPOC Collective (Together Center, Redmond · `qtpoc`)
-- **6.7 Pride organizations** *(claimed: ______)*:
-	- [ ] Seattle Pride
-	- [ ] PNW Black Pride (`bipoc`)
-	- [ ] Burien Pride
-	- [ ] Alki Beach Pride
-	- [ ] White Center Pride
-- **6.8 Sex-positive** *(claimed: ______)*. `adult` = true:
-	- [ ] Pan Eros Foundation / Seattle Erotic Art Festival
-- **6.9 Added by GD9's research.** [[Bucket GD9 — New to… life-transition guides]] §3 lists the groups its lanes name that this list doesn't carry yet. Enter them with 6.3–6.5:
-	- parenting: GFAS, Seattle Gay Dads, PEPS's LGBTQIA+ Parents group;
-	- faith and secular: Emerald City MCC, Tikvah Chadashah, Dharma Buddies, Sunday Assembly Seattle, Seattle Atheists;
-	- 40+: Mature Friends.
+#### 1.3 Tests
+- [ ] `create_app_tables_test.cpp`, `CreateAppTablesTest.EveryFixedListHasItsDropdown`: for every not-null fixed list in `MakeDatabaseInfo`, the enum exists, is linked to that column, and lists exactly the check's values in order. It is generic, like `CheckboxesStartAsTheirColumnDefaults`, so a future column is covered. It asserts at least 30 lists were seen.
+- [ ] `app_migrations_test.cpp`, `AppMigrationsTest.AdminEnumsMigration…`: adds them to a database without them; a second run changes nothing; a value added to a check is added to an existing enum.
+- [ ] `crud_test.cpp`: `get_db_schema` for a developer returns `enum_values` for `organizations.org_kind`, holding the eight kinds. A curator is still refused the schema (403).
 
-	It also suggests making Pride Across the Bridge the organization, with figure drawing as one of its series. The same research couldn't confirm Queer Dharma (6.4); check it on entry.
+#### 1.4 Walkthrough
+In Mason's window, signed in as the first seeded administrator, on a blank seeded database.
 
-### 7. GD4b — Places (Stream B)
+**Part A: Manage Data offers the lists**
+- A1. Open `/admin/tables/organizations/new`.
+  - Expect: **Kind**, **Status** and the re-check cadence are dropdowns, not text boxes.
+- A2. Open the **Kind** dropdown.
+  - Expect: It lists eight kinds, from `sports-league` to `social-meetup`.
+- A3. Pick `club-hobby`, type a name and a slug, pick `open` and `annual`, and save.
+  - Expect: The new organization is in the table with the kind `club-hobby`.
+- A4. Open `/admin/tables/guide_links/new`.
+  - Expect: The platform is a dropdown that includes `facebook-group`.
+**Part B: the curator editor is unchanged**
+- B1. Open `/admin/edit/organizations` and open the new row.
+  - Expect: **Kind** shows "Club or hobby".
+**Part C: at phone size (390×844)**
+- C1. Open `/admin/tables/organizations/new` and open the **Status** dropdown.
+  - Expect: The five statuses fit on the screen and can be tapped.
 
-*(claimed: ______)* `place_kind`: `park-beach` · `landmark` · `historical`. The editorial is GD10's or GD7's page; the row is the structured anchor.
+#### 1.5 Decisions
+- The lists are read from the check constraints instead of written out again (setting: none, an engineering choice).
+- Nullable columns stay text boxes until honuware's dropdown has a blank choice (setting: none, an engineering choice).
+- The curator editors keep their own friendly labels (setting: none, an engineering choice).
 
-- [ ] Denny Blaine Park (Central District edge · `park-beach` · adult · tier **`monthly` while litigation is live**)
-- [ ] Howell Park (`park-beach` · adult)
-- [ ] Volunteer Park (`historical` as cruising history; adult; Trans Pride is held here)
-- [ ] Cal Anderson Park (`landmark`: Pride, Frontrunners, the Hill's commons) *(addition: confirm we want it)*
-- [ ] Seattle AIDS Memorial Pathway (`landmark`) *(addition: confirm)*
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*FixedLists*:CreateAppTablesTest.*:AppMigrationsTest.*:*Crud*` passes. The tests cover 1.1's shapes, the seed, the migration run twice, and the schema read.
+- C3 *(judge, hard)* No fixed list is typed out a second time on the server: the dropdown values come only from the check constraints, and the migration changes no table's data.
+- C4 *(command)* The latest walkthrough run's Expects all held.
+- C5 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
-### 8. GD4b — Service listings (Stream B)
+### Phase 2 — The registry and content loader
 
-*(claimed: ______)* `service_kind`: `sti-testing` · `prep` · `hiv-care` · `primary-care` · `mental-health` · `gender-affirming` · `dental` · `everyday-service`. Tier `semiannual` for health. **Every one is re-verified on entry; Appendix E is "the corrected 2026 facts" as of July.**
+**Touches:** repos: communityfinder · hot files: main.cpp (adds), create_app_tables.cpp · migration: none · depends on: PL5 1, GD4 1
 
-- [ ] Harborview Sexual Health Clinic (908 Jefferson; walk-ins by 4 PM; walk-in mpox vaccine)
-- [ ] The Center's free STI testing (six days a week, plus mailed kits)
-- [ ] Kelley-Ross One-Step PrEP, in-Center location
-- [ ] Kelley-Ross One-Step PrEP, 7th & Madison location
-- [ ] Kelley-Ross TelePrEP (statewide) *(a third row, or a line in the two above)*
-- [ ] Planned Parenthood: U District
-- [ ] Planned Parenthood: Central District
-- [ ] Planned Parenthood: Northgate *(hormone care at all three)*
-- [ ] Madison Clinic at Harborview (`hiv-care`; the largest in the PNW)
-- [ ] Bailey-Boushay House (`hiv-care`; now holds the former Lifelong housing clients)
-- [ ] Country Doctor → **Seattle Roots Community Health** (check which name is live)
-- [ ] Swedish LGBTQIA+ Program
-- [ ] UW Medicine trans health program (`gender-affirming`)
-- [ ] Capitol Hill Medical
-- [ ] Cedar River Clinics (Renton and others)
-- [ ] Optimism Counseling (`mental-health`)
-- [ ] Integrative Counseling (Fremont · `mental-health`)
-- [ ] The Center's 12-session counseling program (`mental-health`)
-- [ ] NAMI referral line (`mental-health`)
-- [ ] Ingersoll provider directory (`gender-affirming`; a link to the incumbent, not a fight with it)
-- [ ] 2026 King County Trans Resource & Referral Guide (`gender-affirming`)
+One command fills a database from files in the repo: listings, event sources, series and links as JSON, and guide pages as Markdown drafts. Another checks the files without a database. A row that's already there is never overwritten. Everything GD4 to GD10 write goes through this, so the file format below is a contract: later phases may add keys, never change one. There is no setting; nothing runs unless someone runs the command.
 
-*(The PrEP DAP program and DoxyPEP guidance are facts with numbers in them. They belong in GD6's health page prose with dates, not as listings.)*
+#### 2.1 Where the files are
+- [ ] `server/communityfinder_server/data/registry/*.json` and `server/communityfinder_server/data/content/{section}/{slug}.md`. Every `.json` in `registry` is read, in name order; a reference may point to a row in another file. The checker and the loader ignore every other folder in `data`, `content_rules` and `content_evidence` included: `GD5 4` adds those two and extends the checker to read them. Nothing in them ever reaches a database.
+- [ ] A CMake target, `communityfinder_data`, replaces the `data` folder beside each of `communityfinder_database_helper`, `communityfinder_test_helper` and `communityfinder_tests` on every build, so an edited or deleted file never leaves a stale copy. The three programs depend on it. It is not a post-build step, which would run only when a program relinks.
+- [ ] A made-up fixture, `server/communityfinder_server/test/registry_fixture/good` and `…/bad`, each with its own `registry` and `content` folders, copied the same way beside the test helper and the tests as `registry_fixture`. Every name in it starts "Example". It never ships in a release.
+- [ ] `.gitattributes` pins the data folder's `.json` and `.md` files to LF, and the reader accepts CRLF and a UTF-8 byte order mark. A body is stored with LF.
+- [ ] `data/registry/blocked-domains.json` starts with the four known bad domains: `neighboursnightclub.com`, `clubzseattle.com`, `comettavern.com` and `thegayagenda.fyi`, each with its reason.
 
-### 9. GD4b — "Where this scene talks" links (Stream B)
+#### 2.2 The JSON shape
+- [ ] Each file is one object holding any of these keys, each an array: `venues`, `organizations`, `places`, `services`, `event_sources`, `series`, `scene_links`, `left_out`, `blocked_domains`. An unknown key, at any level, is an error that names it.
+- [ ] **Every listing row** (the first six) has:
 
-*(claimed: ______)* Collected **while entering** §5–§6: for each venue or org, its Discord, Bluesky, Instagram, Facebook group or Meetup, as `guide_links` rows (label, URL, platform, parent). Scene-level links (a scene's Discord, say) attach to the scene tag. Outbound only, never embedded (GD1 §4).
+	| Key | Rule |
+	|---|---|
+	| `slug` | required, kebab-case (`a-z`, `0-9`, single hyphens), unique in its array across all files |
+	| `verified_on` | `YYYY-MM-DD`, not in the future; required unless `status` is `unverified` |
+	| `sources` | array of `http(s)` addresses; at least one whenever `verified_on` is set |
+	| `note` | required: what the source showed that day, or what couldn't be confirmed. Never loaded |
 
-- [ ] Venues' links entered alongside 5.1–5.3
-- [ ] Organizations' links entered alongside 6.1–6.8
-- [ ] Scene-level links: at least one per `full` scene, if one exists. Record "none found" honestly rather than inventing one.
+- [ ] **The other keys by array.** Each is the column of the same name unless said otherwise, and may be left out when marked optional, so the column's default (or the table helper's) applies:
 
-### 10. Gates
+	| Array | Required | Optional |
+	|---|---|---|
+	| `venues` | `name`, `city` | `description`, `address`, `state` (default `WA`), `zip`, `url`, `latitude`, `longitude`, `neighborhood`, `status`, `volatility_tier`, `profile` |
+	| `venues[].profile` | none | `crowd_vibe`, `price_band` (`$`, `$$`, `$$$`), `adult`, `closure_note`, `volatility_tier`, `scene_tags`, `links`, `verified_on` (default: the venue's) |
+	| `organizations` | `name`, `org_kind` | `description`, `url`, `meeting_cadence_text`, `neighborhood`, `adult`, `status`, `closure_note`, `volatility_tier`, `scene_tags`, `links` |
+	| `places` | `name`, `place_kind` | `description`, `address_text`, `neighborhood`, `adult`, `status`, `volatility_tier`, `scene_tags`, `links` |
+	| `services` | `name`, `service_kind` | `description`, `url`, `phone`, `address_text`, `neighborhood`, `is_health`, `status`, `volatility_tier` |
+	| `event_sources` | `name`, `kind` | `url`, `venue`, `enabled`, `scan_hints`, `volatility_tier`, `notes`, and the feed keys below |
+	| `series` | `title` | `description`, `cadence_text`, `url`, `video_url`, `venue`, `status`, `volatility_tier`, `categories`, `scene_tags` |
+	| `scene_links` | `scene`, `label`, `platform`, `url`, `verified_on` | `note` |
+	| `left_out` | `kind` (one of the six listing arrays), `slug`, `name`, `reason`, `checked_on` | none |
+	| `blocked_domains` | `domain`, `reason` | none |
 
-- [ ] 10.1 §1's test green on Windows and Linux, and its live seed check done.
-- [ ] 10.2 If §3 is built: its tests green on both platforms, and a dry-run load into a scratch database before the real one.
-- [ ] 10.3 **GD4a done** (milestone M1's "GD4a seeded"):
-	- every §4 line ticked or explicitly dropped with a reason;
-	- `/api/event_series` lists the skeleton;
-	- the admin editor's `event_sources` shows every row with a kind and tier.
-- [ ] 10.4 **GD4b done** (M2's "GD4b seeded"):
-	- every §5–§9 line ticked or dropped with a reason;
-	- `/guide/venues`, `/guide/orgs?kind=sports-league`, `/guide/services` and `/guide/graveyard` show the rows;
-	- every open row shows "Verified {Month Year}", with **zero** "Not yet verified" on open rows, except where a deliberate `unverified` note explains why;
-	- adult rows sit behind the 18+ gate.
-- [ ] 10.5 The outline's Stream A row "GD4a done" and Stream B row "GD4b done" ticked.
+- [ ] `neighborhood`, `scene`, `scene_tags` and `categories` hold vocabulary slugs. `venue` holds a venue's slug. A `links` item is `label`, `platform`, `url`. `service_listings` is filled from `services`.
+- [ ] **A venue's slug is its profile's slug.** `venues` and `event_sources` have no slug column, so a venue with no `profile`, and every event source, uses its slug only inside the files.
+- [ ] **Feed keys** on an event source: `feed_format`, `include_text`, `exclude_text`, `default_category_slugs`, `default_scene_tag_slugs`, `feed_permission_note`, all strings. EV6's first phase adds the columns. The loader writes a feed key only when `event_sources` has that column, and otherwise reports "feed settings left out (this database has no feed columns)". So GD4's data can be written before or after EV6. `auto_approve` is not a file key: trusting a source is a person's choice in the editor.
+- [ ] An example, kept in the fixture and in `data/README.md`:
+
+	```json
+	{
+	  "venues": [
+	    {
+	      "slug": "example-tavern", "name": "Example Tavern",
+	      "address": "100 Example St", "city": "Seattle", "zip": "98122",
+	      "url": "https://example.org/tavern", "neighborhood": "capitol-hill",
+	      "verified_on": "2026-12-22", "sources": ["https://example.org/tavern"],
+	      "note": "Home page lists hours and a 12/19 event.",
+	      "profile": {
+	        "crowd_vibe": "A bear bar with a patio.", "price_band": "$$",
+	        "scene_tags": ["bear"],
+	        "links": [{ "label": "Example Tavern on Instagram", "platform": "instagram", "url": "https://instagram.com/example" }]
+	      }
+	    }
+	  ],
+	  "left_out": [
+	    { "kind": "venues", "slug": "example-gone", "name": "Example Gone", "reason": "No source found", "checked_on": "2026-12-22" }
+	  ]
+	}
+	```
+
+#### 2.3 The Markdown shape
+- [ ] A page is front matter between two `---` lines, then the body. Keys: `title`, `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `verified_on`, `sources`, `note`. Required: `title`, `slug`, `section`, `verified_on`, `sources` (at least one). `adult` defaults to false and `scene_tags` to none. With no `volatility_tier`, `GuidePages::AddPage` picks it: adult monthly, health semiannual, the rest annual. An unknown key is an error.
+- [ ] The front matter is a small subset of YAML, parsed by `front_matter.h/.cpp` with no new library: `key: value`, a value plain or in double quotes, `true`/`false`, a list as `[a, b]` or as following `  - item` lines, and whole-line `#` comments. Anything else (nesting, anchors, block text) is an error with its line number.
+- [ ] The file is `content/{section}/{slug}.md`, and both must match the front matter.
+- [ ] `sources` and `note` are not stored in the database. The load report prints each draft's file path, which is where a curator finds its sources.
+- [ ] An example:
+
+	```markdown
+	---
+	title: "Beating the Seattle Freeze"
+	slug: beat-the-freeze
+	section: freeze
+	adult: false
+	volatility_tier: annual
+	scene_tags: []
+	verified_on: 2026-12-22
+	sources:
+	  - https://example.org/study
+	---
+
+	Pick one thing and show up three times.
+	```
+
+#### 2.4 The checker
+- [ ] New `business_logic/registry/`: `registry_files.h/.cpp` (reads a folder into plain structs), `registry_checker.h/.cpp` (`CheckRegistry(files, vocabulary, databaseInfo, today) → std::vector<RegistryProblem>`), `front_matter.h/.cpp`, `registry_loader.h/.cpp`. None needs a database but the loader.
+- [ ] It is built to be extended: `GD5 4` adds page rules beside it, in the same list of problems, and its four lists after them. It reports **every** problem, not the first, one per line: `registry/venues.json venues[3] example-tavern: neighborhood "cap-hill" isn't a neighborhood slug`. A page's line is `content/freeze/x.md:7: …`.
+- [ ] It checks the shape in 2.2 and 2.3, and:
+  - every fixed-list value against `DbSchema::FixedLists` (Phase 1), so it can't disagree with the database;
+  - vocabulary slugs against the seeded lists, which move from `create_app_tables.cpp`'s private arrays to a function both use, `SeededVocabulary()`;
+  - every `venue` reference;
+  - a video address against the shapes `db_schema/video_links.h` allows;
+  - a `closed` venue with a profile, or a `closed` organization, has a `closure_note`;
+  - `is_health` is false for `everyday-service` and true for every other kind;
+  - a page in `adult` has `adult: true`;
+  - a listing's `description` is at most 600 characters;
+  - no address anywhere, bodies included, is on a blocked domain;
+  - no email address anywhere;
+  - a slug is not both entered and in `left_out` for the same kind.
+- [ ] **Internal links** in every page body, `description` and `crowd_vibe`: `/guide/venues/…` (a venue with a profile), `/guide/orgs/…`, `/guide/places/…`, `/guide/pages/…`, `/events/series/…` must name a row or page in the files; `/guide/scenes/…` and `/guide/neighborhoods/…` a vocabulary slug; `/guide/sections/…` a section. Allowed as they are, with or without a query: `/`, `/events`, `/events/calendar`, `/events/series`, `/events/submit`, `/guide`, `/guide/venues`, `/guide/orgs`, `/guide/services`, `/guide/neighborhoods`, `/guide/graveyard`, `/guide/onramp`, `/tips`. Any other address starting `/` is an error. A page whose target isn't written yet leaves the link out, and the later page's phase adds it.
+
+#### 2.5 The loader
+- [ ] `LoadRegistry(Transaction&, DatabaseHelper, files) → RegistryLoadReport`. The caller runs the checker first; a file problem never opens a transaction. The vocabulary is then checked again against the database's own lists, enabled or not.
+- [ ] Everything is one transaction, in this order: venues and profiles, organizations, places, services, event sources, series, scene links, pages. Any failure rolls all of it back, and the message names the file, row and slug.
+- [ ] **Insert-only.** A row that's there already is left exactly as it is, with its tags and links. How a row is matched:
+
+	| Row | Already there when |
+	|---|---|
+	| venue with a profile | a `venue_profiles.slug` matches. Otherwise, a venue with the same name and city (ignoring case) keeps its row, and gains the profile if it has none |
+	| venue without a profile | a venue has the same name and city, ignoring case |
+	| organization, place, service, series, page | its slug matches |
+	| event source | a source has the same name, ignoring case, enabled or not |
+	| scene link | the scene has a link with the same address |
+
+- [ ] New table-helper reads for that, each tested: `Venues::GetVenueByNameAndCity`, `EventSources::GetSourceByName`. They return the lowest id when two match.
+- [ ] `verified_on` sets `last_verified_at_us` to noon Seattle time that day, so the page shows the right month. Without it the stamp is null ("Not yet verified"). An event source has no stamp, so its date stays in the file.
+- [ ] A page loads with `draft = true` and `publish_at_us` null. Publishing takes both: a curator unchecks **Draft** and sets **Goes public** in `/admin/edit/guide-pages`. The front matter has no key that can publish.
+- [ ] Listings have no draft state, so a loaded venue, organization, place, service, series or link is public at once.
+- [ ] **It refuses a database that holds the sample data:** `HasSampleData(transaction)`, in `populate_sample_data.h/.cpp`, is true when an event source is named "Sample data" (enabled or not) or a venue profile has one of the sample's slugs. The sample shares slugs with real pages (`denny-blaine-park`, `beat-the-freeze`), so a mixed load would keep the made-up ones.
+- [ ] Tags and links reuse the existing assignment and `GuideLinks` helpers; link order is the file's, in steps of 10.
+
+#### 2.6 The commands
+- [ ] `communityfinder_database_helper --check_registry=<folder>` and `--load_registry=<folder>`. An empty value (`--load_registry=`) means the `data` folder in the program's own folder. A folder that isn't there: `No registry folder at {path}.`, exit 1.
+- [ ] `--check_registry` runs alone and never connects to a database. `--load_registry` may follow `--recreate_database`, `--install_schema` or `--migrate` in one run, and can't be combined with `--populate_sample_data`. It needs no `HONUWARE_ALLOW_DESTRUCTIVE`: it only adds. The usage text lists both.
+- [ ] Test helper commands `check_registry` and `load_registry`, with an optional `--folder=`, sharing the same code and printing the same text. This is how a slot loads it.
+- [ ] The test helper's one-shot mode gains the flags `--folder` and `--slug`. `publish-page` needs `--slug` and today can only be run from its interactive prompt.
+- [ ] **Exit codes:** 0 when the files are good, or the load finished (even if every row was already there); 1 for any problem, refusal or failure.
+- [ ] **What it prints.** A good check: `Registry files are good: 58 venues, 80 organizations, …, 12 pages. Left out: 9.` A bad one: `Registry files have 3 problems:` and the lines. A load:
+
+	```
+	Registry loaded: 61 added, 2 already there.
+	  Venues: 56 added, 2 already there
+	    the-cuff-complex is different from its file: description, url
+	  Organizations: 5 added, 0 already there
+	Guide pages: 3 added as drafts, 1 already there.
+	  Read and publish: beat-the-freeze (content/freeze/beat-the-freeze.md) …
+	Left out on purpose: 9.
+	```
+
+	A row that was there and matches its file is only counted. One that differs is named with the columns that differ, so a person can carry a correction over by hand.
+- [ ] A refusal: `This database holds the sample data, so nothing was loaded. Load the registry into a database without it.` A failure: `Registry not loaded, nothing was changed.` and the problem.
+- [ ] `data/README.md` documents the format, the research rule and the commands. `CLAUDE.md` gets a short "Registry and content files" section pointing to it.
+
+#### 2.7 Tests
+- [ ] `front_matter_test.cpp` (`FrontMatterTest`): every allowed form, CRLF, a byte order mark, and an error with its line for each forbidden form.
+- [ ] `registry_checker_test.cpp` (`RegistryCheckerTest`): one test per rule in 2.4, and the bad fixture reports each of its problems in one run.
+- [ ] `registry_loader_test.cpp` (`RegistryLoaderTest`): the good fixture fills every table, with tags, categories and links; a second load adds nothing and changes nothing; a row edited after the load keeps the edit and is reported as different; a venue a curator already made gains its profile and keeps its own facts; a bad last row leaves the tables empty; `verified_on` gives noon in Seattle on both sides of a clock change, and its absence gives null; a page is a draft with no publish time, and the public page read doesn't return it; sample data is refused, also with its source disabled; a `content_rules` or `content_evidence` folder beside the others is ignored; feed keys without the columns are reported, not failed.
+- [ ] `registry_data_test.cpp` (`RegistryDataTest.TheRepoFilesAreGood`): the checker passes on the real `data` folder, found through a compile definition naming the copy beside the tests. So a bad row fails the gate. A helper there, `ExpectEnteredOrLeftOut(kind, slugs)`, is what each data phase's own test calls.
+- [ ] Test helper tests: both commands are registered, `load_registry --folder` fills the test database, and a bad folder returns 1.
+
+#### 2.8 Walkthrough
+In Mason's window on a blank seeded database, with a second, signed-out window. The rows are the made-up fixture.
+
+**Part A: check and load**
+- A1. Run the test helper: `--command=check_registry --folder=registry_fixture/bad`.
+  - Expect: It lists every problem with its file and row, and exits 1.
+- A2. Run `--command=load_registry --folder=registry_fixture/good`.
+  - Expect: The report says how many rows were added and names the draft pages.
+- A3. In the signed-out window, open `/guide/venues`.
+  - Expect: "Example Tavern" is listed.
+- A4. Open "Example Tavern".
+  - Expect: It shows its crowd line, its link, and "Verified" with the month from the file.
+- A5. Open `/guide/graveyard`.
+  - Expect: The fixture's closed venue shows its closure note.
+**Part B: a page is a draft until a curator publishes it**
+- B1. In the signed-out window, open the fixture page's address, `/guide/pages/example-page`.
+  - Expect: "Page not found".
+- B2. In Mason's window, sign in as the first seeded administrator and open the same address.
+  - Expect: The page shows "Curator preview: this page isn't published."
+- B3. Open `/admin/edit/guide-pages`, open "Example page", uncheck **Draft**, set **Goes public** to yesterday at 10:00 AM, and click **Save changes**.
+  - Expect: The list shows the page as "Published".
+- B4. In the signed-out window, reload the page.
+  - Expect: The page opens, with no preview banner.
+**Part C: loading again changes nothing**
+- C1. In `/admin/edit/venues`, change "Example Tavern"'s description and save. Run A2's command again.
+  - Expect: The report says 0 added, and names `example-tavern` as different: description.
+- C2. Open the tavern's editor again.
+  - Expect: Your description is still there.
+**Part D: sample data is refused**
+- D1. Run `--command=populate_sample_data`, then A2's command again.
+  - Expect: "This database holds the sample data, so nothing was loaded."
+**Part E: at phone size (390×844)**
+- E1. Open `/guide/venues`.
+  - Expect: The cards fit the screen with no sideways scrolling.
+
+#### 2.9 Decisions
+- Files for the first load, the admin editors after that (setting: none, an engineering choice; was OQ1).
+- A row that's there is skipped and reported, never updated, and there is no force option (setting: none, an engineering choice).
+- A listing a curator deleted comes back on the next load; close it, or delete it from its file too (setting: none, an engineering choice).
+- Listings go public on load and pages load as drafts (setting: none, the outline's OQ9 check applies to pages).
+- Sources stay in the files and are not shown on the site (setting: none, an engineering choice).
+- The front matter parser is written by hand for a small subset, so no library is added (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*FrontMatter*:*Registry*:*PopulateSampleData*` passes. The tests cover 2.7's lists.
+- C3 *(judge, hard)* Loading can't lose or change anything a person entered: every write is an insert, matching follows 2.5's table, and a failure part-way leaves no row behind.
+- C4 *(judge, hard)* No file can make a guide page public: every page is inserted with `draft` true and no publish time, and no key in the front matter reaches either column.
+- C5 *(judge)* `data/README.md` alone is enough to write a correct file of each kind, and its keys match the parser's.
+- C6 *(command)* The latest walkthrough run's Expects all held.
+- C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+### Phase 3 — Event sources
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 2, GD4 4
+
+The registry of where events come from: about 75 sources, each with its address, kind and how it may be read. A curator sees them at `/admin/edit/event-sources`; EV5 and EV6 read them. It comes after the venues because a venue's own calendar names its venue. The recurring series are a phase of their own, 7, except three support-group series that GD9's lanes need early. Loading a source fetches nothing: EV6 and EV5 have their own switches.
+
+#### 3.1 The research and the file
+- [ ] Every row below is in `data/registry/event-sources.json`, under `event_sources`, or in that file's `left_out` with its reason. The slugs are fixed.
+- [ ] Follow **The research rule** under Design pin-downs. Opening the source's address that day is its check; `note` says what was there. No page whose terms forbid automated reading is read by a script: open its terms and its front page, and no more.
+- [ ] **Fields:** `name` (unique, what a curator would call it); `url` (the page or feed); `kind`; `venue` when the source is one venue's own calendar (its events default to that venue, EV1 OQ10 (b)); `scan_hints`, plain-English notes for EV5 ("events page lists only this month; drag nights are on IG first"); `volatility_tier`, `weekly` for calendars and `monthly` for slow organization pages and leagues; `enabled`; `notes`.
+- [ ] **Feeds:** where EV6 §Findings marks a source "Yes", set `feed_format`, the feed address, `default_category_slugs` and `default_scene_tag_slugs`, after checking the feed still answers. `kind` still says what the source is: Kremwerk stays `venue_site` with `feed_format` `squarespace`.
+- [ ] **`enabled` is false** for every `social` row, every aggregator, Eventbrite, Meetup, Do206 and Evvnt (their terms forbid automated extraction), everything marked "Ask first" in EV6 §Findings, and Pan Eros. `notes` says why. They are still entered, so the registry is the complete map of where events come from and EV5 knows never to visit them.
+
+#### 3.2 Venue calendars (`venue_site`, unless noted)
+- [ ] `kremwerk` — Kremwerk + Timbre Room + Cherry, one source: `https://www.kremwerk.com/upcoming`, `feed_format` `squarespace`. About 9 weeks ahead
+- [ ] `julias-le-faux` — Julia's on Broadway / Le Faux: the SimpleTix show page, `json_ld`
+- [ ] `unicorn` — Unicorn / Narwhal: `unicornseattle.com/events`, `squarespace`
+- [ ] `neighbours` — Neighbours. Its old domain is hijacked: a `social` row only
+- [ ] `wildrose` — Wildrose: no feed
+- [ ] `the-cuff-complex` — The Cuff Complex: `cuffcomplex.com/events`, `squarespace`
+- [ ] `queer-bar` — Queer/Bar: `thequeerbar.com/events`, `squarespace`. Remodeling since 7/2026; check it has reopened
+- [ ] `massive` — Massive: `massive.club/calendar`. Its event markup has no times, so no `feed_format`
+- [ ] `diesel` — Diesel. Its site was down on 11/1
+- [ ] `ccs-seattle` — CC's Seattle (formerly CC Attle's): `ccsseattle.com`, no feed. The rendered page shows times 8 hours off; say so in `scan_hints`
+- [ ] `lumber-yard-bar` — Lumber Yard Bar: no feed
+- [ ] `southgate-roller-rink` — Southgate Roller Rink: plain `http://` only
+- [ ] `rough-and-tumble` — Rough & Tumble
+- [ ] `charlies-queer-books` — Charlie's Queer Books: no public feed; ask (RT5)
+- [ ] `pony` — Pony: the site. Its certificate expired again on 11/1
+- [ ] `pony-instagram` — Pony's Instagram, its live channel: `social`, `enabled` false
+
+#### 3.3 Organization calendars (`venue_site`, or `ics_feed` where the feed is the source)
+- [ ] `seattle-pride` — Seattle Pride's year-round community calendar
+- [ ] `gsba` — GSBA. Blocks automated reads; its member calendar can export, so ask (RT5)
+- [ ] `genpride` — GenPride
+- [ ] `seattles-lgbtq-center` — Gay City / Seattle's LGBTQ+ Center
+- [ ] `ingersoll-gender-center` — Ingersoll Gender Center
+- [ ] `lambert-house` — Lambert House
+- [ ] `pflag-seattle` — PFLAG Seattle: `ics`, the best organization feed
+- [ ] `seattle-choruses` — Seattle Men's / Women's Chorus (`seattlechoruses.org`)
+- [ ] `rainbow-city-performing-arts` — Rainbow City Performing Arts: `ics`, the concerts feed only, not the Teamup rehearsals
+
+#### 3.4 Leagues (`monthly` tier)
+- [ ] `ecsa` — ECSA softball: `ics`, empty off season
+- [ ] `seattle-quake` — Seattle Quake: a hidden Google Calendar; one email asks for its address (RT5)
+- [ ] `orca-swim` — ORCA
+- [ ] `seattle-frontrunners` — Seattle Frontrunners: prose only
+- [ ] `outloud-sports` — OutLoud Sports: LeagueApps, needs the league's key
+- [ ] `pride-sports-seattle` — Pride Sports Seattle: refuses automated reads and reserves data-mining rights, so `enabled` false until they say yes
+- [ ] `rain-city-soccer-kickabouts` — Rain City Soccer, Kickabouts calendar: `ics`
+- [ ] `rain-city-soccer-programs` — Rain City Soccer, Programs calendar: `ics`
+- [ ] `rain-city-soccer-ripple-effect` — Rain City Soccer, Ripple Effect calendar: `ics`
+- [ ] `rain-city-soccer-skills-clinics` — Rain City Soccer, Skills Clinics calendar: `ics`
+- [ ] `cascade-flag-football` — Cascade Flag Football
+- [ ] `seattle-pride-hockey-association` — Seattle Pride Hockey Association
+- [ ] `cheer-seattle` — Cheer Seattle
+- [ ] `seattle-tennis-alliance` — Seattle Tennis Alliance
+- [ ] `queer-city-sports` — Queer City Sports: LeagueApps, needs the league's key
+
+#### 3.5 Ticketing and group platforms (`ticketing_org`)
+- [ ] `eventbrite-queer-mountaineers` — Eventbrite: Queer Mountaineers
+- [ ] `eventbrite-pnw-black-pride` — Eventbrite: PNW Black Pride
+- [ ] `eventbrite-queer-figure-drawing` — Eventbrite: Queer Figure Drawing
+- [ ] `eventbrite-vertical-world` — Eventbrite: Vertical World
+- [ ] `meetup-another-gay-social-club` — Meetup: Another Gay Social Club ("Group not found" on 11/1)
+- [ ] `meetup-seattle-queer-and-ally-hiking` — Meetup: Seattle Queer & Ally Hiking (quiet since 1/31/2026)
+- [ ] `meetup-seattle-gaymers` — Meetup: Seattle Gaymers ("Group not found" on 11/1)
+- [ ] `meetup-queer-geek` — Meetup: Queer Geek!
+- [ ] `meetup-west-seattle-lgbt` — Meetup: West Seattle LGBT+
+- [ ] `meetup-banter-date` — Meetup: Banter Date
+- [ ] `meetup-aces-and-aros` — Meetup: Aces & Aros
+- [ ] `runsignup-frontrunners` — RunSignup: Frontrunners races and Pride runs
+
+#### 3.6 Added by the 11/1 feed research (EV6 §8.1)
+- [ ] `pnw-black-pride` — PNW Black Pride's own site: `squarespace`
+- [ ] `three-dollar-bill-cinema` — Three Dollar Bill Cinema: `squarespace`
+- [ ] `entre-hermanos` — Entre Hermanos: `ics`, often empty
+- [ ] `club-z` — Club Z's Google Calendar: `ics`, empty on 11/1
+- [ ] `rendezvous` — Rendezvous / Jewelbox Theater: `squarespace`, `include_text` `drag|queer|gay`
+- [ ] `el-suenito` — El Sueñito Brewing: `json_ld_list` over its event sitemap, `include_text` `queer|drag`, `exclude_text` `Bellingham`
+- [ ] `pan-eros-calendar` — Pan Eros / Gallery Erato: `ics`, `exclude_text` `Retail Hours`, `enabled` **false** until EV7's 18+ events exist
+- [ ] `traction` — TRACTION's trans community calendar: `ics` with `{month}`, `enabled` false: ask first (RT5)
+
+#### 3.7 Aggregators (`aggregator`, `enabled` false until permission or credit terms are settled, RT5)
+- [ ] `sapphie-taffy` — Sapphie Taffy (consent and credit first; the brainstorm's rule)
+- [ ] `queer-social-club` — Queer Social Club (Seattle)
+- [ ] `the-gay-agenda` — The Gay Agenda (Seattle): shut down by 11/2026, so record it in `left_out`
+- [ ] `seattle-pride-guide` — seattleprideguide.com
+- [ ] `do206` — Do206 (its terms ban scraping)
+- [ ] `evvnt` — Evvnt (publisher signup is RT5's)
+
+#### 3.8 Editorial monitors (`editorial_monitor`: closure and ownership news for EV5, never events)
+- [ ] `chs` — CHS Capitol Hill Seattle: `capitolhillseattle.com/feed/`. It holds about 2 days
+- [ ] `sgn` — Seattle Gay News: `sgn.org/rss/87/News`, non-standard dates
+- [ ] `seattle-gay-scene` — Seattle Gay Scene: `seattlegayscene.com/feed/`
+- [ ] `the-stranger` — The Stranger: `/category/queer/feed/`. Its RSS feeds are fine for EV5's monitors
+- [ ] `everout` — EverOut: read by people, `enabled` false. Its robots.txt no longer blocks crawlers, but its terms need checking
+
+#### 3.9 Never-scrape social leads (`social`, `enabled` false, for people to check for leads)
+- [ ] `instagram-seattlequeerevents` — @seattlequeerevents
+- [ ] `instagram-bloom-seattle` — @bloom.seattle
+- [ ] `instagram-thesocialqueer` — @thesocialqueer
+- [ ] `instagram-seattledykealliance` — @seattledykealliance
+- [ ] `facebook-queer-exchange-seattle` — Queer Exchange Seattle (Facebook group)
+
+#### 3.10 Three series GD9's lanes need (`data/registry/series-support.json`, under `series`)
+- [ ] Same rules and fields as Phase 7's 7.1: a source shows it still runs, and the row says when.
+- [ ] `pride-across-the-bridge-figure-drawing` — Pride Across the Bridge figure drawing
+- [ ] `genpride-grief-and-loss` — GenPride Grief & Loss, in person and online · `elders`
+- [ ] `genpride-senior-mens-group` — GenPride Senior Men's Support Group · `elders`
+
+#### 3.11 Tests
+- [ ] `registry_data_test.cpp`: `RegistryDataTest.EverySourceIsEnteredOrLeftOut`, over the slugs above, 3.10's three series included.
+- [ ] `RegistryDataTest.SourcesWeMayNotReadAreOff`: every entered `social` and `aggregator` row, and every row whose address is on `eventbrite.com`, `meetup.com`, `do206.com` or `evvnt.com`, has `enabled` false.
+
+#### 3.12 Walkthrough
+In Mason's window, signed in as the first seeded administrator, on a blank seeded database. Before starting, run the test helper's `load_registry`.
+
+**Part A: the sources a curator sees**
+- A1. Open `/admin/edit/event-sources`.
+  - Expect: The list shows the sources, with a kind on each.
+- A2. Search for "Kremwerk" and open it.
+  - Expect: **Kind** is "Venue's website", and **Venue** is the Kremwerk complex.
+- A3. Go back, search for "Meetup".
+  - Expect: Every Meetup row says "Not read".
+- A4. Search for "Neighbours" and open it.
+  - Expect: Its address is a social page, not neighboursnightclub.com.
+**Part B: loading twice**
+- B1. Run `load_registry` again.
+  - Expect: Event sources: 0 added.
+**Part C: the three series**
+- C1. Open `/events/series`.
+  - Expect: Each series this phase entered is listed with its cadence.
+**Part D: at phone size (390×844)**
+- D1. Open `/admin/edit/event-sources`.
+  - Expect: The names and kinds fit with no sideways scrolling.
+
+#### 3.13 Decisions
+- A source whose terms forbid automated reading is entered but switched off (setting: **The scanner reads it** on each source, default off for these rows).
+- Rain City Soccer is four sources, one per calendar, as its club publishes them (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*RegistryData*` passes. The tests cover the file check, 3.11's list, and the rows that must be off.
+- C3 *(judge, hard)* No row turns on automated reading of a source whose terms or owner say no, and no address points at a hijacked or parked domain.
+- C4 *(judge)* On ten rows picked at random, `note` and `sources` support every field entered, and nothing reads as copied from this doc without a check.
+- C5 *(command)* The latest walkthrough run's Expects all held.
+- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+### Phase 4 — Venues and profiles
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 2
+
+About 55 venues, most with a guide profile: the bars, the places with a standing queer night, the adult venues and the graveyard. After it loads, `/guide/venues` and `/guide/graveyard` are real. Event sources and series name these rows. A venue profile has no draft state: everything written here is public the moment it's loaded, so it has to be right in the file.
+
+#### 4.1 The research and the file
+- [ ] Every row below is in `data/registry/venues.json`, under `venues`, or in that file's `left_out` with its reason. The slugs are fixed: if a place has a new name, keep the slug here and use the new `name`.
+- [ ] Follow **The research rule** and **What a row is** under Design pin-downs. Each row has `verified_on`, `sources` and `note`, or is `unverified` with a note.
+- [ ] The text beside a slug is the July research, a lead and not a fact. Correct it from the source.
+- [ ] **Fields:** name, street address, city, zip, url, neighborhood, status and `description`; in the profile, `crowd_vibe` (one to three factual sentences now; GD5 deepens them), `price_band` only where the source shows prices, `adult`, `closure_note`, `scene_tags`, `links`. Tags below are the starting point; use them only where the venue's own words support them.
+- [ ] **Links:** for each venue, the social accounts it actually uses, as `links` (Instagram, Bluesky, Discord, Facebook group, Meetup), each opened that day. None found is said in `note`; never guess an account.
+
+#### 4.2 Queer venues (venue and profile)
+- [ ] `pony` — Pony (Capitol Hill) · dive/arty/cruisy
+- [ ] `the-cuff-complex` — The Cuff Complex (Capitol Hill) · `leather`, `bear` · sold 3/2025
+- [ ] `queer-bar` — Queer/Bar (Capitol Hill) · drag-forward · sold 6/2026, remodeling: **the highest-volatility entry**, tier `monthly`
+- [ ] `seattle-eagle` — Seattle Eagle (Capitol Hill) · `leather` · oldest leather bar · plain `http://` only
+- [ ] `diesel` — Diesel (Capitol Hill) · `bear`
+- [ ] `ccs-seattle` — CC's Seattle, formerly CC Attle's (Capitol Hill) · mixed · 1st-Fri Leather Social
+- [ ] `madison-pub` — Madison Pub (Capitol Hill) · low-key sports and pool
+- [ ] `wildrose` — Wildrose (Capitol Hill) · `sapphic` · est. 1984, the oldest US lesbian bar
+- [ ] `neighbours` — Neighbours (Capitol Hill) · dance club, est. 1983 · **building for sale; check it's open**
+- [ ] `massive` — Massive (downtown) · three-floor dance club, 2023
+- [ ] `union` — Union (Capitol Hill, *not* SODO as the Seattle Times has it) · cocktail lounge
+- [ ] `crescent-lounge` — Crescent Lounge (Capitol Hill) · karaoke dive since the 1940s
+- [ ] `unicorn` — Unicorn / Narwhal (Capitol Hill) · carnival and drag
+- [ ] `julias-on-broadway` — Julia's on Broadway / Le Faux (Capitol Hill) · drag dinner theatre
+- [ ] `kremwerk` — Kremwerk + Timbre Room + Cherry (downtown), one row · queer-owned electronic
+- [ ] `lumber-yard-bar` — Lumber Yard Bar (White Center) · `bear` · arson 2021, reopened 11/2022
+- [ ] `boombox` — Boombox (White Center)
+- [ ] `changes` — Changes (Wallingford) · the only gay bar north of the Ship Canal · its site no longer resolves; check it's open
+
+#### 4.3 Venues with a standing queer night (the profile describes the night, not the whole venue)
+- [ ] `southgate-roller-rink` — Southgate Roller Rink (White Center) · Wed 21+ Pride Skate
+- [ ] `chop-suey` — Chop Suey (Capitol Hill) · Flammable Sundays
+- [ ] `comet-tavern` — Comet Tavern (Capitol Hill) · Caliente Thursdays, unconfirmed: with no standing queer night it's a venue row with no profile
+- [ ] `rough-and-tumble` — Rough & Tumble (Ballard) · women's-sports bar; queer trivia; Out in Tech
+- [ ] `stoup-brewing-capitol-hill` — Stoup Brewing Capitol Hill · Board Gayme Night
+- [ ] `el-suenito` — El Sueñito · book club, run club, karaoke
+- [ ] `charlies-queer-books` — Charlie's Queer Books (Fremont) · four book clubs
+- [ ] `jet-city-improv` — Jet City Improv · Queerly Beloved
+- [ ] `phoenix-comics-and-games` — Phoenix Comics & Games · queer board games
+- [ ] `west-seattle-bowl` — West Seattle Bowl · three queer leagues
+- [ ] `great-american-casino-tukwila` — Great American Casino Tukwila · Royal Flush drag: closed 11/1/2026 and its domain is hijacked. Record it in `left_out`, and add its domain to `blocked_domains`
+- [ ] `gallery-erato` — Gallery Erato
+- [ ] `raygun-lounge` — Raygun Lounge
+- [ ] `asylum-collective` — Asylum Collective · `sapphic` goth
+- [ ] `metier-brewing` — Métier Brewing · bingo
+- [ ] `skylark-cafe` — Skylark Cafe · in Appendix B; enter only if a standing queer night is confirmed
+- [ ] `rendezvous` — Rendezvous / Jewelbox Theater · in Appendix B; drag brunch
+- [ ] `kamp` — Kamp · Lesbian Night, 3rd Fri, in Appendix C; enter only if it's confirmed
+- [ ] `push-pull` — PUSH/PULL · hosts Qu-Art; venue row only
+
+#### 4.4 Climbing gyms (venue row only, no profile)
+- [ ] `vertical-world-north` — Vertical World North
+- [ ] `uplift-climbing` — Uplift
+- [ ] `climb-nora` — Climb NORA (Federal Way, so no neighborhood)
+- [ ] `castle-climbing-club` — Castle Climbing Club (West Seattle, open since 1/1/2026)
+- [ ] `seattle-bouldering-project-poplar` — Seattle Bouldering Project Poplar
+- [ ] `half-moon-bouldering` — Half Moon
+- [ ] `edgeworks-climbing` — Edgeworks
+
+#### 4.5 Adult venues (profile `adult` true unless noted, tier `quarterly`)
+- [ ] `steamworks` — Steamworks (1520 Summit Ave, Capitol Hill) · 24/7
+- [ ] `club-z` — Club Z (1117 Pike St) · `thezclub.com` · est. 1976, its 50th year · **building listed for sale 2/2026**
+- [ ] `doghouse-leathers` — Doghouse Leathers (retail and community hub) · `leather` · `adult` false: it's a shop, and its page shows nothing explicit
+- [ ] `center-for-sex-positive-culture` — Center for Sex Positive Culture · *listed CLOSED in research*: entered as `closed` only once a primary source confirms it
+
+#### 4.6 The closure graveyard (`closed`, with a `closure_note` giving the year and reason, and a successor where one exists)
+- [ ] The check is a news report or the owner's announcement of the closure; `verified_on` is the day it was read.
+- [ ] `the-comeback` — The Comeback (2023)
+- [ ] `r-place` — R Place (2021, lease lost)
+- [ ] `re-bar` — Re-bar (2020)
+- [ ] `purr` — Purr (2018)
+- [ ] `basic-plumbing-tribe` — Basic Plumbing / Tribe (2012)
+- [ ] `double-header` — Double Header (2015)
+- [ ] `supernova-sodo` — Supernova SoDo: *UNVERIFIED queer status*; entered only if a source shows it was a queer venue
+
+#### 4.7 Tests
+- [ ] `registry_data_test.cpp`: `RegistryDataTest.EveryVenueIsEnteredOrLeftOut`, over the slugs above.
+- [ ] `RegistryDataTest.AdultVenuesAreGated`: `steamworks` and `club-z`, when entered, have `adult` true.
+- [ ] `RegistryDataTest.TheGraveyardTellsItsStory`: every closed venue has a profile and a closure note.
+
+#### 4.8 Walkthrough
+On a blank seeded database, signed out. Before starting, run the test helper's `load_registry`.
+
+**Part A: the directory**
+- A1. Open `/guide/venues`.
+  - Expect: The venues are listed by name, open ones only.
+- A2. Set **Scene** to "Bears".
+  - Expect: Only venues tagged for bears remain, Diesel among them if it was entered.
+- A3. Open the Cuff Complex.
+  - Expect: It shows its crowd line, address, links and "Verified" with this month.
+**Part B: the graveyard**
+- B1. Open `/guide/graveyard`.
+  - Expect: R Place is listed with the year it closed.
+**Part C: the 18+ gate**
+- C1. Open `/guide/venues/steamworks`.
+  - Expect: "18+ section" and **I'm 18 or older**, and none of the venue's details.
+- C2. Click **I'm 18 or older**.
+  - Expect: The venue's page opens.
+**Part D: at phone size (390×844)**
+- D1. Open `/guide/venues`.
+  - Expect: The cards and filters fit with no sideways scrolling.
+
+#### 4.9 Decisions
+- Profiles go public on load, because `venue_profiles` has no draft state (setting: none; the read is at sign-off, before the load).
+- A venue and its profile are written together (setting: none, was OQ2).
+- Doghouse Leathers is not behind the 18+ gate (setting: **18+** on its venue profile, default off).
+- Venues named only in the appendix's queer-programming list get a profile only with a confirmed standing night (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*RegistryData*` passes. The tests cover the file check and 4.7's lists.
+- C3 *(judge, hard)* On ten rows picked at random, `note` and `sources` support the address, status and crowd line entered; a venue whose source shows no activity from the last 60 days and no current hours is not entered as `open`.
+- C4 *(judge)* Every `description`, `crowd_vibe` and `closure_note` is one to three factual sentences in GD1 §6's voice, with dates on what can change.
+- C5 *(command)* The latest walkthrough run's Expects all held.
+- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+### Phase 5 — Organizations and places
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 2
+
+About 57 organizations people can join (leagues, arts, community and support, and the parenting, faith and 40+ groups GD9 names) and five places. After it loads, `/guide/orgs` answers "what can I join?" for sports and the arts. Recovery, professional, most social, Eastside and Pride groups are Phase 8.
+
+#### 5.1 The research and the file
+- [ ] Every row below is in `data/registry/organizations.json`, under `organizations`, or in that file's `left_out` with its reason. The slugs are fixed: if a place has a new name, keep the slug here and use the new `name`.
+- [ ] Follow **The research rule** and **What a row is** under Design pin-downs. Each row has `verified_on`, `sources` and `note`, or is `unverified` with a note.
+- [ ] The text beside a slug is the July research, a lead and not a fact. Correct it from the source.
+- [ ] Places go in `data/registry/places.json`, under `places`, by the same rules.
+- [ ] **Fields:** `name`; `org_kind` (`sports-league`, `chorus-performance`, `club-hobby`, `recovery`, `faith`, `professional`, `community-support`, `social-meetup`); `description`; `url`, the page where a person joins; `meeting_cadence_text` ("Mondays 6:30 PM, Cal Anderson"), only as the group itself states it; `neighborhood`, left out for countywide or online groups; `adult`; `scene_tags`; `status`; `links`, the accounts the group really uses, each opened that day.
+
+#### 5.2 Sports (`sports-league`, or `club-hobby` where it isn't a league; `jock` unless noted)
+- [ ] `ecsa` — ECSA softball (Sundays, north SeaTac; 47th year)
+- [ ] `rain-city-softball` — Rain City Softball (women, trans and NB · `sapphic`, `trans`)
+- [ ] `seattle-quake` — Seattle Quake RFC
+- [ ] `seattle-mudhens` — Seattle Mudhens rugby *(check who it serves)*
+- [ ] `seattle-frontrunners` — Seattle Frontrunners (est. 1985; Monday Cal Anderson mini-run, the low-barrier onramp)
+- [ ] `orca-swim` — ORCA Swim (est. 1984)
+- [ ] `seattle-otters` — Seattle Otters water polo (1990)
+- [ ] `different-spokes` — Different Spokes: no Seattle club was found on 11/1. Record it in `left_out` unless a source shows otherwise
+- [ ] `outspoken-cycling` — Outspoken cycling
+- [ ] `outloud-sports` — OutLoud Sports (kickball, dodgeball, volleyball, bowling, darts, pickleball)
+- [ ] `pride-sports-seattle` — Pride Sports Seattle
+- [ ] `queer-city-sports` — Queer City Sports
+- [ ] `rain-city-soccer` — Rain City Soccer (2000)
+- [ ] `cascade-flag-football` — Cascade Flag Football
+- [ ] `seattle-pride-hockey-association` — Seattle Pride Hockey Association
+- [ ] `seattle-basketball-club` — Seattle Basketball Club
+- [ ] `seattle-tennis-alliance` — Seattle Tennis Alliance
+- [ ] `cheer-seattle` — Cheer Seattle
+- [ ] `west-seattle-bowl-queer-leagues` — the three West Seattle Bowl leagues, one row naming all three, unless each has its own site or contact
+- [ ] `skibuddies` — SkiBuddies
+- [ ] `olympic-yacht-club` — Olympic Yacht Club
+- [ ] `outventures` — OutVentures (outdoors, decades old)
+- [ ] `queer-mountaineers` — Queer Mountaineers
+- [ ] `team-seattle` — Team Seattle (umbrella): dormant since about 2018. `closed` with a note, or `left_out`
+
+#### 5.3 Arts and performance
+- [ ] `seattle-mens-chorus` — Seattle Men's Chorus
+- [ ] `seattle-womens-chorus` — Seattle Women's Chorus
+- [ ] `captain-smartypants` — Captain Smartypants
+- [ ] `rainbow-city-performing-arts` — Rainbow City Performing Arts
+- [ ] `three-dollar-bill-cinema` — Three Dollar Bill Cinema: `seasonal`, with the dated pause of SQFF and TRANSlations for 2026 in the description
+- [ ] `intiman-theatre` — Intiman Theatre
+- [ ] `artswest` — ArtsWest
+- [ ] `pride-across-the-bridge` — Pride Across the Bridge, as the organization (Rainbow Elder Breakfast, book club, office hours; figure drawing is one of its activities)
+- [ ] `gay-history-tour` — Gay History Tour
+
+#### 5.4 Community and support
+- [ ] `seattles-lgbtq-center` — Gay City / Seattle's LGBTQ+ Center: the current name, with the former name in the description
+- [ ] `lambert-house` — Lambert House (youth: a pointer only, per GD1 §6.7)
+- [ ] `genpride` — GenPride / Pride Place (`elders`)
+- [ ] `entre-hermanos` — Entre Hermanos (`bipoc`)
+- [ ] `utopia-wa` — UTOPIA WA (`bipoc`, `qtpoc`)
+- [ ] `lavender-rights-project` — Lavender Rights Project (`trans`)
+- [ ] `ingersoll-gender-center` — Ingersoll Gender Center (`trans`, est. 1977)
+- [ ] `pride-foundation` — Pride Foundation
+- [ ] `pflag-seattle` — PFLAG Seattle
+- [ ] `camp-ten-trees` — Camp Ten Trees
+- [ ] `peer-seattle` — Peer Seattle
+- [ ] `seattle-dyke-alliance` — Seattle Dyke Alliance (`sapphic`)
+- [ ] `sbwn` — SBWN, in Appendix D by its initials only: find out what it is, or `left_out`
+- [ ] `queer-the-land` — Queer the Land
+- [ ] `seattle-counseling-service` — Seattle Counseling Service: **`closed`, 2022**, the market's number-one stale-data trap. Its `closure_note` names the successors, which GD6 spells out
+
+#### 5.5 The groups GD9's lanes need (its "Rows these lanes need")
+- [ ] `gay-fathers-association-of-seattle` — Gay Fathers Association of Seattle (GFAS): confirm 2026 meetings · `community-support`
+- [ ] `seattle-gay-dads` — Seattle Gay Dads: confirm it's active · `community-support`
+- [ ] `peps-lgbtqia-parents` — PEPS, as its LGBTQIA+ Parents group · `community-support`
+- [ ] `emerald-city-mcc` — Emerald City Metropolitan Community Church · `faith`
+- [ ] `congregation-tikvah-chadashah` — Congregation Tikvah Chadashah · `faith`
+- [ ] `dharma-buddies` — Dharma Buddies · `faith`
+- [ ] `sunday-assembly-seattle` — Sunday Assembly Seattle · `social-meetup`
+- [ ] `seattle-atheists` — Seattle Atheists / Evergreen Secular Coalition, with Cedar River Secular Society noted · `social-meetup`
+- [ ] `mature-friends` — Mature Friends (`elders`) · `social-meetup`
+
+#### 5.6 Places (the row is the structured anchor; the editorial is GD10's or GD7's page)
+- [ ] `denny-blaine-park` — Denny Blaine Park (Central District edge · `park-beach` · `adult` · tier **`monthly` while litigation is live**). A short neutral description; the current rules are GD10's page
+- [ ] `howell-park` — Howell Park (`park-beach` · `adult`)
+- [ ] `volunteer-park` — Volunteer Park (`historical` as cruising history; `adult`; Trans Pride is held here)
+- [ ] `cal-anderson-park` — Cal Anderson Park (`landmark`: Pride, Frontrunners, the Hill's commons)
+- [ ] `aids-memorial-pathway` — Seattle AIDS Memorial Pathway (`landmark`)
+
+#### 5.7 Tests
+- [ ] `registry_data_test.cpp`: `RegistryDataTest.EveryPhaseFiveOrganizationIsEnteredOrLeftOut` and `RegistryDataTest.EveryPlaceIsEnteredOrLeftOut`, over the slugs above.
+- [ ] `RegistryDataTest.AdultPlacesAreGated`: `denny-blaine-park`, `howell-park` and `volunteer-park` have `adult` true.
+- [ ] `RegistryDataTest.SeattleCounselingServiceIsClosed`: it is entered, `closed`, with a closure note.
+
+#### 5.8 Walkthrough
+On a blank seeded database, signed out. Before starting, run the test helper's `load_registry`.
+
+**Part A: finding a group**
+- A1. Open `/guide/orgs`.
+  - Expect: Organizations are listed by name.
+- A2. Click **Sports league**.
+  - Expect: Only leagues remain, and the address ends `?kind=sports-league`.
+- A3. Open Seattle Frontrunners.
+  - Expect: It shows when it meets, **How to join** with a link, and "Verified" with this month.
+**Part B: the closed one**
+- B1. Open `/guide/graveyard`.
+  - Expect: Seattle Counseling Service is under **Organizations** with its closing year and where to go instead.
+**Part C: the places**
+- C1. Open `/guide/places/cal-anderson-park`.
+  - Expect: The page opens with its description.
+- C2. Open `/guide/places/denny-blaine-park`.
+  - Expect: "18+ section", and none of the page's text.
+**Part D: at phone size (390×844)**
+- D1. Open `/guide/orgs`.
+  - Expect: The kind buttons wrap and nothing scrolls sideways.
+
+#### 5.9 Decisions
+- Pride Across the Bridge is the organization, and its figure drawing is a series in Phase 3 (setting: none, GD9's suggestion taken).
+- Cal Anderson Park and the AIDS Memorial Pathway are entered (setting: none; close or delete them at `/admin/edit/places`).
+- The West Seattle Bowl leagues are one row unless each can be joined separately (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*RegistryData*` passes. The tests cover the file check and 5.7's lists.
+- C3 *(judge, hard)* On ten rows picked at random, `note` and `sources` support the kind, cadence and join address entered. No meeting time appears that the group's own source doesn't state.
+- C4 *(judge)* Scene tags follow the groups' own words, no person is named who isn't a public officer of the group on its own page, and Lambert House's row only points to it.
+- C5 *(command)* The latest walkthrough run's Expects all held.
+- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+### Phase 6 — Services and scene links
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 2
+
+The health and care directory, 21 listings, and the links that say where each scene talks. After it loads, `/guide/services` is real and each scene page can show **Where this scene talks**. Venues' and organizations' own links come with their rows in Phases 4, 5 and 8.
+
+#### 6.1 The research and the file
+- [ ] Every row below is in `data/registry/services.json`, under `services`, or in that file's `left_out` with its reason. The slugs are fixed: if a place has a new name, keep the slug here and use the new `name`.
+- [ ] Follow **The research rule** and **What a row is** under Design pin-downs. Each row has `verified_on`, `sources` and `note`, or is `unverified` with a note.
+- [ ] The text beside a slug is the July research, a lead and not a fact. Correct it from the source.
+- [ ] **Every one is checked again**, whatever Appendix E says: a wrong clinic hour sends someone to a locked door. Hours and walk-in rules are entered only as the provider's own page states them that day, with the month in the text ("Walk-ins until 4 PM, as of December 2026").
+- [ ] **Fields:** `name`, `service_kind`, `description` (what it is, who it's for, how to start; never advice), `url`, `phone`, `address_text`, `neighborhood`, `is_health` true. The tier is left out, so health listings get `semiannual`.
+- [ ] The PrEP DAP program and DoxyPEP guidance are not listings. They are facts with numbers in them, and belong in GD6's health page with dates.
+- [ ] No row names an individual clinician.
+
+#### 6.2 Service listings
+- [ ] `harborview-sexual-health-clinic` — Harborview Sexual Health Clinic (908 Jefferson; walk-ins by 4 PM; walk-in mpox vaccine) · `sti-testing`
+- [ ] `lgbtq-center-sti-testing` — The Center's free STI testing (six days a week, plus mailed kits) · `sti-testing`
+- [ ] `kelley-ross-prep-center` — Kelley-Ross One-Step PrEP, in-Center location · `prep`
+- [ ] `kelley-ross-prep-madison` — Kelley-Ross One-Step PrEP, 7th & Madison · `prep`
+- [ ] `kelley-ross-teleprep` — Kelley-Ross TelePrEP (statewide, no neighborhood) · `prep`
+- [ ] `planned-parenthood-u-district` — Planned Parenthood, U District *(hormone care at all three)* · `gender-affirming` or `sti-testing`, whichever its page leads with
+- [ ] `planned-parenthood-central-district` — Planned Parenthood, Central District
+- [ ] `planned-parenthood-northgate` — Planned Parenthood, Northgate
+- [ ] `madison-clinic` — Madison Clinic at Harborview (`hiv-care`; the largest in the PNW)
+- [ ] `bailey-boushay-house` — Bailey-Boushay House (`hiv-care`; now holds the former Lifelong housing clients)
+- [ ] `seattle-roots-community-health` — Country Doctor → **Seattle Roots Community Health** (check which name is live) · `primary-care`
+- [ ] `swedish-lgbtqia-program` — Swedish LGBTQIA+ Program · `primary-care`
+- [ ] `uw-medicine-trans-health` — UW Medicine trans health program (`gender-affirming`)
+- [ ] `capitol-hill-medical` — Capitol Hill Medical · `primary-care`
+- [ ] `cedar-river-clinics` — Cedar River Clinics (Renton and others)
+- [ ] `optimism-counseling` — Optimism Counseling (`mental-health`)
+- [ ] `integrative-counseling` — Integrative Counseling (Fremont · `mental-health`)
+- [ ] `lgbtq-center-counseling` — The Center's 12-session counseling program (`mental-health`)
+- [ ] `nami-referral-line` — NAMI referral line (`mental-health`)
+- [ ] `ingersoll-provider-directory` — Ingersoll provider directory (`gender-affirming`; a link to the incumbent, not a fight with it)
+- [ ] `king-county-trans-resource-guide` — 2026 King County Trans Resource & Referral Guide (`gender-affirming`)
+
+#### 6.3 Scene links (`data/registry/scene-links.json`, under `scene_links`)
+- [ ] For each scene that we cover ourselves, look for at least one place it really talks online: a Discord, a Bluesky account, an Instagram, a Facebook group, a Meetup. Outbound only, labeled with its platform. Each is opened that day and shows activity from the last 60 days.
+- [ ] `bear`
+- [ ] `leather`
+- [ ] `jock`
+- [ ] `sober`
+- [ ] `elders`
+- [ ] `geek`
+- [ ] `furry` (the appendix has nothing for it)
+- [ ] `bipoc`
+- [ ] For the link-out scenes, their own curators, credited by name in the label: `sapphic` (Sapphie Taffy, Seattle Dyke Alliance), `trans` (Gender Justice League, Ingersoll Gender Center), `qtpoc`.
+- [ ] A scene with none gets no link, and the hand-over says "none found" for it. Never invent one. An invite-only or members-only space is not listed without the owner's say.
+
+#### 6.4 Tests
+- [ ] `registry_data_test.cpp`: `RegistryDataTest.EveryServiceIsEnteredOrLeftOut`, over the slugs above.
+- [ ] `RegistryDataTest.HealthListingsNameTheirSource`: every service has a `url` or a `phone`, and its first source is on the listing's own domain when it has a `url`.
+
+#### 6.5 Walkthrough
+On a blank seeded database, signed out. Before starting, run the test helper's `load_registry`.
+
+**Part A: services**
+- A1. Open `/guide/services`.
+  - Expect: Listings are grouped under headings such as **STI testing**, **PrEP** and **Mental health**.
+- A2. Find Harborview's clinic.
+  - Expect: It shows its address, phone and "Verified" with this month.
+- A3. Look at every card.
+  - Expect: None says "Not yet verified" unless it is marked unverified.
+**Part B: where a scene talks**
+- B1. Open `/guide/scenes/sapphic`.
+  - Expect: **Where this scene talks** lists its curators, each with its platform.
+- B2. Open a scene we cover that has a link in the file.
+  - Expect: The link is there under **Where this scene talks**.
+**Part C: at phone size (390×844)**
+- C1. Open `/guide/services`.
+  - Expect: Phone numbers and addresses wrap, with no sideways scrolling.
+
+#### 6.6 Decisions
+- TelePrEP is its own row, because someone outside Seattle looks for exactly that (setting: none, an engineering choice).
+- Trade services (barbers, realtors) are not here: GD6 and CM2 add them (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*RegistryData*` passes. The tests cover the file check and 6.4's lists.
+- C3 *(judge, hard)* For every service row, `note` and `sources` show that the provider's own page (or the county's) was read, and no hour, price or eligibility rule appears that they don't support. Nothing reads as medical advice.
+- C4 *(judge)* No scene link is invented, dead or private, and the scenes with none are named in the hand-over.
+- C5 *(command)* The latest walkthrough run's Expects all held.
+- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+### Phase 7 — The recurring series
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 2, GD4 4
+
+The regular nights, about 40 of them, so a visitor sees that the scene runs on recurrence before the first event is entered. After it loads, `/events/series` lists them, each with its cadence and venue. Nothing here creates events. *(Split from Phase 3: sources and series together are about 119 rows.)*
+
+#### 7.1 The research and the file
+- [ ] Every row below is in `data/registry/series.json`, under `series`, or in that file's `left_out` with its reason. The slugs are fixed: if a place has a new name, keep the slug here and use the new `name`.
+- [ ] Follow **The research rule** and **What a row is** under Design pin-downs. Each row has `verified_on`, `sources` and `note`, or is `unverified` with a note.
+- [ ] The text beside a slug is the July research, a lead and not a fact. Correct it from the source.
+- [ ] **Fields:** `title`; `cadence_text` in GD1's style ("2nd Saturdays, 9 PM"); `venue`; `description`; `url`; at least one of the twelve `categories`; `scene_tags` only where accurate; `status` `open`.
+- [ ] **A series is entered only when a source shows it still runs:** its venue's calendar or the organizer's account lists a date in the last 60 days or ahead. One that can't be shown to run goes to `left_out`. A stale "every Friday" is the mistake this site exists to avoid.
+
+#### 7.2 Weekly
+- [ ] `board-gayme-night` — Board Gayme Night (Stoup, Mon) · `geek`
+- [ ] `dum-top-trivia` — Dum Top Trivia (Cuff, Tue)
+- [ ] `drag-queen-bingo` — Drag Queen Bingo (Unicorn, Tue)
+- [ ] `pride-skate` — Pride Skate (Southgate, Wed)
+- [ ] `seattle-gaymers-night` — Seattle Gaymers night (CC's, Wed) · `geek`
+- [ ] `queeraoke` — Queeraoke (Lumber Yard, Wed)
+- [ ] `wildrose-karaoke` — Wildrose karaoke (Thu)
+- [ ] `caliente-thursdays` — Caliente (Comet, Thu): not found anywhere on 11/1
+- [ ] `le-faux` — Le Faux (Julia's, Fri)
+- [ ] `mx` — MX (Queer/Bar, Fri)
+- [ ] `fridays-are-a-drag` — Fridays Are a Drag (Neighbours)
+- [ ] `lashes` — Lashes (Unicorn, Fri)
+- [ ] `bad-girls-brunch` — Bad Girls Brunch (Julia's, Sat)
+- [ ] `cuff-saturdays` — The Cuff's Saturday bear/leather night, in Appendix C without a name · `bear`, `leather`
+- [ ] `mimosas-cabaret` — Mimosas Cabaret (Unicorn, Sun)
+- [ ] `flammable-sundays` — Flammable Sundays (Chop Suey)
+- [ ] `bear-social` — Bear Social (Lumber Yard, Sun) · `bear`
+- [ ] `pride-league-bowling` — Pride League bowling (Sun), in Appendix C · `jock`
+
+#### 7.3 Monthly
+- [ ] `the-gathering` — The Gathering (PNW Black Pride at CC's, 1st Fri) · `bipoc`
+- [ ] `leather-social` — Leather Social (CC's, 1st Fri) · `leather`
+- [ ] `safeword` — Safeword (Kremwerk, 1st Sat) · `leather`
+- [ ] `centerfold` — Centerfold (Queer/Bar, 2nd Thu) · `trans`
+- [ ] `queen4queen` — Queen4Queen (Pony, 2nd Fri)
+- [ ] `t4t` — T4T (Kremwerk, 2nd Sat) · `trans`
+- [ ] `queerly-beloved` — Queerly Beloved (Jet City Improv, 2nd Sat)
+- [ ] `lesbian-night-kamp` — Lesbian Night (Kamp, 3rd Fri), in Appendix C · `sapphic`
+- [ ] `judy` — Judy (Queer/Bar, 4th Sun)
+- [ ] `qu-art` — Qu-Art sober artists (PUSH/PULL, last Fri) · `sober`
+- [ ] `out-in-tech-happy-hour` — Out in Tech happy hour (Rough & Tumble, 2nd Wed)
+- [ ] `another-gay-social-club` — Another Gay Social Club (2nd Mon + last Fri): find where it organizes now
+- [ ] `rainbow-elder-play-and-connect` — Rainbow Elder Play & Connect (Crossroads, 3rd Sat) · `elders`
+- [ ] `vala-queer-figure-drawing` — VALA queer figure drawing (Redmond, 3rd Sun)
+- [ ] `queer-dharma` — Queer Dharma (1st/3rd Mon): GD9's research couldn't confirm it
+
+#### 7.4 The climb-night rotation (`sports`, `jock`; Queer Mountaineers runs every gym's night, so it is the source)
+- [ ] `queer-climb-vertical-world-north` — Vertical World North (1st Thu): its site lists no queer night
+- [ ] `queer-climb-uplift` — Uplift (2nd Mon): its page shows only a stale date
+- [ ] `queer-climb-nora` — Climb NORA (2nd Fri)
+- [ ] `queer-climb-castle` — Castle (3rd Mon)
+- [ ] `queer-climb-sbp-poplar` — SBP Poplar (3rd Thu)
+- [ ] `queer-climb-half-moon` — Half Moon (every Tue; Queer Mountaineers on the 4th Tue)
+- [ ] `queer-climb-edgeworks` — Edgeworks (2nd Wed)
+
+#### 7.5 Tests
+- [ ] `registry_data_test.cpp`: `RegistryDataTest.EverySeriesIsEnteredOrLeftOut`, over the slugs above.
+- [ ] `RegistryDataTest.SeriesSayWhenAndWhat`: every entered series has a `cadence_text` and at least one category.
+
+#### 7.6 Walkthrough
+On a blank seeded database, signed out. Before starting, run the test helper's `load_registry`.
+
+**Part A: the regular nights**
+- A1. Open `/events/series`.
+  - Expect: "Recurring events" lists the series by title, each with when and where.
+- A2. Open one of them.
+  - Expect: It shows its cadence, its venue as a link, and "Verified" with this month.
+- A3. Click its venue.
+  - Expect: The venue's guide page opens.
+**Part B: no invented dates**
+- B1. Open `/events`.
+  - Expect: No events are listed: a series creates none.
+**Part C: at phone size (390×844)**
+- C1. Open `/events/series`.
+  - Expect: Titles and times wrap, with no sideways scrolling.
+
+#### 7.7 Decisions
+- The skeleton is seeded now (setting: none, was OQ3).
+- A series that can't be shown to run is left out, not entered as `unverified` (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*RegistryData*` passes. The tests cover the file check and 7.5's lists.
+- C3 *(judge, hard)* For every entered series, `note` names the dated listing that shows it runs, and the cadence matches it.
+- C4 *(judge)* The corrections callout is applied: Half Moon is Tuesday, Edgeworks is there if confirmed, and Caliente is entered only with a source.
+- C5 *(command)* The latest walkthrough run's Expects all held.
+- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+### Phase 8 — Recovery, faith, social, Eastside and Pride organizations
+
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 2
+
+The other 26 organizations: the wholesome layer no queer calendar carries. After it loads, `/guide/orgs` covers every kind, and the Eastside is there in its own right. *(Split from Phase 5: the two together are about 88 rows.)*
+
+#### 8.1 The research and the file
+- [ ] Every row below is in `data/registry/organizations-social.json`, under `organizations`, or in that file's `left_out` with its reason. The slugs are fixed: if a place has a new name, keep the slug here and use the new `name`.
+- [ ] Follow **The research rule** and **What a row is** under Design pin-downs. Each row has `verified_on`, `sources` and `note`, or is `unverified` with a note.
+- [ ] The text beside a slug is the July research, a lead and not a fact. Correct it from the source.
+- [ ] **Fields:** as Phase 5's, in the same format.
+- [ ] **Recovery meetings give no times.** They change, and the AA intergroup keeps the list, so the row says what the meeting is and links the finder.
+- [ ] An organization whose only home is a Meetup page: open the page by hand-paced reading, never a script that walks the group's events.
+
+#### 8.2 Recovery, faith and professional
+- [ ] `gay-men-in-recovery-aa` — Gay Men in Recovery AA (`sober`; its url is seattleaa.org's finder, and the text names the Meeting Guide app, for times)
+- [ ] `gay-and-lesbian-beginners-aa` — Gay & Lesbian Beginners AA (`sober`; the same)
+- [ ] `queer-grief-club` — Queer Grief Club (virtual)
+- [ ] `queer-dharma` — Queer Dharma (Shambhala, 1st/3rd Mon · `faith`): GD9's research couldn't confirm it
+- [ ] `out-in-tech-seattle` — Out in Tech Seattle
+- [ ] `seattle-queer-in-tech` — Seattle Queer in Tech
+- [ ] `lesbians-who-tech` — Lesbians Who Tech (`sapphic`)
+- [ ] `gsba` — GSBA (`professional`)
+
+#### 8.3 Social groups (`social-meetup`)
+- [ ] `another-gay-social-club` — Another Gay Social Club (~3,900 members; likely the "Gay People in Seattle gatherings"). Its Meetup group was gone on 11/1: find where it organizes now
+- [ ] `seattle-queer-and-ally-hiking` — Seattle Queer & Ally Hiking: no events since 1/31/2026
+- [ ] `seattle-gaymers` — Seattle Gaymers (`geek`)
+- [ ] `queer-geek` — Queer Geek! (`geek`)
+- [ ] `west-seattle-lgbt` — West Seattle LGBT+
+- [ ] `banter-date` — Banter Date
+- [ ] `aces-and-aros` — Aces & Aros
+
+#### 8.4 The Eastside, first-class
+- [ ] `eastside-lgbtq-happy-hour` — Monthly Eastside LGBTQ+ Happy Hour
+- [ ] `east-king-county-all-ages-meetup` — East King County LGBTQ+ All Ages Meetup
+- [ ] `rainbow-elder-play-and-connect` — Rainbow Elder Play & Connect (`elders`)
+- [ ] `rainbow-on-the-eastside` — Rainbow on the Eastside (annual, August)
+- [ ] `eastside-qtpoc-collective` — Eastside QTPOC Collective (Together Center, Redmond · `qtpoc`)
+
+#### 8.5 Pride organizations
+- [ ] `seattle-pride` — Seattle Pride
+- [ ] `pnw-black-pride` — PNW Black Pride (`bipoc`)
+- [ ] `burien-pride` — Burien Pride
+- [ ] `alki-beach-pride` — Alki Beach Pride
+- [ ] `white-center-pride` — White Center Pride
+
+#### 8.6 Sex-positive (`adult` true)
+- [ ] `pan-eros-foundation` — Pan Eros Foundation / Seattle Erotic Art Festival
+
+#### 8.7 Tests
+- [ ] `registry_data_test.cpp`: `RegistryDataTest.EveryPhaseEightOrganizationIsEnteredOrLeftOut`, over the slugs above.
+- [ ] `RegistryDataTest.PanErosIsGated`: when entered, `adult` is true.
+- [ ] `RegistryDataTest.RecoveryRowsGiveNoTimes`: every entered `recovery` organization has an empty `meeting_cadence_text`.
+
+#### 8.8 Walkthrough
+On a blank seeded database, signed out. Before starting, run the test helper's `load_registry`.
+
+**Part A: the other ways in**
+- A1. Open `/guide/orgs` and click **Recovery**.
+  - Expect: The recovery groups are listed.
+- A2. Open one.
+  - Expect: It has no meeting time, and **How to join** links the meeting finder.
+- A3. Go back, click **Recovery** again to clear it, and set **Neighborhood** to "Redmond".
+  - Expect: The Eastside QTPOC Collective is listed, if it was entered.
+**Part B: the 18+ gate**
+- B1. Open `/guide/orgs/pan-eros-foundation`.
+  - Expect: "18+ section", and none of the organization's details.
+**Part C: at phone size (390×844)**
+- C1. Open `/guide/orgs?kind=social-meetup`.
+  - Expect: The cards fit with no sideways scrolling.
+
+#### 8.9 Decisions
+- Recovery groups list no times (setting: none, GD8's decision taken here too).
+- A Meetup-only group is a real listing when its page shows recent activity (setting: none, an engineering choice).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* `communityfinder_tests --gtest_filter=*RegistryData*` passes. The tests cover the file check and 8.7's lists.
+- C3 *(judge, hard)* On ten rows picked at random, `note` and `sources` support that the group is meeting now; a group with no sign of activity in the last 60 days is not entered as `open`.
+- C4 *(judge)* No row names or hints at a private person as a member of any group.
+- C5 *(command)* The latest walkthrough run's Expects all held.
+- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+
+# Your steps
+
+1. **Load it on your own machine**, into a database with no sample data: `communityfinder_database_helper --check_registry=`, then `--load_registry=`. The report ends with the draft pages to read.
+2. **Read each hand-over's "Needs a person" list.** These are the rows a web page couldn't settle: a phone call, a visit, or someone you know. Correct them at `/admin/edit/…` (**Mark verified now**), and tell the next session so the file gets the fix too.
+3. **Read the venue profiles before you load them on the live site** (`data/registry/venues.json`, listed in Phase 4's hand-over). Venue profiles, like every listing, have no draft state, so a load puts them on the site at once. Say what you'd change about any bar you know at sign-off. On the live site, do this after `PL2`'s first deploy, and never load sample data there.
+4. **Enter Knotty Yoga when it opens to the public**, by the same rules as everyone else (OQ7).
+5. **When the last phase is loaded on the live site**, tick the outline's rows "GD4a done" (Phases 3 and 7) and "GD4b done" (Phases 4, 5, 6 and 8).
 
 # Open Questions
 
-*(Numbered for inline answers; recommendations included so "agreed" suffices.)*
+*(None is waiting on you. Each was unanswered, so its recommendation is taken as the decision, 12/22/2026. Write under any of them to overrule it.)*
 
-1. **Type it all in by hand, or load it from files?** The outline says "via admin CRUD," which works, but this is roughly 250 rows, and the editor is one form per row. The alternative (§3) is a small loader: the rows live in JSON files in the repo, the database helper adds any whose slug isn't there yet, and nothing existing is ever overwritten. Its upsides: entries get reviewed in a pull request like code, a fresh database can be refilled in seconds, and several people can prepare batches at once without stepping on each other. Its downsides: a day of code, and two places a row could be edited. The fix for that is "files for the first load, the admin editor after that." *Rec: build the loader. Hand entry stays fine for one-off additions.*
+1. **Type it all in by hand, or load it from files?** The outline says "via admin CRUD," which works, but this is roughly 250 rows, and the editor is one form per row. The alternative is a small loader: the rows live in JSON files in the repo, the database helper adds any whose slug isn't there yet, and nothing existing is ever overwritten. Its upsides: entries get reviewed like code, a fresh database can be refilled in seconds, and several batches can be prepared at once without stepping on each other. Its downsides: a day of code, and two places a row could be edited. The fix for that is "files for the first load, the admin editor after that." *Rec: build the loader. Hand entry stays fine for one-off additions.*
+	- **Decided by default (12/22/2026):** as recommended. It's Phase 2, and it carries the content buckets' pages too.
 2. **Who enters venue rows?** `venues` is Stream A's table, but every guide venue needs a venue row plus a profile, and the editor shows them together. *Rec: Stream B enters venues together with their profiles. Stream A's sources then pick from the list. Contract 2 is about who edits which code files, not who types data.*
-3. **Seed the recurring-series skeleton now?** The outline's GD4a mentions only the ~40 sources. But scene pages and the series index are empty until series exist, and Appendix C already lists about 35 regular nights. *Rec: yes, as §4.8. Each series is verified like any listing, so the stale ones get dropped, not entered.*
+	- **Decided by default (12/22/2026):** a venue and its profile are one row in the file (Phase 4), and sources and series come after.
+3. **Seed the recurring-series skeleton now?** The outline's GD4a mentions only the ~40 sources. But scene pages and the series index are empty until series exist, and Appendix C already lists about 35 regular nights. *Rec: yes. Each series is verified like any listing, so the stale ones get dropped, not entered.*
+	- **Decided by default (12/22/2026):** yes, as Phase 7.
 4. **What about appendix entries we can't confirm?** Some are marked UNVERIFIED (Supernova's queer status, the Center for Sex Positive Culture's closure), and others may simply have gone quiet. *Rec: if it might not exist, leave it out and note why. If it clearly exists but we can't confirm the details, enter it as `unverified` with a note. GD1 says `unverified` should be rare and temporary.*
+	- **Decided by default (12/22/2026):** as recommended, with `left_out` recording each one that's dropped.
 5. **"Indefinite pause" isn't one of GD1's statuses.** Three Dollar Bill Cinema cancelled its 2026 festivals but still exists. The choices are `seasonal` (alive but dormant) or `open` with the pause in the description. *Rec: `seasonal`, with the pause dated in the description. It renders the "Seasonal" marker, which is honest without calling it closed.*
-6. **Keep sample data and real data apart.** EV2 §6's `--populate_sample_data` fills a database with made-up listings. Mixing those with real ones on a database that later goes live would be embarrassing. *Rec: the loader refuses to run on a database that has the sample source in it. The production database is never given sample data.*
+	- **Decided by default (12/22/2026):** `seasonal`, with the dated pause.
+6. **Keep sample data and real data apart.** `--populate_sample_data` fills a database with made-up listings. Mixing those with real ones on a database that later goes live would be embarrassing. *Rec: the loader refuses to run on a database that has the sample source in it. The production database is never given sample data.*
+	- **Decided by default (12/22/2026):** as recommended (Phase 2).
 7. **Knotty Yoga's own listing.** GD1 §8.3 says it's listed under the same rules as everyone else. *Rec: enter it when it opens to the public, by those rules: real, operating and verifiable. That keeps the founded-by relationship in the footer and About page, never in the registry.*
+	- **Decided by default (12/22/2026):** as recommended (Your steps).
+
+One thing to know rather than decide: GD1 §5 says only a human act sets "Verified". Here a session's reading of the source that day sets it, because nobody could check 280 rows by hand. If you'd rather it didn't, say so before Phase 3 starts: the loader would leave the stamp empty and every page would say "Not yet verified".
 
 # Change Log
 
+- **12/22/2026 (v0.2.0)** — Recut into eight phases for the pipeline:
+	- the dropdown slice shrank to Manage Data, because AD1's editors already show dropdowns;
+	- the optional loader became Phase 2, with its full file format, checker, commands and tests. It also loads guide pages as drafts. The files moved from the repo's root to `server/communityfinder_server/data`, which the build container can see;
+	- the entry runbook and its claim lines became the research rule, and a dropped row is recorded in `left_out`;
+	- the series (Phase 7) and the second half of the organizations (Phase 8) are split off, because Phases 3 and 5 were too big for one session;
+	- rows added: GD9's groups (Phase 5) and series (Phase 3), EV6's feed sources, Pony's Instagram as its own source, and the names in the appendix that the first list missed;
+	- the seven open questions take their recommendations.
 - **11/1/2026 (v0.1.2)** — Added §6.9, which points at GD9 §3's new organization rows (parenting, faith and secular, 40+) from GD9's 11/1 research.
 - **11/1/2026 (v0.1.1)** — §4 picks up the 11/1 feed research from [[Bucket EV6 — Structured feed import]]: set `feed_format` where a feed exists. Plus a corrections callout covering:
 	- the hijacked Neighbours and Great American Casino domains (the casino closed 11/1);

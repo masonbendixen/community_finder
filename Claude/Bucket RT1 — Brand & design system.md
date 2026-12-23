@@ -386,8 +386,8 @@ On a blank slot database with the test helper's `populate_sample_data`. Start si
   - Expect: Both pages have the same header band, heading style and card shape as the home page.
 - A2. Open `/guide/venues`, then the first venue.
   - Expect: The chips and buttons look the same as on the event's page.
-- A3. Open `/events?q=zzzz`, or type `zzzz` in the events search.
-  - Expect: A message says nothing matched, with a way to clear the search.
+- A3. Open `/events` and pick filters that share no event.
+  - Expect: A message says nothing matched, in the shared empty-state style.
 **Part B: keyboard only**
 - B1. Open `/` and press Tab once.
   - Expect: **Skip to content** appears.

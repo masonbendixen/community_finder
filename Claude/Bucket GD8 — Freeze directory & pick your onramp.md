@@ -12,7 +12,7 @@ tags:
 
 **Track:** GD — Guide & content · **Size:** 2 pipeline phases: the chooser (client only), then the content.
 
-**Needs:** GD2 + GD3 (done) · for the content, the loader (`GD4 2`), the page checker (`GD5 4`), and the organizations, venues and series the pages name (`GD4 4`, `GD4 5`, `GD4 7`, `GD4 8`).
+**Needs:** GD2 + GD3 (done) · for the content, the loader (`GD4 1`), the page checker (`GD4 1`), and the organizations, venues and series the pages name (`GD4 2`, `GD4 3`, `GD4 2`, `GD4 3`).
 
 **Feeds:**
 - the brand's namesake promise, "past the Freeze, into community";
@@ -37,7 +37,7 @@ From [[Brainstorming on the website]] Pillar 4:
 # Status
 
 - **Built:** the organization directory, the series pages and the `freeze` section these build on (GD3). Nothing of this bucket's own.
-- **Left:** Phase 1, the chooser, which can start once the slot works (`PL5 1`). Phase 2, twelve pages, which waits for GD4's rows.
+- **Left:** Phase 1, the chooser, which can start once the slot works (`PL5 1`). Phase 1, twelve pages, which waits for GD4's rows.
 - **Waits on Mason:** nothing before the build. Afterwards: read and publish the twelve drafts, and find people who've been for the "Your first time" notes.
 
 # Where this content lives
@@ -48,7 +48,7 @@ From [[Brainstorming on the website]] Pillar 4:
 | One page per onramp | `guide_pages`, `section = 'freeze'`, slug `onramp-<name>` | `/guide/pages/onramp-<name>`, and as the chooser's results |
 | The chooser | client code only (Phase 1) | `/guide/onramp` |
 
-Every page starts as a file, `server/communityfinder_server/data/content/freeze/<slug>.md`, and loads as a draft (GD4 Phase 2 has the format). Once it's in a database, that copy is the real one, and later changes are made in the admin portal.
+Every page starts as a file, `server/communityfinder_server/data/content/freeze/<slug>.md`, and loads as a draft (GD4 Phase 1 has the format). Once it's in a database, that copy is the real one, and later changes are made in the admin portal.
 
 # Scope
 
@@ -62,7 +62,7 @@ Every page starts as a file, `server/communityfinder_server/data/content/freeze/
 
 # Design pin-downs
 
-- **The chooser never links to a page that isn't there.** It reads which `freeze` pages are published and offers a directory link in place of a missing one. So Phase 1 can ship before Phase 2, and pages can be published one at a time.
+- **The chooser never links to a page that isn't there.** It reads which `freeze` pages are published and offers a directory link in place of a missing one. So Phase 1 can ship before Phase 1, and pages can be published one at a time.
 - **What an onramp page says**, 250–500 words:
 	1. **Who this is for**, in one line;
 	2. **Two or three matched recurring groups**, each with what they do, when, where and how to start, linking the organization's page;
@@ -74,10 +74,17 @@ Every page starts as a file, `server/communityfinder_server/data/content/freeze/
 
 # Implementation plan
 
-### Phase 1 — The onramp chooser
+### Phase 1 — The onramp chooser and the Freeze hub
 
-**Touches:** repos: communityfinder · hot files: guide.routes.ts (adds) · migration: none · depends on: PL5 1
+**Touches:** repos: communityfinder · hot files: guide.routes.ts (adds) · migration: none · depends on: GD4 2, GD4 3
 
+A chooser that suggests a first thing to try, and the pages it leads to.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. The onramp chooser
+2. The Freeze hub, two articles and nine onramp pages
+
+#### Slice 1 — The onramp chooser
 A visitor to `/guide/onramp` says what sounds fun and gets one to three onramps, each with the next few matching events. It is client code only and keeps nothing: the answers live in the address. It works before any onramp page is published, by pointing at the directory instead. There is no setting.
 
 #### 1.1 The catalog (`ui/src/app/pages/guide/onramp/onramp-catalog.ts`)
@@ -131,8 +138,50 @@ A visitor to `/guide/onramp` says what sounds fun and gets one to three onramps,
 - [ ] `guide-home.spec.ts` and `section-index.spec.ts`: the new links.
 - [ ] `ng build` passes in all three configurations. The hand-over gives the guide chunk's size before and after.
 
-#### 1.7 Walkthrough
-On a blank seeded database, with the test helper's `populate_sample_data` run first. The sample has no onramp pages, so the unpublished case comes first. A signed-out window, and Mason's window signed in as the first seeded administrator.
+#### Slice 2 — The Freeze hub, two articles and nine onramp pages
+Twelve pages in section `freeze`: why the Freeze is real and what beats it, when to sign up for things, how to volunteer, and one page for each onramp. Each is a Markdown file that loads as a draft. After they're published, the chooser's cards link to them. The session researches the web by GD4's research rule, and names only groups that are meeting now.
+
+#### 1.7 Every page
+- [ ] Files: `data/content/freeze/{slug}.md`, tier `annual`, `adult` false. The rules row for each is in `data/content_rules/gd8-2.json`, and its evidence is in `data/content_evidence/{slug}.json` (`GD4 1` has both formats).
+- [ ] Each group is linked to its `/guide/orgs/…` page and each regular night to its `/events/series/…` page, when GD4 entered it. One that GD4 left out is not named unless this session confirms it, and then its row is added to the registry too.
+- [ ] A group that can't be confirmed as meeting now is left off the page and listed under `needs_a_person` in the page's evidence file, which `check_registry` prints and the hand-over repeats.
+- [ ] A link to a page that isn't written yet goes in `wants_links`, not the text.
+- [ ] **Links that were waiting for these pages are added**, each in the other page's own text, and taken out of its `wants_links`, when that page's file exists: `jock` → `onramp-sporty`; `sober` and `new-to-sober` → `onramp-sober`; `elders`, `new-to-out-later` and `new-to-single` → `onramp-40-plus`; `eastside-honestly` → `onramp-eastside`; `new-to-seattle`, `first-90-days` and `new-to-gay-community` → `beat-the-freeze`; the `start-where-you-are` hub → `/guide/onramp`. `check_registry`'s "Links waiting for a page that now exists" list names none of these twelve pages afterwards.
+- [ ] No page has a "Your first time" section. The hand-over lists, for each onramp, what someone who has been should add: what to expect, what to bring, who says hello.
+- [ ] No page says "circle" for CM4's feature; the word is "crew", and no page promises it.
+- [ ] No quote is made up, no price or date appears without its month and year, and no page ranks groups.
+
+#### 1.8 The hub and the articles
+- [ ] **"Beating the Seattle Freeze"** (`beat-the-freeze`), the hub:
+	- it's real (cite UW Psychiatry and one or two news pieces, dated);
+	- why one-off events don't fix it and recurring groups do;
+	- **"pick one thing and show up three times"**;
+	- summer is the joining season, though most leagues also run fall and winter seasons;
+	- **"Pick your onramp →"** to `/guide/onramp`, near the top;
+	- links to the nine onramp pages and to the organization directory by kind.
+- [ ] **"When to sign up: the joining calendar"** (`joining-calendar`). Month by month: when each league's registration opens (softball, kickball, soccer, flag football, hockey, swim), chorus auditions, climb-night rotations, and the big volunteer moments (Pride in June, Dining Out For Life, the AIDS Walk; check both months). Every date comes from the organization's own page. Where only last year's date is published, say "last year: March 2026". `refresh_first` says to re-check it each January.
+- [ ] **"Volunteering"** (`volunteer-seattle`): VolunQueers, Lambert House, GenPride, Seattle Pride's volunteer corps, Dining Out For Life, the Center. Volunteering is the most reliable Freeze-breaker for people who don't want to play a sport. Give each one's own sign-up page.
+
+#### 1.9 The nine onramps (250–500 words each, in the shape under Design pin-downs)
+- [ ] `onramp-sporty`: Frontrunners' Monday mini-run (the brainstorm's perfect example), OutLoud's kickball and dodgeball (no skill needed), ORCA swim and climb nights. Scene `jock`.
+- [ ] `onramp-arty`: the choruses (Seattle Men's Chorus, Rainbow City Performing Arts; audition seasons), queer figure drawing, Jet City Improv, Charlie's book clubs.
+- [ ] `onramp-nerdy`: Seattle Gaymers, Board Gayme Night at Stoup, Queer Geek!, Phoenix Comics, trivia nights. Scene `geek`. Gaymers' Meetup group was "not found" on 11/1, so find where it organizes now.
+- [ ] `onramp-sober`: gay AA (Gay Men in Recovery; Gay & Lesbian Beginners), linking seattleaa.org's meeting finder and naming the Meeting Guide app for current times, with no times listed; Qu-Art's sober artists' night; sober-friendly socials. Scene `sober`. `wants_links`: GD9's `new-to-sober`.
+- [ ] `onramp-outdoorsy`: OutVentures, Queer Mountaineers (the queer night at every climbing gym, the strongest entry point here), SkiBuddies, and Seattle Queer & Ally Hiking only if it's active: its Meetup had no events after 1/31/2026. **Different Spokes is out**: there's no Seattle club now.
+- [ ] `onramp-40-plus`: GenPride, Rainbow Elder Play & Connect, the choruses (a famously multigenerational onramp), Banter Date's age-segmented socials, and Mature Friends (a 40+ club, \$40 a year when GD9 checked in November 2026; its calendar was full). Scene `elders`. `wants_links`: GD9's `new-to-out-later`. Leave out Seattle Prime Timers unless a source shows it's active: its site's certificate has expired.
+- [ ] `onramp-bipoc`: PNW Black Pride's The Gathering, Entre Hermanos, UTOPIA WA, Eastside QTPOC Collective, Beardslee Latin Night. Organizers credited by name as they bill themselves; labels as the organizers use them. Scene `bipoc`.
+- [ ] `onramp-new-in-town`: Another Gay Social Club's monthly socials (its Meetup group returned "not found" on 11/1, so find where it organizes now), the two lowest-barrier sports, one volunteer shift. `wants_links`: GD7's `first-90-days`.
+- [ ] `onramp-eastside`: the monthly Eastside LGBTQ+ Happy Hour, the East King County All Ages Meetup, VALA figure drawing in Redmond, Rainbow on the Eastside, Eastside QTPOC Collective, and the 2 Line to Capitol Hill for the rest. `wants_links`: GD7's `eastside-honestly`.
+
+#### 1.10 Tests
+- [ ] The rules row for each page sets its `section`, its scene tag where one is named above, `words` (250–500 for an onramp, 400–900 for the hub and articles), its `must_link` (`/guide/onramp` and all nine onramps for the hub), and `must_not_say` ("your first time", "circle"; "Different Spokes" for `onramp-outdoorsy`).
+- [ ] `ContentPagesTest.EveryShippedPagePassesItsRules` and `RegistryDataTest.TheRepoFilesAreGood` pass over all twelve.
+- [ ] A test, `ContentPagesTest.EveryOnrampHasItsPage`, holds the nine slugs of `onramp-catalog.ts` and checks that each has a file in `content/freeze`.
+
+#### 1.11 Walkthrough
+One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
+
+**Slice 1: The onramp chooser.** On a blank seeded database, with the test helper's `populate_sample_data` run first. The sample has no onramp pages, so the unpublished case comes first. A signed-out window, and Mason's window signed in as the first seeded administrator.
 
 **Part A: picking an onramp, signed out**
 - A1. Open `/guide` and click **Pick your onramp**.
@@ -158,99 +207,48 @@ On a blank seeded database, with the test helper's `populate_sample_data` run fi
 - C1. Open `/guide/onramp?fun=sporty,nerdy&also=new`.
   - Expect: Three cards, one under the other, with no sideways scrolling.
 
-#### 1.8 Decisions
+**Slice 2: The Freeze hub, two articles and nine onramp pages.** On a blank seeded database. Before starting, run the test helper's `load_registry`. A signed-out window, and Mason's window signed in as the first seeded administrator.
+
+**Part D: drafts**
+- D1. In Mason's window, open `/admin/edit/guide-pages` and search for "onramp".
+  - Expect: Nine pages, each saying "Freeze · Draft".
+- D2. Open `/guide/pages/onramp-sporty`.
+  - Expect: "Curator preview: this page isn't published.", and the page's text with its groups linked.
+- D3. In the signed-out window, open `/guide/onramp?fun=sporty`.
+  - Expect: "Browse sports leagues →", and no **Read the onramp →**.
+**Part E: published**
+- E1. Run `--command=publish-page --slug=…` for `beat-the-freeze` and each of the nine onramps. In the signed-out window, reload.
+  - Expect: **Read the onramp →**, and it opens the sporty page.
+- E2. Open `/guide/sections/freeze`, then "Beating the Seattle Freeze".
+  - Expect: The hub links the chooser and nine onramps, and "Verified" shows this month.
+- E3. Click three of the hub's onramp links, and one group on each page.
+  - Expect: Every link opens a page.
+- E4. Open `/guide/pages/joining-calendar`.
+  - Expect: "Page not found": it's still a draft.
+**Part F: at phone size (390×844)**
+- F1. In Mason's window, open `/guide/pages/joining-calendar`.
+  - Expect: The months read top to bottom with no sideways scrolling.
+
+#### 1.12 Decisions
 - Hand-picked pages and a client-only chooser, not a matching engine (setting: none, an engineering choice; OQ1).
 - Nobody's answers are counted or kept (setting: none, the site's privacy posture; OQ3).
 - Three cards at most, four events a card (setting: none, an engineering choice).
 - A missing page falls back to a directory link, so nothing has to be published in one go (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `npm test -- --watch=false` passes in `ui`, including `onramp-page.spec.ts`. The specs cover 1.6's list.
-- C3 *(judge, hard)* The chooser stores and sends nothing about the visitor's answers: no storage, cookie, log or request carries them, apart from the event read's own category or scene.
-- C4 *(judge, hard)* No path through the page links to a guide page that isn't published, including when a read fails.
-- C5 *(command)* The latest walkthrough run's Expects all held.
-- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 2 — The Freeze hub, two articles and nine onramp pages
-
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 4, GD4 5, GD4 7, GD4 8, GD5 4, GD8 1
-
-Twelve pages in section `freeze`: why the Freeze is real and what beats it, when to sign up for things, how to volunteer, and one page for each onramp. Each is a Markdown file that loads as a draft. After they're published, the chooser's cards link to them. The session researches the web by GD4's research rule, and names only groups that are meeting now.
-
-#### 2.1 Every page
-- [ ] Files: `data/content/freeze/{slug}.md`, tier `annual`, `adult` false. The rules row for each is in `data/content_rules/gd8-2.json`, and its evidence is in `data/content_evidence/{slug}.json` (`GD5 4` has both formats).
-- [ ] Each group is linked to its `/guide/orgs/…` page and each regular night to its `/events/series/…` page, when GD4 entered it. One that GD4 left out is not named unless this session confirms it, and then its row is added to the registry too.
-- [ ] A group that can't be confirmed as meeting now is left off the page and listed under `needs_a_person` in the page's evidence file, which `check_registry` prints and the hand-over repeats.
-- [ ] A link to a page that isn't written yet goes in `wants_links`, not the text.
-- [ ] **Links that were waiting for these pages are added**, each in the other page's own text, and taken out of its `wants_links`, when that page's file exists: `jock` → `onramp-sporty`; `sober` and `new-to-sober` → `onramp-sober`; `elders`, `new-to-out-later` and `new-to-single` → `onramp-40-plus`; `eastside-honestly` → `onramp-eastside`; `new-to-seattle`, `first-90-days` and `new-to-gay-community` → `beat-the-freeze`; the `start-where-you-are` hub → `/guide/onramp`. `check_registry`'s "Links waiting for a page that now exists" list names none of these twelve pages afterwards.
-- [ ] No page has a "Your first time" section. The hand-over lists, for each onramp, what someone who has been should add: what to expect, what to bring, who says hello.
-- [ ] No page says "circle" for CM4's feature; the word is "crew", and no page promises it.
-- [ ] No quote is made up, no price or date appears without its month and year, and no page ranks groups.
-
-#### 2.2 The hub and the articles
-- [ ] **"Beating the Seattle Freeze"** (`beat-the-freeze`), the hub:
-	- it's real (cite UW Psychiatry and one or two news pieces, dated);
-	- why one-off events don't fix it and recurring groups do;
-	- **"pick one thing and show up three times"**;
-	- summer is the joining season, though most leagues also run fall and winter seasons;
-	- **"Pick your onramp →"** to `/guide/onramp`, near the top;
-	- links to the nine onramp pages and to the organization directory by kind.
-- [ ] **"When to sign up: the joining calendar"** (`joining-calendar`). Month by month: when each league's registration opens (softball, kickball, soccer, flag football, hockey, swim), chorus auditions, climb-night rotations, and the big volunteer moments (Pride in June, Dining Out For Life, the AIDS Walk; check both months). Every date comes from the organization's own page. Where only last year's date is published, say "last year: March 2026". `refresh_first` says to re-check it each January.
-- [ ] **"Volunteering"** (`volunteer-seattle`): VolunQueers, Lambert House, GenPride, Seattle Pride's volunteer corps, Dining Out For Life, the Center. Volunteering is the most reliable Freeze-breaker for people who don't want to play a sport. Give each one's own sign-up page.
-
-#### 2.3 The nine onramps (250–500 words each, in the shape under Design pin-downs)
-- [ ] `onramp-sporty`: Frontrunners' Monday mini-run (the brainstorm's perfect example), OutLoud's kickball and dodgeball (no skill needed), ORCA swim and climb nights. Scene `jock`.
-- [ ] `onramp-arty`: the choruses (Seattle Men's Chorus, Rainbow City Performing Arts; audition seasons), queer figure drawing, Jet City Improv, Charlie's book clubs.
-- [ ] `onramp-nerdy`: Seattle Gaymers, Board Gayme Night at Stoup, Queer Geek!, Phoenix Comics, trivia nights. Scene `geek`. Gaymers' Meetup group was "not found" on 11/1, so find where it organizes now.
-- [ ] `onramp-sober`: gay AA (Gay Men in Recovery; Gay & Lesbian Beginners), linking seattleaa.org's meeting finder and naming the Meeting Guide app for current times, with no times listed; Qu-Art's sober artists' night; sober-friendly socials. Scene `sober`. `wants_links`: GD9's `new-to-sober`.
-- [ ] `onramp-outdoorsy`: OutVentures, Queer Mountaineers (the queer night at every climbing gym, the strongest entry point here), SkiBuddies, and Seattle Queer & Ally Hiking only if it's active: its Meetup had no events after 1/31/2026. **Different Spokes is out**: there's no Seattle club now.
-- [ ] `onramp-40-plus`: GenPride, Rainbow Elder Play & Connect, the choruses (a famously multigenerational onramp), Banter Date's age-segmented socials, and Mature Friends (a 40+ club, \$40 a year when GD9 checked in November 2026; its calendar was full). Scene `elders`. `wants_links`: GD9's `new-to-out-later`. Leave out Seattle Prime Timers unless a source shows it's active: its site's certificate has expired.
-- [ ] `onramp-bipoc`: PNW Black Pride's The Gathering, Entre Hermanos, UTOPIA WA, Eastside QTPOC Collective, Beardslee Latin Night. Organizers credited by name as they bill themselves; labels as the organizers use them. Scene `bipoc`.
-- [ ] `onramp-new-in-town`: Another Gay Social Club's monthly socials (its Meetup group returned "not found" on 11/1, so find where it organizes now), the two lowest-barrier sports, one volunteer shift. `wants_links`: GD7's `first-90-days`.
-- [ ] `onramp-eastside`: the monthly Eastside LGBTQ+ Happy Hour, the East King County All Ages Meetup, VALA figure drawing in Redmond, Rainbow on the Eastside, Eastside QTPOC Collective, and the 2 Line to Capitol Hill for the rest. `wants_links`: GD7's `eastside-honestly`.
-
-#### 2.4 Tests
-- [ ] The rules row for each page sets its `section`, its scene tag where one is named above, `words` (250–500 for an onramp, 400–900 for the hub and articles), its `must_link` (`/guide/onramp` and all nine onramps for the hub), and `must_not_say` ("your first time", "circle"; "Different Spokes" for `onramp-outdoorsy`).
-- [ ] `ContentPagesTest.EveryShippedPagePassesItsRules` and `RegistryDataTest.TheRepoFilesAreGood` pass over all twelve.
-- [ ] A test, `ContentPagesTest.EveryOnrampHasItsPage`, holds the nine slugs of `onramp-catalog.ts` and checks that each has a file in `content/freeze`.
-
-#### 2.5 Walkthrough
-On a blank seeded database. Before starting, run the test helper's `load_registry`. A signed-out window, and Mason's window signed in as the first seeded administrator.
-
-**Part A: drafts**
-- A1. In Mason's window, open `/admin/edit/guide-pages` and search for "onramp".
-  - Expect: Nine pages, each saying "Freeze · Draft".
-- A2. Open `/guide/pages/onramp-sporty`.
-  - Expect: "Curator preview: this page isn't published.", and the page's text with its groups linked.
-- A3. In the signed-out window, open `/guide/onramp?fun=sporty`.
-  - Expect: "Browse sports leagues →", and no **Read the onramp →**.
-**Part B: published**
-- B1. Run `--command=publish-page --slug=…` for `beat-the-freeze` and each of the nine onramps. In the signed-out window, reload.
-  - Expect: **Read the onramp →**, and it opens the sporty page.
-- B2. Open `/guide/sections/freeze`, then "Beating the Seattle Freeze".
-  - Expect: The hub links the chooser and nine onramps, and "Verified" shows this month.
-- B3. Click three of the hub's onramp links, and one group on each page.
-  - Expect: Every link opens a page.
-- B4. Open `/guide/pages/joining-calendar`.
-  - Expect: "Page not found": it's still a draft.
-**Part C: at phone size (390×844)**
-- C1. In Mason's window, open `/guide/pages/joining-calendar`.
-  - Expect: The months read top to bottom with no sideways scrolling.
-
-#### 2.6 Decisions
 - All nine onramps at once (setting: none, an engineering choice; OQ2).
 - Recovery meetings are named without times, and the finder is linked (setting: none; OQ4).
 - The pages ship without "Your first time" until a person who has been writes it (setting: none, the brief's rule).
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ContentPages*:*RegistryData*` passes. The tests cover 2.4's rules and the loader's checks.
-- C3 *(judge, hard)* Every group a page names has an excerpt in its evidence file, read this week, that shows it meeting now; no first-person experience, quote, price or date is invented.
-- C4 *(judge)* Each onramp page gives a stranger one thing to do this month: a named group, how to start, and a link that works.
-- C5 *(judge)* The hand-over lists the groups left off, and what a person who has been should add to each onramp.
-- C6 *(command)* The latest walkthrough run's Expects all held.
-- C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C2 *(command)* Slice 1: `npm test -- --watch=false` passes in `ui`, including `onramp-page.spec.ts`. The specs cover 1.6's list.
+- C3 *(judge, hard)* Slice 1: The chooser stores and sends nothing about the visitor's answers: no storage, cookie, log or request carries them, apart from the event read's own category or scene.
+- C4 *(judge, hard)* Slice 1: No path through the page links to a guide page that isn't published, including when a read fails.
+- C5 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*ContentPages*:*RegistryData*` passes. The tests cover 1.10's rules and the loader's checks.
+- C6 *(judge, hard)* Slice 2: Every group a page names has an excerpt in its evidence file, read this week, that shows it meeting now; no first-person experience, quote, price or date is invented.
+- C7 *(judge)* Slice 2: Each onramp page gives a stranger one thing to do this month: a named group, how to start, and a link that works.
+- C8 *(judge)* Slice 2: The hand-over lists the groups left off, and what a person who has been should add to each onramp.
+- C9 *(command)* The latest walkthrough run's Expects all held.
+- C10 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 # Your steps
 
@@ -274,6 +272,7 @@ On a blank seeded database. Before starting, run the test helper's `load_registr
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 2 became 1. The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.2.0)** — Recut into two phases for the pipeline:
 	- the chooser comes first and works before its pages are published;
 	- the pages are Markdown files that load as drafts, replacing the vault drafts and claim lines;

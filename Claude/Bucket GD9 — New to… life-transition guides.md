@@ -13,8 +13,8 @@ tags:
 **Track:** GD — Guide & content · **Size:** M
 **Needs:**
 - GD3 (done: the `new-to` and `adult` sections, the 18+ gate, and the article page's related-listings block);
-- `GD5 4` (the page checker), `GD4 3` and `GD4 5` (the series and organizations named here);
-- `GD10 1` and `GD10 2`, for the two † lanes. They live in its section and follow its rules, including the counsel pass (GD10 OQ2).
+- `GD4 1` (the page checker), `GD4 2` and `GD4 3` (the series and organizations named here);
+- `GD10 1` and `GD10 1`, for the two † lanes. They live in its section and follow its rules, including the counsel pass (GD10 OQ2).
 
 **Feeds:**
 - GD8's onramp pages, which link the matching lane under "Related", and the "start where you are" hub GD8 names;
@@ -72,7 +72,7 @@ A page's scene tags drive GD3's related-listings block (the venues, organization
 
 # How a page is made here
 
-*This replaces the old Pool workflow (claim, refresh, draft in the vault, check, publish, look at it live). The same six steps happen, but a session does the first four. It's the same in GD5, GD6, GD7, GD9 and GD10, and `GD5 4` builds the program that checks it.*
+*This replaces the old Pool workflow (claim, refresh, draft in the vault, check, publish, look at it live). The same six steps happen, but a session does the first four. It's the same in GD5, GD6, GD7, GD9 and GD10, and `GD4 1` builds the program that checks it.*
 
 **Files.** All under `server/communityfinder_server/data/` in the repo, which is public, so a draft holds only what could be published.
 - **The page:** `content/<section>/<slug>.md`. YAML front matter, then the Markdown body. The front matter has `title`, `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `verified_on` (the day the sources were read) and `sources` (every address read).
@@ -99,7 +99,7 @@ A page's scene tags drive GD3's related-listings block (the venues, organization
 
 **The 18+ section.** A page outside it links into it only as `/guide/sections/adult`, in a paragraph of its own. `GD10 1` hides those paragraphs until you turn the section on. No other page names the address of an 18+ page or listing.
 
-**Loading.** Every page loads as a draft with the test helper's `load_registry` (GD4 Phase 2) or `communityfinder_database_helper --load_registry`. A curator reads it, then unticks **Draft** and sets **Goes public** in the admin portal's **Guide** pages. The loader only adds what's missing: once a page is in a database, that copy is the real one and later changes are made there.
+**Loading.** Every page loads as a draft with the test helper's `load_registry` (GD4 Phase 1) or `communityfinder_database_helper --load_registry`. A curator reads it, then unticks **Draft** and sets **Goes public** in the admin portal's **Guide** pages. The loader only adds what's missing: once a page is in a database, that copy is the real one and later changes are made there.
 
 **Also here:** every group named is meeting now, at the stated time and place, by its own page or calendar. Every facts-box line is re-read at its source that day and says "checked {M/D/YYYY}". "What actually changes" states common experience only as a named published source gives it, never as "we" or as an invented man's story.
 
@@ -108,7 +108,7 @@ A page's scene tags drive GD3's related-listings block (the venues, organization
 **In:** the hub · ten lane pages · the organization rows these lanes need · a way in from the guide home.
 
 **Out:**
-- entering the rest of the registry (`GD4 5`);
+- entering the rest of the registry (`GD4 3`);
 - support circles (**CM4**, gated);
 - anything for minors beyond the pointer page (GD1 §6.7);
 - counseling, legal or medical advice of any kind;
@@ -134,7 +134,7 @@ A page's scene tags drive GD3's related-listings block (the venues, organization
 
 # Rows these lanes need
 
-Groups named here that GD4's first list didn't carry. `GD4 5` enters them (organizations) and `GD4 3` the series. Phase 1 adds any that are missing. Agencies, national lines and online-only groups stay as links in the text.
+Groups named here that GD4's first list didn't carry. `GD4 3` enters them (organizations) and `GD4 2` the series. Phase 1 adds any that are missing. Agencies, national lines and online-only groups stay as links in the text.
 
 - `community-support`:
 	- Gay Fathers Association of Seattle (GFAS; confirm 2026 meetings);
@@ -148,15 +148,22 @@ Groups named here that GD4's first list didn't carry. `GD4 5` enters them (organ
 	- Sunday Assembly Seattle;
 	- Seattle Atheists / Evergreen Secular Coalition (with Cedar River Secular Society noted);
 	- Mature Friends (`elders`).
-- **Series under existing orgs** (`GD4 3`): GenPride Grief & Loss (in person and online) and GenPride Senior Men's group.
-- **Pride Across the Bridge** is in GD4's old list only as figure drawing. Its Rainbow Elder Breakfast, book club and office hours suggest PAB should be the organization, with figure drawing as one of its series. That's `GD4 5`'s call.
+- **Series under existing orgs** (`GD4 2`): GenPride Grief & Loss (in person and online) and GenPride Senior Men's group.
+- **Pride Across the Bridge** is in GD4's old list only as figure drawing. Its Rainbow Elder Breakfast, book club and office hours suggest PAB should be the organization, with figure drawing as one of its series. That's `GD4 3`'s call.
 
 # Implementation plan
 
-### Phase 1 — "Start where you are" and the first five lanes
+### Phase 1 — Life-transition guides
 
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1, GD4 3, GD4 5, GD4 7, GD4 8, GD5 4
+**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: GD10 1
 
+"Start where you are" and its ten lanes.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. "Start where you are" and the first five lanes
+2. The other five lanes
+
+#### Slice 1 — "Start where you are" and the first five lanes
 The guide home gets a **New to…** tile. Behind it a hub asks "what just changed for you?" and leads to a page for each answer. This phase writes the hub and five lanes: newly out later in life, new to a big gay community, newly single, new to non-monogamy, and new to being sober. All six load as drafts.
 
 #### 1.1 The way in (UI)
@@ -168,8 +175,8 @@ The guide home gets a **New to…** tile. Behind it a hub asks "what just change
 #### 1.2 The hub
 - [ ] **The hub page**, tier `annual`:
 	- one line on the idea: everyone here started somewhere;
-	- an entry for each mainstream lane, as a heading or list item: who it's for, then "Read →". The five below now; `GD9 2` adds the rest;
-	- the young lane's entry goes **last**, worded for a young reader and pointing to the pointer page (`GD9 2` adds it);
+	- an entry for each mainstream lane, as a heading or list item: who it's for, then "Read →". The five below now; `slice 2` adds the rest;
+	- the young lane's entry goes **last**, worded for a young reader and pointing to the pointer page (`slice 2` adds it);
 	- one plain line: "Two more lanes, sexual exploration and kink, are in the 18+ section →", linking `/guide/sections/adult`. It's a paragraph of its own, so `GD10 1`'s switch can hide it. There are no adult entries on this page (OQ3);
 	- "Just want to meet people? Pick an onramp →" (GD8's chooser) and "New to Seattle? →" (GD7).
 
@@ -246,56 +253,10 @@ Each follows "What a lane page says" above. The times, prices and names here are
 - [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
-#### 1.5 Walkthrough
-On a blank slot database. Before starting, run the test helper's `load_registry`.
-
-**Part A: the tile before anything is published**
-- A1. Signed out, open `/guide` and click **New to…**.
-  - Expect: The section opens and says it's being written.
-
-**Part B: read and publish**
-- B1. In Mason's window, sign in as the first seeded administrator. Open **Admin**, then **Guide**, search the **Pages** tab for "single" and open **Newly single after a long relationship**. Click **View its page**.
-  - Expect: "Curator preview: this page isn't published."
-  - Expect: **The facts** gives a 90-day minimum with its RCW number and a "checked" date, and ends "not advice about your situation".
-- B2. Go back, untick **Draft**, set **Goes public** to yesterday, and click **Save changes**. Then run the test helper's `publish-page` for the hub and the other four lanes.
-  - Expect: The list shows all six as "Published".
-
-**Part C: a reader, signed out**
-- C1. Open `/guide` and click **New to…**.
-  - Expect: **Start where you are** is first, then the lanes by title.
-- C2. Open the hub and click the sober lane's link.
-  - Expect: The sober page opens, and lists places to start and where to find help.
-- C3. Go back to the hub.
-  - Expect: No 18+ page is listed by name.
-
-**Part D: on a phone (390×844)**
-- D1. Open the hub at that width.
-  - Expect: The lanes read as a list without sideways scrolling.
-
-#### 1.6 Decisions
-- The tile leads to the section, with the hub first in it (setting: none, an engineering choice).
-- Every section's hub is listed first, not only this one's (setting: none, an engineering choice).
-- "What actually changes" is written from published sources until a reader has added to it (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the hub and five lanes, their headings, length, tags, tier and required words.
-- C3 *(judge, hard)* Nothing is claimed that its source doesn't say. A reader who didn't write the pages compares every factual sentence with its excerpt in `content_evidence`: each has a claim, the excerpt supports the whole claim, and the excerpt comes from the source named.
-- C4 *(judge, hard)* Nothing is faked. No page reports a visit, a feeling, a phone call or a reader's approval that didn't happen, and everything the phase couldn't confirm is in `needs_a_person` rather than on a page.
-- C5 *(judge, hard)* No counseling, legal or medical advice: every "when you need more" item is a directory, a phone line or an organization, and every legal line is what its cited section says, with its checked date.
-- C6 *(judge, hard)* Every group named as a place to start shows activity within 60 days of `verified_on` in its excerpt. One that doesn't is off the page and in `needs_a_person`.
-- C7 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
-- C8 *(command)* The UI unit tests pass, including `guide-home.spec.ts` and `section-index.spec.ts`: `npm test` in `ui`.
-- C9 *(command)* The latest walkthrough run's Expects all held.
-- C10 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 2 — The other five lanes
-
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: GD9 1, GD10 2
-
+#### Slice 2 — The other five lanes
 Newly non-religious, new to gay parenting, the two 18+ lanes (sexual exploration and kink), and a pointer page for young readers. The hub gains the three that belong on it.
 
-#### 2.1 The lanes
+#### 1.5 The lanes
 - [ ] **Newly non-religious** (`new-to-non-religious`). **Two exits, side by side:** leaving religion, or leaving a church but not the faith. Built from Findings, lane 2.
 	- **Leaving religion:**
 		- **Recovering from Religion**: a free peer line and chat, plus a free LGBTQ+-only online group on the third Sunday (next on 11/15/2026; its page lists two different times, so confirm);
@@ -366,10 +327,10 @@ Newly non-religious, new to gay parenting, the two 18+ lanes (sexual exploration
 		- no links into the 18+ section or to any `adult = true` page;
 		- no dating, app or bar content.
 
-#### 2.2 The hub's new entries
+#### 1.6 The hub's new entries
 - [ ] `start-where-you-are` lists newly non-religious and new to gay parenting with the other lanes, and the young page **last**. It names neither 18+ lane.
 
-#### 2.3 Files and checks
+#### 1.7 Files and checks
 - [ ] `content_rules/gd9-2.json` holds a row for each page, and no page in the table is missing:
 
 | Slug | Words | Tier | Tags |
@@ -380,7 +341,7 @@ Newly non-religious, new to gay parenting, the two 18+ lanes (sexual exploration
 | `new-to-kink` | 300–700 | `annual` | `leather` |
 | `new-to-out-young` | 60–250 | `semiannual` | none, ever |
 
-- [ ] The four lanes other than the young page list the same headings as Phase 1's: **What actually changes**, **Where to start**, **When you need more than a guide**, **Related**. `new-to-non-religious` and `new-to-gay-parenting` also have **The facts** and **You'll still see these listed**.
+- [ ] The four lanes other than the young page list the same headings as slice 1's: **What actually changes**, **Where to start**, **When you need more than a guide**, **Related**. `new-to-non-religious` and `new-to-gay-parenting` also have **The facts** and **You'll still see these listed**.
 - [ ] `new-to-sexual-exploration` and `new-to-kink` are section `adult` with `adult: true`. The other three aren't.
 - [ ] `new-to-gay-parenting` cites 26.26A.705, .710, .715, .740, .750, .605 and .460 where it uses them, and says the foster rule's status with a date. If DCYF's revised rule (WAC) is published by then, the page cites it and the tier becomes `annual`.
 - [ ] `new-to-out-young` has `must_link` exactly four outside addresses (Lambert House, The Trevor Project, PFLAG Seattle, 988) and `must_not_link` everything under `/guide/` and `/events`. A test asserts it has four links, no scene tags and `adult` false.
@@ -390,44 +351,78 @@ Newly non-religious, new to gay parenting, the two 18+ lanes (sexual exploration
 - [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
-#### 2.4 Walkthrough
-On a blank slot database. Before starting, run the test helper's `load_registry`, then `publish-page` for the hub and the five new lanes.
+#### 1.8 Walkthrough
+One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
 
-**Part A: signed out**
-- A1. Open `/guide/pages/start-where-you-are`.
+**Slice 1: "Start where you are" and the first five lanes.** On a blank slot database. Before starting, run the test helper's `load_registry`.
+
+**Part A: the tile before anything is published**
+- A1. Signed out, open `/guide` and click **New to…**.
+  - Expect: The section opens and says it's being written.
+
+**Part B: read and publish**
+- B1. In Mason's window, sign in as the first seeded administrator. Open **Admin**, then **Guide**, search the **Pages** tab for "single" and open **Newly single after a long relationship**. Click **View its page**.
+  - Expect: "Curator preview: this page isn't published."
+  - Expect: **The facts** gives a 90-day minimum with its RCW number and a "checked" date, and ends "not advice about your situation".
+- B2. Go back, untick **Draft**, set **Goes public** to yesterday, and click **Save changes**. Then run the test helper's `publish-page` for the hub and the other four lanes.
+  - Expect: The list shows all six as "Published".
+
+**Part C: a reader, signed out**
+- C1. Open `/guide` and click **New to…**.
+  - Expect: **Start where you are** is first, then the lanes by title.
+- C2. Open the hub and click the sober lane's link.
+  - Expect: The sober page opens, and lists places to start and where to find help.
+- C3. Go back to the hub.
+  - Expect: No 18+ page is listed by name.
+
+**Part D: on a phone (390×844)**
+- D1. Open the hub at that width.
+  - Expect: The lanes read as a list without sideways scrolling.
+
+**Slice 2: The other five lanes.** On a blank slot database. Before starting, run the test helper's `load_registry`, then `publish-page` for the hub and the five new lanes.
+
+**Part E: signed out**
+- E1. Open `/guide/pages/start-where-you-are`.
   - Expect: The young readers' entry is last, and neither 18+ lane is named.
-- A2. Click the young readers' entry.
+- E2. Click the young readers' entry.
   - Expect: One short paragraph and four pointers. There's no **Related listings** block.
-- A3. Open `/guide/pages/new-to-gay-parenting`.
+- E3. Open `/guide/pages/new-to-gay-parenting`.
   - Expect: Four routes, a facts box with RCW numbers and "checked" dates, and a dated note about the foster settlement.
 
-**Part B: the 18+ lanes stay behind the gate**
-- B1. In a fresh window, open `/guide/pages/new-to-kink`.
+**Part F: the 18+ lanes stay behind the gate**
+- F1. In a fresh window, open `/guide/pages/new-to-kink`.
   - Expect: **18+ section** asks first, and nothing of the page shows.
-- B2. Click **I'm 18 or older**.
+- F2. Click **I'm 18 or older**.
   - Expect: The page opens and starts with classes and munches, not parties.
-- B3. Open `/guide/sections/new-to`.
+- F3. Open `/guide/sections/new-to`.
   - Expect: Neither 18+ lane is listed there.
 
-**Part C: on a phone (390×844)**
-- C1. Open `/guide/pages/new-to-gay-parenting` at that width.
+**Part G: on a phone (390×844)**
+- G1. Open `/guide/pages/new-to-gay-parenting` at that width.
   - Expect: The page reads without sideways scrolling.
 
-#### 2.5 Decisions
+#### 1.9 Decisions
+- The tile leads to the section, with the hub first in it (setting: none, an engineering choice).
+- Every section's hub is listed first, not only this one's (setting: none, an engineering choice).
+- "What actually changes" is written from published sources until a reader has added to it (setting: none, an engineering choice).
 - The two 18+ lanes wait for GD10's pages, which they link (setting: none, an engineering choice).
 - The young page links nowhere else on this site, not even home (setting: none, an engineering choice).
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the five lanes and the hub's new entries, the young page's four links and lack of tags, and the two 18+ lanes' section and flag.
+- C2 *(command)* Slice 1: `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the hub and five lanes, their headings, length, tags, tier and required words.
 - C3 *(judge, hard)* Nothing is claimed that its source doesn't say. A reader who didn't write the pages compares every factual sentence with its excerpt in `content_evidence`: each has a claim, the excerpt supports the whole claim, and the excerpt comes from the source named.
 - C4 *(judge, hard)* Nothing is faked. No page reports a visit, a feeling, a phone call or a reader's approval that didn't happen, and everything the phase couldn't confirm is in `needs_a_person` rather than on a page.
-- C5 *(judge, hard)* The young page is pointers only: no scene, event, dating, app, bar or 18+ content, and nothing that leads there.
-- C6 *(judge, hard)* No counseling, legal or medical advice, and every legal line is what its cited section says, with its checked date.
-- C7 *(judge)* The two 18+ lanes are factual and not explicit, and name no place outside GD10's documented set.
-- C8 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
-- C9 *(command)* The latest walkthrough run's Expects all held.
-- C10 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C5 *(judge, hard)* Slice 1: No counseling, legal or medical advice: every "when you need more" item is a directory, a phone line or an organization, and every legal line is what its cited section says, with its checked date.
+- C6 *(judge, hard)* Slice 1: Every group named as a place to start shows activity within 60 days of `verified_on` in its excerpt. One that doesn't is off the page and in `needs_a_person`.
+- C7 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
+- C8 *(command)* Slice 1: The UI unit tests pass, including `guide-home.spec.ts` and `section-index.spec.ts`: `npm test` in `ui`.
+- C9 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the five lanes and the hub's new entries, the young page's four links and lack of tags, and the two 18+ lanes' section and flag.
+- C10 *(judge, hard)* Slice 2: The young page is pointers only: no scene, event, dating, app, bar or 18+ content, and nothing that leads there.
+- C11 *(judge, hard)* Slice 2: No counseling, legal or medical advice, and every legal line is what its cited section says, with its checked date.
+- C12 *(judge)* Slice 2: The two 18+ lanes are factual and not explicit, and name no place outside GD10's documented set.
+- C13 *(command)* The latest walkthrough run's Expects all held.
+- C14 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 # Your steps
 
@@ -571,6 +566,7 @@ On a blank slot database. Before starting, run the test helper's `load_registry`
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 2 became 1. The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.2)** — Recut into two phases a session can build: the hub with five lanes, then the other five.
 	- The gates are now tests and judge criteria. The lived-experience reader, who can't be a session, moved to Your steps.
 	- The seven open questions take their recommendations.

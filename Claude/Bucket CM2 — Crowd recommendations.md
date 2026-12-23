@@ -40,7 +40,7 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 
 - **Built:** nothing in this bucket yet. What it stands on is built (listed at the top of the plan).
 - **Left:** three phases. 1: service trades. 2: recommending. 3: tips and suggesting a business.
-- **Off until you say so:** Phases 2 and 3 ship behind **Members can recommend listings**, which is off. Phase 1 is plain guide data and needs no switch.
+- **Off until you say so:** Phase 1 ship behind **Members can recommend listings**, which is off. Phase 1 is plain guide data and needs no switch.
 - **Decided:** all twelve open questions (12/4).
 - **Waits on Mason, before turning it on:** the design review, counsel's three questions, and a look over the health boxes. See Your steps.
 
@@ -99,7 +99,7 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 4. **The public count** (OQ5): "Recommended by 7 members", shown from **3** up by default (a setting). Below the floor the card shows nothing, so one person's choice can't be picked out. The number counts recommendations, not tips.
 5. **Order doesn't change** (OQ7). Cards stay in their editorial order. A count is information, not a ranking.
 6. **Health: never** (OQ2).
-	- A service listing with `is_health` takes no recommendation and no tip, and shows no count. No row is ever stored for one. The database itself refuses it (Phase 2).
+	- A service listing with `is_health` takes no recommendation and no tip, and shows no count. No row is ever stored for one. The database itself refuses it (Phase 1).
 	- **A listing that becomes one of these later** loses its recommendations and tips in the same save, for good. A curator can turn on **Health care** or **18+**, or change a group's kind, at any time.
 	- **Some groups are left out the same way** (OQ12):
 		- recovery groups (`org_kind` `recovery`), because recovering from addiction is health;
@@ -147,7 +147,7 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 	- GD4's services load can file listings under trades once Phase 1 is in.
 13. **Accounts.**
 	- Deleting an account deletes its recommendations, tips and suggestions (cascading foreign keys). Deleting a curator's account never deletes what they decided: reviewer columns are plain ids.
-	- **honuware's account merge** (not in CF's pin yet; it arrives with PL5 Phase 2) moves every row that points at a person, and drops one the kept account already has. It refuses the whole merge when a unique index on a person column has a `WHERE` and the table has no rule. So CM2 uses plain unique constraints only.
+	- **honuware's account merge** (not in CF's pin yet; it arrives with PL5 Phase 3) moves every row that points at a person, and drops one the kept account already has. It refuses the whole merge when a unique index on a person column has a `WHERE` and the table has no rule. So CM2 uses plain unique constraints only.
 	- A merge can leave a recommendation beside an approved claim on the same listing. Counts and tips leave out anyone with an approved claim, so it never shows.
 
 ## Sketches
@@ -183,10 +183,18 @@ Three phases, in order. The words **"left-out listing"** below mean any listing 
 - the queue page (`pages/admin/admin-feedback.ts`), "Your contributions" (`pages/account/contributions.ts`) and the curator editors (`pages/admin/curation/curation-kinds.ts`);
 - the sample data (`--populate_sample_data`): **Northside Barbers** (a non-health service), **Eastlake Run Club** (a sports league), **Clear Path Recovery Circle** (recovery) and **Pacific Leather Collective** (18+).
 
-### Phase 1 — Service trades
+### Phase 1 — Crowd recommendations
 
-**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds) · migration: app · depends on: PL5 1
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds) · migration: app · depends on: PL5 1
 
+Service trades, recommending a listing, and tips with suggestions of new businesses. Recommending ships switched off.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. Service trades
+2. Recommending
+3. Tips and suggesting a business
+
+#### Slice 1 — Service trades
 A curator can say what kind of everyday service a listing is: a barber, a realtor, a photographer. Visitors see the trade on each card on `/guide/services` and can narrow the everyday services to one trade. Curators add, rename, reorder and retire trades in the admin portal. There is no setting: with nothing filed under a trade, the page looks as it does today.
 
 #### 1.1 Schema
@@ -216,51 +224,10 @@ A curator can say what kind of everyday service a listing is: a barber, a realto
 - [ ] **`/guide/services`:** each card's kind line shows its trades instead of "Everyday services" ("Barbers & salons · Capitol Hill"); one with none keeps "Everyday services". Above the everyday group, one button per trade that has a listing narrows that group, kept in the address as `?trade=barber-salon`. Pressing it again clears it. An unknown or empty trade in the address shows every service. The health groups never change.
 - [ ] The guide's mock data has two everyday services under different trades. Vitest specs: the card line, the filter and its address, an unknown trade, the curator kind, the refused delete.
 
-#### 1.6 Walkthrough
-On a blank seeded database with `--populate_sample_data`. One window, signed in as Mason (a seeded administrator) where it says so.
-
-**Part A: a trade on a card**
-- A1. Signed out, open `/guide/services`.
-  - Expect: Under **Everyday services**, **Northside Barbers** shows "Barbers & salons".
-  - Expect: A **Barbers & salons** button sits above that group.
-- A2. Click **Barbers & salons**.
-  - Expect: The address ends in `?trade=barber-salon`, and the health groups are still listed.
-- A3. Set the window to 390×844.
-  - Expect: The trade buttons wrap, and nothing scrolls sideways.
-
-**Part B: a curator adds one**
-- B1. Sign in as Mason. Open `/admin/edit/service-trades` and click **Add**. Type `Tailors` in **Name** and save.
-  - Expect: **Tailors** is in the list.
-- B2. Open `/admin/edit/services`, open **Northside Barbers**, tick **Tailors** under **Trades** and save.
-  - Expect: On `/guide/services` the card shows both trades.
-- B3. Open `/admin/edit/service-trades`, open **Tailors** and try to delete it.
-  - Expect: The page refuses, says one service is filed under it, and says to untick **Offered in pickers and filters**.
-- B4. Untick **Offered in pickers and filters** and save. Open `/guide/services`.
-  - Expect: **Tailors** is gone from the card and the buttons. **Northside Barbers** is still listed.
-
-#### 1.7 Decisions
-- A trade in use can't be deleted on the curator page, as with categories; the database would only unfile the listings. (setting: none, an engineering choice)
-- The trade filter covers everyday services only; health services keep their kinds. (setting: none, an engineering choice)
-- The trades are data curators edit, seeded with nine. (setting: Service trades in the admin portal, default the nine)
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ServiceTrade*:*GuideTrades*` passes. The tests cover:
-  - deleting a trade leaves its listings;
-  - a retired trade is in no public answer;
-  - the migration run twice adds nothing.
-- C3 *(judge, hard)* No path deletes or hides a service listing because of a trade: deleting, retiring or renaming one changes only filings and labels.
-- C4 *(command)* `communityfinder_tests --gtest_filter=RouteCensus*:*PublicRoutes*` passes. The new route is in the matrix and the public list.
-- C5 *(command)* The latest walkthrough run's Expects all held.
-- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 2 — Recommending
-
-**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds) · migration: app · depends on: CM2 1, PL5 1
-
+#### Slice 2 — Recommending
 A signed-in member can press **Recommend** on an everyday service or a group, and take it back. Once enough members have, the card says "Recommended by 7 members". Nobody's name is ever shown. It all waits behind **Members can recommend listings** on Site settings, which is **off**: off, there's no button and no count, and nothing can be stored. Health services, recovery groups, community-support groups and 18+ groups never take a recommendation, whatever the settings say.
 
-#### 2.1 Schema
+#### 1.6 Schema
 - [ ] **`listing_recommendations`** (`db_schema/listing_recommendations.{h,cpp}`):
   - `id`; `person_id` (NOT NULL foreign key to `people`, ON DELETE CASCADE); `service_listing_id` and `organization_id` (nullable foreign keys, ON DELETE CASCADE); `created_us`.
   - CHECK `listing_recommendations_one_target`: `num_nonnulls(service_listing_id, organization_id) = 1`.
@@ -269,7 +236,7 @@ A signed-in member can press **Recommend** on an everyday service or a group, an
 - [ ] **The database refuses a left-out listing** (`CreateListingRecommendationsGuards(transaction)`, called from `CreateAppTables` and the migration, idempotent). A curator's save goes through honuware's generic update, which has no hook for the app, so this has to live in the database:
   - a `BEFORE INSERT OR UPDATE` trigger on `listing_recommendations` that locks the listing's row (`FOR SHARE`) and raises when the listing is left out;
   - an `AFTER UPDATE` trigger on `service_listings` and one on `organizations` that delete the listing's recommendations in the same transaction when it becomes left out.
-- [ ] **Account merge:** if PL5 Phase 2 has merged, its merge coverage test passes with this table in it, stating that the default (move, and drop a duplicate) is right.
+- [ ] **Account merge:** if PL5 Phase 3 has merged, its merge coverage test passes with this table in it, stating that the default (move, and drop a duplicate) is right.
 - [ ] **Private table:** `listing_recommendations` joins no admin list: no `admin_top_level_tables`, no nested, no `admin_table_permissions`, no `allowed_tables`. So nobody, a developer in Manage Data included, can read who recommended what through the site. Add `PrivateAppTables()` to `create_app_tables.h` naming it. `RegistersEveryAppTableWithTheAdminEditor` and `DescribesEveryColumnOfEveryAppTable` skip the tables it names, and a new `CreateAppTablesTest.PrivateTablesAreInNoAdminList` asserts each is in none of those lists.
 - [ ] **The app migration** `…_listing_recommendations` creates the table when it's missing, and the guards. Test: `AppMigrationsTest.ListingRecommendationsMigrationRunsTwice`, which also finds the three triggers in `pg_trigger`.
 - [ ] Correct the comment on `kServiceListingsIsHealth` in `db_schema/service_listings.h`: it still says CM2 shows health counts. Health listings take no recommendation at all.
@@ -280,11 +247,11 @@ A signed-in member can press **Recommend** on an everyday service or a group, an
   - deleting the person, the service or the organization deletes the row;
   - `UniqueIndexesArePlain`: every unique index with `person_id` has `indpred` and `indexprs` null in `pg_index`.
 
-#### 2.2 Table helpers
+#### 1.7 Table helpers
 - [ ] **`TableHelpers::ListingRecommendations`:** `Add` (one statement, `ON CONFLICT DO NOTHING`, returns the row's id either way), `GetById`, `FindForPerson(personId, target)`, `DeleteOwn(id, personId)`, `DeleteForPersonAndTarget`, `ListForPerson`, `CountCreatedByPersonSince`, and `CountForTargets(serviceIds, organizationIds)`, one query. `CountForTargets` leaves out left-out listings, closed and moved ones, and any recommendation whose person has an **approved** claim on that listing.
 - [ ] Tests, `ListingRecommendationsTest`: each method for both targets; an approved claimant's row isn't counted (what an account merge can leave behind); a second `Add` returns the first id.
 
-#### 2.3 Business logic (`business_logic/recommendations/`)
+#### 1.8 Business logic (`business_logic/recommendations/`)
 - [ ] **`recommendation_settings.{h,cpp}`**, on the model of `feedback_settings`. A missing or malformed value reads as the default; an out-of-range save writes nothing and names the field:
 
   | Label on the card | Key | Default | Range |
@@ -306,7 +273,7 @@ A signed-in member can press **Recommend** on an everyday service or a group, an
   - a count of 2 is null and 3 shows; with the floor at 2, 2 shows;
   - an approved claim withdraws the row, for a service and for an organization, and a rejected one doesn't.
 
-#### 2.4 Endpoints
+#### 1.9 Endpoints
 - [ ] **`listing_recommendations.{h,cpp}`:**
   - `POST /api/listing_recommendations` with `{"target_type": "service_listing" | "organization", "target_id"}`: `{"id"}`;
   - `DELETE /api/listing_recommendations/<int>`: `{"deleted": true}`; someone else's or a missing one is 404;
@@ -318,7 +285,7 @@ A signed-in member can press **Recommend** on an everyday service or a group, an
 - [ ] Anchors, matrix rows (the `DELETE` as an `OwnedRow`, not found to another member) and the two public routes with their reasons. For its owned row, the census's seed function also turns `recommendations_enabled` on.
 - [ ] Tests, `ListingRecommendationsEndpointTest`: each code; `SummaryNamesNobody` (no name, no email, no person id and no exact count below the floor anywhere in the body); the settings are 403 for both kinds of curator; `GenericReadIsRefused` (`get_table_rows` on `listing_recommendations` is not 200 for an administrator who is also a developer).
 
-#### 2.5 UI
+#### 1.10 UI
 - [ ] **`core/recommendations-access/`** (interface, HTTP, mock), in both `app-access-providers` files. The mock has the feature on, with counts on one service and one group.
 - [ ] **`shared/components/recommend-button`** (`app-recommend-button`), on each non-health card on `/guide/services`, each card on `/guide/orgs` for a group that takes recommendations, and that group's page. A page asks for the summary once, not once per card.
   - "Recommended by 7 members" when the server sends a count, and nothing when it doesn't;
@@ -332,73 +299,10 @@ A signed-in member can press **Recommend** on an everyday service or a group, an
 - [ ] **Site settings** gains a **Recommendations** card with the four settings and **Reset to defaults**. A count floor under 3 warns: "Below 3, people may be able to tell who recommended a listing." Turning the switch on asks first: "Turn this on only after the design review and the lawyer's answers in the plan."
 - [ ] Vitest specs: each state and refusal, both notices, the health note, each left-out listing rendering nothing, the tab, the card and its warning.
 
-#### 2.6 Walkthrough
-On a blank seeded database with `--populate_sample_data`. The build adds two test helper commands: `create-member --first_name --last_name --email [--days_old N]` (a confirmed member; skip it if the helper has one by now) and `recommend --person_id --target_type --target_id`, which goes through the same rules as the site. Make three members, Ana, Ben and Cal, each 30 days old. Mason, Levi and Caleb are the seeded administrators; their accounts are new.
+#### Slice 3 — Tips and suggesting a business
+A member can add a short tip to their recommendation ("Ask for Marco"). A guide curator checks it before anyone sees it, and it shows unsigned. A member can also suggest a business the guide doesn't list, and a curator adds it or declines. Both follow **Members can recommend listings** from slice 2, which is off, and nothing here is ever kept about a health service.
 
-**Part A: off**
-- A1. In Ana's window, sign in and open `/guide/services`.
-  - Expect: No card has a **Recommend** button, and nothing on the page mentions recommendations for health services.
-
-**Part B: on**
-- B1. In Mason's window, sign in and open **Site settings**. On the **Recommendations** card, turn on **Members can recommend listings**, confirm, and click **Save**.
-  - Expect: The page says it saved.
-- B2. In Ana's window, reload `/guide/services`.
-  - Expect: **Northside Barbers** has **Recommend**, with no count.
-  - Expect: No health service has the button. One line above them says "To keep your health private, we don't collect recommendations for health services."
-- B3. Click **Recommend** on **Northside Barbers**.
-  - Expect: It reads **Recommended**, and there's still no count.
-- B4. With the test helper, recommend it as Ben. Reload Ana's page.
-  - Expect: Still no count.
-- B5. With the test helper, recommend it as Cal. Reload Ana's page.
-  - Expect: "Recommended by 3 members", with the businesses line under it, and nobody's name.
-
-**Part C: who can't, and what can't**
-- C1. In Mason's window, open `/guide/services` and click **Recommend** on **Northside Barbers**.
-  - Expect: "Your account can recommend from" and a date 14 days from today.
-- C2. In Ana's window, open `/guide/orgs`.
-  - Expect: **Eastlake Run Club** has the button.
-  - Expect: **Clear Path Recovery Circle** and **Pacific Leather Collective** have none.
-- C3. In Mason's window, open `/admin/edit/organizations`, open **Eastlake Run Club**, set **Kind** to **Community support** and save. In Ana's window, reload `/guide/orgs`.
-  - Expect: **Eastlake Run Club** has no button any more.
-
-**Part D: taking it back, and claiming**
-- D1. In Ana's window, open **Your contributions** and click the **Recommendations** tab.
-  - Expect: **Northside Barbers** is listed.
-- D2. Click **Take it back**, then open `/guide/services` at 390×844.
-  - Expect: The count is gone, the button reads **Recommend**, and nothing scrolls sideways.
-- D3. In Ana's window, click **Recommend** again. With the test helper, run `create-claim` for Cal on Northside Barbers. In Mason's window, open **Feedback**, then **Claims**, and approve it.
-  - Expect: On `/guide/services`, the count is gone again (two are left).
-  - Expect: The mail sink has the approval email to Cal, and it says their recommendation was taken off.
-
-#### 2.7 Decisions
-- Recommending ships off. (setting: Members can recommend listings, default off)
-- `POST` and `DELETE` instead of a toggle, so a double click can't undo itself. (setting: none, an engineering choice)
-- The rule for left-out listings is in the business logic and in database triggers, because a curator's edit goes through honuware's generic update. (setting: none, an engineering choice)
-- Marking a listing as health, recovery, community-support or 18+ deletes its recommendations for good. Unmarking it starts from zero. (setting: none; OQ2 and OQ12 decided "never")
-- The table is in no admin list, so no page shows who recommended what. (setting: none, an engineering choice)
-- The account age, count floor and daily limit. (setting: the Recommendations card, defaults 14 days, 3 and 20)
-- With the feature turned off again, stored recommendations stay, hidden, and members can still take theirs back. (setting: none, an engineering choice)
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*Recommendation*:ClaimHelperTest*:CreateAppTablesTest*` passes. The tests cover:
-  - a health service, and a recovery, community-support and 18+ group each refuse a raw `INSERT`, and lose their rows when they become one;
-  - with the setting off, nothing is stored;
-  - an approved claim withdraws the claimant's recommendation;
-  - deleting a person deletes their recommendations.
-- C3 *(judge, hard)* No recommendation row can exist for a health service, or for a recovery, community-support or 18+ group, by any path: the site, the test helper, a raw insert, or a curator changing the listing later. Name each path and what stops it.
-- C4 *(judge, hard)* No response, page, email, log line or admin table says which member recommended a listing, except to that member. Below the floor, no public answer gives the number.
-- C5 *(command)* `communityfinder_tests --gtest_filter=RouteCensus*:*PublicRoutes*` passes. The new routes are in the matrix, and only the summary and the policy are public.
-- C6 *(command)* The latest walkthrough run's Expects all held.
-- C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 3 — Tips and suggesting a business
-
-**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds) · migration: app · depends on: CM2 2, PL5 1
-
-A member can add a short tip to their recommendation ("Ask for Marco"). A guide curator checks it before anyone sees it, and it shows unsigned. A member can also suggest a business the guide doesn't list, and a curator adds it or declines. Both follow **Members can recommend listings** from Phase 2, which is off, and nothing here is ever kept about a health service.
-
-#### 3.1 Schema
+#### 1.11 Schema
 - [ ] **`listing_recommendation_tips`** (`db_schema/listing_recommendation_tips.{h,cpp}`): `id`; `recommendation_id` (NOT NULL foreign key to `listing_recommendations`, ON DELETE CASCADE, unique); `tip_text` (CHECK 1 to 1,000 characters); `status` (CHECK in `pending`, `approved`, `rejected`; default `pending`); `submitted_us`; `reviewed_by_person_id` (a plain BIGINT, as `listing_claims` has it, so deleting a curator never deletes a tip), `reviewed_us`, `review_notes`; `created_us`, `updated_us`. One table per thing: taking back a recommendation deletes its tip.
 - [ ] **`business_suggestions`** (`db_schema/business_suggestions.{h,cpp}`):
   - `id`; `person_id` (NOT NULL foreign key, ON DELETE CASCADE); `name` (1 to 200);
@@ -406,16 +310,16 @@ A member can add a short tip to their recommendation ("Ask for Marco"). A guide 
   - `url` (500 at most), `phone` (40 at most), with a CHECK that one of them is given; `neighborhood_id` (nullable foreign key); `details` (1,000 at most); `recommend_on_accept` (default true);
   - `status` (CHECK in `pending`, `accepted`, `declined`, `duplicate`; default `pending`); `service_listing_id` (nullable foreign key), with a CHECK that it's set exactly when the status is `accepted` or `duplicate`;
   - `reviewed_by_person_id` (plain BIGINT), `reviewed_us`, `review_notes`, `created_us`, `updated_us`.
-- [ ] Both join `PrivateAppTables()` and no admin list. If PL5 Phase 2 has merged, its merge coverage test covers `business_suggestions.person_id`.
+- [ ] Both join `PrivateAppTables()` and no admin list. If PL5 Phase 3 has merged, its merge coverage test covers `business_suggestions.person_id`.
 - [ ] **The health trigger on `service_listings`** also deletes `business_suggestions` rows linked to a listing when it becomes health, and a `BEFORE INSERT OR UPDATE` trigger refuses to link a suggestion to a health listing.
 - [ ] **The app migration** `…_tips_and_suggestions` creates both tables and replaces the triggers. Test: `AppMigrationsTest.TipsAndSuggestionsMigrationRunsTwice`.
 - [ ] Tests, `RecommendationTipsSchemaTest` and `BusinessSuggestionsSchemaTest`: each CHECK; one tip per recommendation; the cascades from the recommendation, the listing and the person; `NoSuggestionLinkedToAHealthListing`; `BecomingHealthDeletesItsSuggestions`; every unique index is plain.
 
-#### 3.2 Table helpers
+#### 1.12 Table helpers
 - [ ] **`TableHelpers::ListingRecommendationTips`:** `Set` (insert or replace, back to `pending`, moves `submitted_us`), `DeleteForRecommendation`, `Decide(id, fromStatus, toStatus, reviewerId, notes)` (false when it has moved on, so two curators can't both decide), `ListForQueue(status)`, `CountPending`, `ApprovedForTargets(serviceIds, organizationIds, perTarget)` (newest first, under the same exclusions as `CountForTargets`). Tests: `ListingRecommendationTipsTest`, each.
 - [ ] **`TableHelpers::BusinessSuggestions`:** `Insert`, `GetById`, `ListForPerson`, `ListForQueue(status)`, `CountPending`, `UpdatePending(id, personId, …)`, `DeleteOwnPending`, `Delete`, `Decide`, `DeleteDecidedBefore`. Tests: `BusinessSuggestionsTest`, each, including an edit refused once decided.
 
-#### 3.3 Business logic (`business_logic/recommendations/`)
+#### 1.13 Business logic (`business_logic/recommendations/`)
 - [ ] **Two more settings** on the same card: **Tip length** (`recommendation_tip_max_length`, 280 characters, 50 to 1,000; a shorter one applies to new and edited tips only) and **Tips shown per card** (`recommendation_tips_per_card`, 3, 1 to 10).
 - [ ] **`tip_helper.{h,cpp}`:** `SetTip` (your own recommendation only, trimmed, counted with `CharacterCount`; an empty tip deletes it; an edit to an approved tip goes back to `pending` and leaves the page at once), `DeleteTip`, `ListForQueue`, and `Decide`: `approve`, `reject` with a note, or `remove`, which deletes the whole recommendation and works on an approved tip too.
 - [ ] `PublicSummary` adds up to the setting's number of approved tips, **only when the count is at or above the floor**, so a tip can't show that a listing has one fan.
@@ -427,14 +331,14 @@ A member can add a short tip to their recommendation ("Ask for Marco"). A guide 
 - [ ] **CM1's queue mail and clean-up:** `notify_feedback_queue` tells guide workers about new tips ("A tip to check: Northside Barbers") and suggestions ("A business suggestion"), from `submitted_us` and `created_us`, never with the words or the sender. `purge_old_feedback` also deletes decided suggestions older than the feedback keeping period.
 - [ ] Tests, `RecommendationTipHelperTest`, `BusinessSuggestionHelperTest` and `FeedbackNotificationsTest.TipsAndSuggestions…`: a pending or rejected tip is never in the summary; an edited tip goes back to pending; a tip over the setting is `TOO_LONG`; tips hidden under the floor; someone else's recommendation is not found; accept adds the recommendation, and skips it for a member who has since claimed the listing; `health` leaves no row; the purge; the mail names no member.
 
-#### 3.4 Endpoints
+#### 1.14 Endpoints
 - [ ] `PUT` and `DELETE /api/listing_recommendations/<int>/tip`. `/mine` items gain `tip_text`, `tip_status` and `tip_review_notes`; the policy gains `tip_max_length`; the summary's items gain `tips` (text only: no id, no date).
 - [ ] **`business_suggestions.{h,cpp}`:** `POST /api/business_suggestions`, `GET /api/business_suggestions/mine`, `PATCH` and `DELETE /api/business_suggestions/<int>`.
 - [ ] **In the queue's area**, needing `manage_guide`: `GET /api/admin/feedback/recommendations/tips?status=`, `POST /api/admin/feedback/recommendations/tips/<int>/decide`, `GET /api/admin/feedback/suggestions?status=`, `POST /api/admin/feedback/suggestions/<int>/decide`. Items carry no name, email or person id. `GET /api/admin/feedback/summary` gains `pending_tips` and `pending_suggestions`, both 0 for an events curator.
 - [ ] Signed out is 401, a member or an events-only curator 403, and another member's tip or suggestion 404. Anchors, matrix rows and `OwnedRow`s for all of them; none is public. The census's staff caller holds only the events role, so these four queue routes take an `Access{SignIn, Forbidden, Forbidden, Allowed}` row.
 - [ ] Tests, `RecommendationTipsEndpointTest` and `BusinessSuggestionsEndpointTest`, including `QueueShowsNoAuthor`.
 
-#### 3.5 UI
+#### 1.15 UI
 - [ ] **After recommending, "Add a tip?"** opens a box with a counter from the policy: "Something useful: who to ask for, when to go. We check each tip before it shows, and it's never signed." Saved: "Thanks. We'll check it first."
 - [ ] Approved tips show under the count, in quotes, with "a member" after each.
 - [ ] **"Suggest a business"** on `/guide/services`, only with the setting on: Name, Trade (from `/api/guide/trades`, or **Something else**), Website, Phone, Neighborhood, Why, and **I recommend them** (ticked). Above it: "For everyday businesses. For a health service or a group, send a tip instead", linking to `/tips`. Signed out, it goes to sign in and back.
@@ -442,32 +346,102 @@ A member can add a short tip to their recommendation ("Ask for Marco"). A guide 
 - [ ] **`/admin/feedback`**, for `manage_guide` holders, two more tabs. **Recommendation tips**: the listing, the words, **Approve**, **Reject** (with a note) and **Remove the recommendation**, with a filter for approved ones, and the rule above it: "Positive or practical only. Reject a tip that criticizes anyone, or says anything about someone's health." **Suggestions**: **Accept** (pick a service listing, or **Add it now**, which opens `/admin/edit/services/new` in a new tab), **Duplicate of…**, **Decline**, **It's a health service**. The Feedback tile counts both.
 - [ ] Vitest specs: the counter, each status, the two queue tabs without an author, the form's checks, an events curator seeing neither tab, and the mock.
 
-#### 3.6 Walkthrough
-On a blank seeded database with `--populate_sample_data`. With the test helper, make Ana, Ben and Cal (30 days old), and recommend Northside Barbers as Ben and Cal. In Mason's window, turn on **Members can recommend listings**.
+#### 1.16 Walkthrough
+One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
 
-**Part A: a tip**
-- A1. In Ana's window, open `/guide/services` and click **Recommend** on **Northside Barbers**. Click **Add a tip?**, type `Ask for Marco. Best fade on the Hill.` and save.
+**Slice 1: Service trades.** On a blank seeded database with `--populate_sample_data`. One window, signed in as Mason (a seeded administrator) where it says so.
+
+**Part A: a trade on a card**
+- A1. Signed out, open `/guide/services`.
+  - Expect: Under **Everyday services**, **Northside Barbers** shows "Barbers & salons".
+  - Expect: A **Barbers & salons** button sits above that group.
+- A2. Click **Barbers & salons**.
+  - Expect: The address ends in `?trade=barber-salon`, and the health groups are still listed.
+- A3. Set the window to 390×844.
+  - Expect: The trade buttons wrap, and nothing scrolls sideways.
+
+**Part B: a curator adds one**
+- B1. Sign in as Mason. Open `/admin/edit/service-trades` and click **Add**. Type `Tailors` in **Name** and save.
+  - Expect: **Tailors** is in the list.
+- B2. Open `/admin/edit/services`, open **Northside Barbers**, tick **Tailors** under **Trades** and save.
+  - Expect: On `/guide/services` the card shows both trades.
+- B3. Open `/admin/edit/service-trades`, open **Tailors** and try to delete it.
+  - Expect: The page refuses, says one service is filed under it, and says to untick **Offered in pickers and filters**.
+- B4. Untick **Offered in pickers and filters** and save. Open `/guide/services`.
+  - Expect: **Tailors** is gone from the card and the buttons. **Northside Barbers** is still listed.
+
+**Slice 2: Recommending.** On a blank seeded database with `--populate_sample_data`. The build adds two test helper commands: `create-member --first_name --last_name --email [--days_old N]` (a confirmed member; skip it if the helper has one by now) and `recommend --person_id --target_type --target_id`, which goes through the same rules as the site. Make three members, Ana, Ben and Cal, each 30 days old. Mason, Levi and Caleb are the seeded administrators; their accounts are new.
+
+**Part C: off**
+- C1. In Ana's window, sign in and open `/guide/services`.
+  - Expect: No card has a **Recommend** button, and nothing on the page mentions recommendations for health services.
+
+**Part D: on**
+- D1. In Mason's window, sign in and open **Site settings**. On the **Recommendations** card, turn on **Members can recommend listings**, confirm, and click **Save**.
+  - Expect: The page says it saved.
+- D2. In Ana's window, reload `/guide/services`.
+  - Expect: **Northside Barbers** has **Recommend**, with no count.
+  - Expect: No health service has the button. One line above them says "To keep your health private, we don't collect recommendations for health services."
+- D3. Click **Recommend** on **Northside Barbers**.
+  - Expect: It reads **Recommended**, and there's still no count.
+- D4. With the test helper, recommend it as Ben. Reload Ana's page.
+  - Expect: Still no count.
+- D5. With the test helper, recommend it as Cal. Reload Ana's page.
+  - Expect: "Recommended by 3 members", with the businesses line under it, and nobody's name.
+
+**Part E: who can't, and what can't**
+- E1. In Mason's window, open `/guide/services` and click **Recommend** on **Northside Barbers**.
+  - Expect: "Your account can recommend from" and a date 14 days from today.
+- E2. In Ana's window, open `/guide/orgs`.
+  - Expect: **Eastlake Run Club** has the button.
+  - Expect: **Clear Path Recovery Circle** and **Pacific Leather Collective** have none.
+- E3. In Mason's window, open `/admin/edit/organizations`, open **Eastlake Run Club**, set **Kind** to **Community support** and save. In Ana's window, reload `/guide/orgs`.
+  - Expect: **Eastlake Run Club** has no button any more.
+
+**Part F: taking it back, and claiming**
+- F1. In Ana's window, open **Your contributions** and click the **Recommendations** tab.
+  - Expect: **Northside Barbers** is listed.
+- F2. Click **Take it back**, then open `/guide/services` at 390×844.
+  - Expect: The count is gone, the button reads **Recommend**, and nothing scrolls sideways.
+- F3. In Ana's window, click **Recommend** again. With the test helper, run `create-claim` for Cal on Northside Barbers. In Mason's window, open **Feedback**, then **Claims**, and approve it.
+  - Expect: On `/guide/services`, the count is gone again (two are left).
+  - Expect: The mail sink has the approval email to Cal, and it says their recommendation was taken off.
+
+**Slice 3: Tips and suggesting a business.** On a blank seeded database with `--populate_sample_data`. With the test helper, make Ana, Ben and Cal (30 days old), and recommend Northside Barbers as Ben and Cal. In Mason's window, turn on **Members can recommend listings**.
+
+**Part G: a tip**
+- G1. In Ana's window, open `/guide/services` and click **Recommend** on **Northside Barbers**. Click **Add a tip?**, type `Ask for Marco. Best fade on the Hill.` and save.
   - Expect: "Thanks. We'll check it first." The count is 3 and no tip shows.
-- A2. In Mason's window, open **Feedback**, then **Recommendation tips**.
+- G2. In Mason's window, open **Feedback**, then **Recommendation tips**.
   - Expect: The tip is there with the listing's name, and Ana's name is nowhere on the page.
-- A3. Click **Approve**. In Ana's window, reload.
+- G3. Click **Approve**. In Ana's window, reload.
   - Expect: The tip shows in quotes with "a member" after it.
-- A4. In Ana's window, open **Your contributions**, then **Recommendations**, edit the tip and save. Open `/guide/services`.
+- G4. In Ana's window, open **Your contributions**, then **Recommendations**, edit the tip and save. Open `/guide/services`.
   - Expect: The tip no longer shows, and its status is **Waiting for a check**.
-- A5. In Mason's window, set **Count shown from** to 4 on Site settings and save. Approve the tip. In Ana's window, reload `/guide/services`.
+- G5. In Mason's window, set **Count shown from** to 4 on Site settings and save. Approve the tip. In Ana's window, reload `/guide/services`.
   - Expect: Neither the count nor the tip shows.
 
-**Part B: a suggestion**
-- B1. In Mason's window, set **Count shown from** to 1 and save. In Ana's window, click **Suggest a business**. Fill in `Emerald Tailors`, **Something else** and a phone number, leave **I recommend them** ticked, and send.
+**Part H: a suggestion**
+- H1. In Mason's window, set **Count shown from** to 1 and save. In Ana's window, click **Suggest a business**. Fill in `Emerald Tailors`, **Something else** and a phone number, leave **I recommend them** ticked, and send.
   - Expect: **Your contributions**, **Suggestions** lists it as pending.
-- B2. In Mason's window, open **Feedback**, then **Suggestions**, and click **Add it now**. Add the service with **Health care** unticked, and save. Back on **Suggestions**, click **Accept** and pick **Emerald Tailors**.
+- H2. In Mason's window, open **Feedback**, then **Suggestions**, and click **Add it now**. Add the service with **Health care** unticked, and save. Back on **Suggestions**, click **Accept** and pick **Emerald Tailors**.
   - Expect: The page says it was accepted and the member's recommendation was added.
-- B3. In Ana's window at 390×844, open `/guide/services`.
+- H3. In Ana's window at 390×844, open `/guide/services`.
   - Expect: **Emerald Tailors** says "Recommended by 1 member", and nothing scrolls sideways.
-- B4. In Ana's window, suggest `Harbor Clinic` with a phone number. In Mason's window, click **It's a health service** on it and confirm.
+- H4. In Ana's window, suggest `Harbor Clinic` with a phone number. In Mason's window, click **It's a health service** on it and confirm.
   - Expect: It's gone from the queue. In Ana's window it's gone from **Suggestions**.
 
-#### 3.7 Decisions
+#### 1.17 Decisions
+- A trade in use can't be deleted on the curator page, as with categories; the database would only unfile the listings. (setting: none, an engineering choice)
+- The trade filter covers everyday services only; health services keep their kinds. (setting: none, an engineering choice)
+- The trades are data curators edit, seeded with nine. (setting: Service trades in the admin portal, default the nine)
+- Recommending ships off. (setting: Members can recommend listings, default off)
+- `POST` and `DELETE` instead of a toggle, so a double click can't undo itself. (setting: none, an engineering choice)
+- The rule for left-out listings is in the business logic and in database triggers, because a curator's edit goes through honuware's generic update. (setting: none, an engineering choice)
+- Marking a listing as health, recovery, community-support or 18+ deletes its recommendations for good. Unmarking it starts from zero. (setting: none; OQ2 and OQ12 decided "never")
+- The table is in no admin list, so no page shows who recommended what. (setting: none, an engineering choice)
+- The account age, count floor and daily limit. (setting: the Recommendations card, defaults 14 days, 3 and 20)
+- With the feature turned off again, stored recommendations stay, hidden, and members can still take theirs back. (setting: none, an engineering choice)
 - Tips are in their own table rather than columns on the recommendation, so an existing database needs no altered table. (setting: none, an engineering choice)
 - The tip length and tips per card. (setting: Recommendations card, defaults 280 characters and 3)
 - Tips are hidden while the count is under the floor. (setting: Count shown from, default 3)
@@ -477,16 +451,30 @@ On a blank seeded database with `--populate_sample_data`. With the test helper, 
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*Recommendation*:*BusinessSuggestion*:FeedbackNotifications*` passes. The tests cover:
+- C2 *(command)* Slice 1: `communityfinder_tests --gtest_filter=*ServiceTrade*:*GuideTrades*` passes. The tests cover:
+  - deleting a trade leaves its listings;
+  - a retired trade is in no public answer;
+  - the migration run twice adds nothing.
+- C3 *(judge, hard)* Slice 1: No path deletes or hides a service listing because of a trade: deleting, retiring or renaming one changes only filings and labels.
+- C4 *(command)* Slice 1: `communityfinder_tests --gtest_filter=RouteCensus*:*PublicRoutes*` passes. The new route is in the matrix and the public list.
+- C5 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*Recommendation*:ClaimHelperTest*:CreateAppTablesTest*` passes. The tests cover:
+  - a health service, and a recovery, community-support and 18+ group each refuse a raw `INSERT`, and lose their rows when they become one;
+  - with the setting off, nothing is stored;
+  - an approved claim withdraws the claimant's recommendation;
+  - deleting a person deletes their recommendations.
+- C6 *(judge, hard)* Slice 2: No recommendation row can exist for a health service, or for a recovery, community-support or 18+ group, by any path: the site, the test helper, a raw insert, or a curator changing the listing later. Name each path and what stops it.
+- C7 *(judge, hard)* Slice 2: No response, page, email, log line or admin table says which member recommended a listing, except to that member. Below the floor, no public answer gives the number.
+- C8 *(command)* Slice 2: `communityfinder_tests --gtest_filter=RouteCensus*:*PublicRoutes*` passes. The new routes are in the matrix, and only the summary and the policy are public.
+- C9 *(command)* Slice 3: `communityfinder_tests --gtest_filter=*Recommendation*:*BusinessSuggestion*:FeedbackNotifications*` passes. The tests cover:
   - a tip that isn't approved is in no public answer, and an edited one goes back to pending;
   - tips stay hidden under the floor;
   - a health suggestion leaves no row, and a health listing can't be linked;
   - accepting adds the recommendation only when the member still passes every rule.
-- C3 *(judge, hard)* Nothing a member wrote is public before a curator approves it, and no public page, queue tab, answer or email says who wrote a tip or sent a suggestion.
-- C4 *(judge, hard)* After Phase 3, no row of any CM2 table ties a person to a health service, or to a recovery, community-support or 18+ group, once a curator has said what the listing is. Name each path that could and what stops it.
-- C5 *(command)* `communityfinder_tests --gtest_filter=RouteCensus*:*PublicRoutes*` passes. The new routes are in the matrix, and no new one is public.
-- C6 *(command)* The latest walkthrough run's Expects all held.
-- C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C10 *(judge, hard)* Slice 3: Nothing a member wrote is public before a curator approves it, and no public page, queue tab, answer or email says who wrote a tip or sent a suggestion.
+- C11 *(judge, hard)* Slice 3: After slice 3, no row of any CM2 table ties a person to a health service, or to a recovery, community-support or 18+ group, once a curator has said what the listing is. Name each path that could and what stops it.
+- C12 *(command)* Slice 3: `communityfinder_tests --gtest_filter=RouteCensus*:*PublicRoutes*` passes. The new routes are in the matrix, and no new one is public.
+- C13 *(command)* The latest walkthrough run's Expects all held.
+- C14 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 ## Your steps
 
@@ -600,6 +588,7 @@ Nothing here blocks the build. Do these before you turn on **Members can recomme
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 3 became 1. The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.4)** — **Recut into three phases for the agentic pipeline.** No decision changed.
 	- The gates in §0 no longer block the build. Phases 2 and 3 ship behind **Members can recommend listings**, off by default, and the gates are Your steps before turning it on.
 	- **Health is now enforced in the database.** A curator's save goes through honuware's generic update, which the app can't hook, so a listing marked as health later would have kept its rows. Triggers refuse a new row and delete old ones.

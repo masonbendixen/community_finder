@@ -13,7 +13,7 @@ tags:
 **Track:** GD — Guide & content · **Size:** S
 **Needs:**
 - GD3 (done; the 18+ gate is built);
-- `GD5 4` (the page checker) · `GD4 4` and `GD4 5` (the venues, places and organizations);
+- `GD4 1` (the page checker) · `GD4 2` and `GD4 3` (the venues, places and organizations);
 - **a monthly check** of the beach pages while the Denny Blaine case runs (OQ1), before those pages are published;
 - RT2's counsel pass before the section is linked publicly (OQ2).
 
@@ -57,13 +57,13 @@ Implements [[Initial Project Implementation Outline]] bucket GD10: "Q3(b) as dec
 | Content | Stored in | Renders at |
 |---|---|---|
 | The 18+ hub and articles | `guide_pages`, `section = 'adult'`, `adult = true` (GD2 requires it in this section) | `/guide/pages/<slug>` behind the gate, listed at `/guide/sections/adult` |
-| Bathhouses | `venues` + `venue_profiles`, `adult = true` (`GD4 4`) | `/guide/venues/<slug>`, gated |
-| The beaches | `places`, `adult = true` (`GD4 5`), each with a link to its page here | `/guide/places/<slug>`, gated |
+| Bathhouses | `venues` + `venue_profiles`, `adult = true` (`GD4 2`) | `/guide/venues/<slug>`, gated |
+| The beaches | `places`, `adult = true` (`GD4 3`), each with a link to its page here | `/guide/places/<slug>`, gated |
 | Naturist and sex-positive orgs | `organizations`, `adult = true` where they are | `/guide/orgs/<slug>`, gated |
 
 # How a page is made here
 
-*This replaces the old Pool workflow (claim, refresh, draft in the vault, check, publish, look at it live). The same six steps happen, but a session does the first four. It's the same in GD5, GD6, GD7, GD9 and GD10, and `GD5 4` builds the program that checks it.*
+*This replaces the old Pool workflow (claim, refresh, draft in the vault, check, publish, look at it live). The same six steps happen, but a session does the first four. It's the same in GD5, GD6, GD7, GD9 and GD10, and `GD4 1` builds the program that checks it.*
 
 **Files.** All under `server/communityfinder_server/data/` in the repo, which is public, so a draft holds only what could be published.
 - **The page:** `content/<section>/<slug>.md`. YAML front matter, then the Markdown body. The front matter has `title`, `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `verified_on` (the day the sources were read) and `sources` (every address read).
@@ -90,7 +90,7 @@ Implements [[Initial Project Implementation Outline]] bucket GD10: "Q3(b) as dec
 
 **The 18+ section.** A page outside it links into it only as `/guide/sections/adult`, in a paragraph of its own. `GD10 1` hides those paragraphs until you turn the section on. No other page names the address of an 18+ page or listing.
 
-**Loading.** Every page loads as a draft with the test helper's `load_registry` (GD4 Phase 2) or `communityfinder_database_helper --load_registry`. A curator reads it, then unticks **Draft** and sets **Goes public** in the admin portal's **Guide** pages. The loader only adds what's missing: once a page is in a database, that copy is the real one and later changes are made there.
+**Loading.** Every page loads as a draft with the test helper's `load_registry` (GD4 Phase 1) or `communityfinder_database_helper --load_registry`. A curator reads it, then unticks **Draft** and sets **Goes public** in the admin portal's **Guide** pages. The loader only adds what's missing: once a page is in a database, that copy is the real one and later changes are made there.
 
 **Two more rules here:**
 - **Rules and law.** Every rule is sourced (Seattle Parks notices, the court's order or reliable reporting on it, the posted signage) and dated. A rule we can't source doesn't go on the page.
@@ -110,10 +110,17 @@ Implements [[Initial Project Implementation Outline]] bucket GD10: "Q3(b) as dec
 
 # Implementation plan
 
-### Phase 1 — The 18+ section: the switch, the law and the beaches
+### Phase 1 — The 18+ section
 
-**Touches:** repos: communityfinder · hot files: web_app.cpp (adds), app_secret_values.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds) · migration: none · depends on: PL5 1, GD4 5, GD5 4
+**Touches:** repos: communityfinder · hot files: web_app.cpp (adds), app_secret_values.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds) · migration: none · depends on: GD4 2, GD4 3
 
+The switch that links the section, the law and the beaches, and then bathhouses, organizations, leather and kink. It ships unlinked.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. The 18+ section: the switch, the law and the beaches
+2. Bathhouses, orgs, leather and kink
+
+#### Slice 1 — The 18+ section: the switch, the law and the beaches
 An admin decides when the 18+ section is linked. **Link the 18+ section** on Site settings is off by default, so the guide home shows no 18+ tile and no page leads there; a page is still reachable by its address, behind the gate. The first five pages load as drafts: the hub, etiquette and law, Denny Blaine's rules, Howell Park, and Volunteer Park's history.
 
 #### 1.1 The setting (server)
@@ -136,7 +143,7 @@ While it's off, or not yet known:
 - [ ] Specs for each of the three, with the switch on, off, and failed to load. `guide-home.spec.ts`'s **18+** case is updated.
 
 #### 1.4 A place links its page (UI)
-- [ ] `PlacePage` looks for an article whose slug is the place's own. That works for `howell-park`, not for the other two, so a small map in `place-page.ts` names them: Denny Blaine's place → `denny-blaine-current-rules`, Volunteer Park's → `volunteer-park-history`. It uses the slugs `GD4 5` gave the places.
+- [ ] `PlacePage` looks for an article whose slug is the place's own. That works for `howell-park`, not for the other two, so a small map in `place-page.ts` names them: Denny Blaine's place → `denny-blaine-current-rules`, Volunteer Park's → `volunteer-park-history`. It uses the slugs `GD4 3` gave the places.
 - [ ] Specs: a mapped place, an unmapped one, and one whose article isn't published (no link).
 
 #### 1.5 The hub and the law page (section `adult`, `adult: true`)
@@ -163,7 +170,7 @@ While it's off, or not yet known:
 	- **Getting there:** transit (the 2 Line at Judkins Park plus a bus or walk, verified), no parking promises.
 	- **Etiquette specific to this beach.**
 	- **Tier `monthly`** while the litigation runs. The page says plainly: "We re-check these rules every month while the case continues."
-- [ ] **The Denny Blaine place row** (`places`, `adult = true`; `GD4 5` creates it): a short neutral description with no rules in it. The page links the rules article (1.4), so there's one place to update.
+- [ ] **The Denny Blaine place row** (`places`, `adult = true`; `GD4 3` creates it): a short neutral description with no rules in it. The page links the rules article (1.4), so there's one place to update.
 - [ ] **"Howell Park"** (`howell-park`): smaller, more hidden, no facilities, historically "more for the boys." Its current status (does any rule or ruling touch it?), verified. Tier `monthly` alongside Denny Blaine, since a ruling at one may touch the other. Plus its place row.
 - [ ] **"Volunteer Park: a history"** (`volunteer-park-history`). **History, explicitly not a current location** (Q3(b)). Its place in Seattle's gay history and how the city policed it, with sources (the Seattle Municipal Archives, the Northwest LGBT history projects, verified). The park's queer present is daytime and public (Trans Pride is held there), and the page says so.
 - [ ] "We re-check these rules every month while the case continues" is a paragraph of its own on both beach pages, so you can take it out if nobody will.
@@ -188,8 +195,61 @@ While it's off, or not yet known:
 - [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
-#### 1.8 Walkthrough
-On a blank slot database. Before starting, run the test helper's `load_registry`, then `publish-page` for the five new slugs. Every "signed-out window" is a fresh one, so the 18+ question hasn't been answered in it.
+#### Slice 2 — Bathhouses, orgs, leather and kink
+The two bathhouses get factual profiles and an article for a first visit. Naturist and sex-positive groups that can be confirmed are listed, and one article covers leather and kink. The two pages load as drafts; the profiles and organizations are registry rows, public once loaded.
+
+#### 1.8 Bathhouses
+- [ ] **Steamworks Seattle**:
+	- what it is, hours (24/7 per the appendix; verify), membership and ID rules, and its posted etiquette page;
+	- the profile's crowd text is factual and short;
+	- website `swbaths.com` (verified live 11/1).
+	- **Tier `quarterly`.**
+- [ ] **Club Z** (Zodiac Social Club, est. 1976):
+	- the same fields, plus its 50th anniversary in 2026;
+	- **a watch item:** the building was listed for sale in 2/2026. The profile says what's known and dated; a sale or closure moves it to the graveyard with its note;
+	- website **`thezclub.com`** (clubzseattle.com is a parked domain, per the 11/1 feed research);
+	- its public Google Calendar (empty as of 11/1) is EV6's to import, with its events marked 18+ once `EV7 1` has built the flag.
+	- **Tier `quarterly`**, monthly while the sale watch is open.
+- [ ] **"Bathhouses in Seattle"** (`bathhouses-seattle`): a short orientation to what to expect, the house rules both post, safety, and links to the two profiles. History (the Seattle bathhouses that closed) can link the graveyard.
+- [ ] Profiles are 80 to 200 words of plain text in `crowd_vibe` (no Markdown, no links), with `adult` true.
+
+#### 1.9 Orgs, leather and kink
+- [ ] **Naturist orgs**. Each needs verifying before it's listed: SLUGS, the Lake Bronson club, and any Tiger Mountain naturist groups. Listed as `organizations`, adult only where they are (a family naturist club may not be). If one can't be verified as active, it isn't listed.
+- [ ] **Sex-positive orgs**:
+	- **Pan Eros Foundation** (active), its Gallery Erato, and the **Seattle Erotic Art Festival** (5/1–3/2026; the next year's dates verified);
+	- **the Center for Sex Positive Culture is listed CLOSED in the appendix, which needs primary confirmation**: graveyard if confirmed;
+	- Pan Eros's public calendar is EV6's richest feed, so its events come in that way, **once `EV7 1` has built the 18+ flag for events**.
+- [ ] **"Leather and kink in Seattle"** (`leather-kink-seattle`), the deep dive:
+	- the scene's institutions: the Cuff, the Seattle Eagle, Doghouse Leathers as the retail and community hub;
+	- the clubs and titles, verified current;
+	- the events calendar's leather-tag view;
+	- etiquette for a first time, from what the clubs and venues publish for newcomers (someone who's been adds to it later);
+	- **NW Leather Celebration's 2026 edition was in Sacramento**, so it's history-or-travel, not local.
+
+	GD5's leather scene intro points to the 18+ section for the rest.
+- [ ] A group is listed only if its own page shows activity within 60 days of `verified_on`.
+- [ ] GD9's two 18+ lanes are written in GD9 (`GD9 1`) and follow this doc's rules.
+
+#### 1.10 Files and checks
+- [ ] `content_rules/gd10-2.json` holds a row for each page, and no page in the table is missing:
+
+| Slug | Words | Tier | Tags |
+|---|---|---|---|
+| `bathhouses-seattle` | 250–700 | `annual` | none |
+| `leather-kink-seattle` | 400–1,000 | `annual` | `leather` |
+
+- [ ] Both rows have section `adult` and `adult: true`. `profiles` rows cover Steamworks and Club Z.
+- [ ] Club Z has `must_not_say` "clubzseattle.com", and its venue row is `monthly` while the building's sale is open.
+- [ ] A test asserts that no page or listing marked `adult` has a photo in the registry.
+- [ ] The hub now links both articles.
+- [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
+- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
+
+#### 1.11 Walkthrough
+One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
+
+**Slice 1: The 18+ section: the switch, the law and the beaches.** On a blank slot database. Before starting, run the test helper's `load_registry`, then `publish-page` for the five new slugs. Every "signed-out window" is a fresh one, so the 18+ question hasn't been answered in it.
 
 **Part A: off by default**
 - A1. Signed out, open `/guide`.
@@ -222,117 +282,52 @@ On a blank slot database. Before starting, run the test helper's `load_registry`
 - D1. In a fresh signed-out window at that width, open `/guide/pages/adult-etiquette-safety-law`.
   - Expect: The question and its two buttons fit, and after a yes the page reads without sideways scrolling.
 
-#### 1.9 Decisions
+**Slice 2: Bathhouses, orgs, leather and kink.** On a blank slot database. Before starting, run the test helper's `load_registry`, then `publish-page` for the hub and the two new slugs.
+
+**Part E: a bathhouse, signed out in a fresh window**
+- E1. Open `/guide/venues` and click **Steamworks**.
+  - Expect: The card has an "18+" badge, and the gate asks first.
+- E2. Click **I'm 18 or older**.
+  - Expect: The profile gives hours and ID rules in plain words, with no photo.
+- E3. Go back and open **Club Z**.
+  - Expect: It opens without asking again, its website is `thezclub.com`, and what's known about the building is dated.
+
+**Part F: the articles**
+- F1. Open `/guide/pages/bathhouses-seattle`.
+  - Expect: It says what to expect and what each house's rules are, and links both profiles.
+- F2. Open `/guide/pages/leather-kink-seattle`.
+  - Expect: It links the Cuff and the Seattle Eagle, and says NW Leather Celebration's 2026 edition was in Sacramento.
+- F3. Open `/guide/orgs` and find **Pan Eros Foundation**.
+  - Expect: It has an "18+" badge, and its page asks first in a fresh window.
+
+**Part G: on a phone (390×844)**
+- G1. Open `/guide/pages/bathhouses-seattle` at that width.
+  - Expect: The page reads without sideways scrolling.
+
+#### 1.12 Decisions
 - The section starts unlinked (setting: Link the 18+ section, default off).
 - The switch covers links into the section. Directory listings of 18+ venues, orgs and places keep GD3's badge and gate (setting: none, an engineering choice).
 - Only an admin can change it, not a guide curator, because it stands for a legal check (setting: none, an engineering choice).
 - Published pages open by address while unlinked, so counsel and readers can see the real thing (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the five pages, their flag, section, tier, required words and links.
-- C3 *(judge, hard)* Nothing is claimed that its source doesn't say. A reader who didn't write the pages compares every factual sentence with its excerpt in `content_evidence`: each has a claim, the excerpt supports the whole claim, and the excerpt comes from the source named.
-- C4 *(judge, hard)* Nothing is faked. No page reports a visit, a feeling, a phone call or a reader's approval that didn't happen, and everything the phase couldn't confirm is in `needs_a_person` rather than on a page.
-- C5 *(judge, hard)* Every rule and legal statement is exactly what its cited notice, order or statute says, with its date, and the page says nothing about the law it can't cite.
-- C6 *(judge, hard)* The tone and the places: nothing explicit, nothing a reasonable reader would call pornographic, and no location named outside the two beaches and Volunteer Park as history.
-- C7 *(judge, hard)* With the switch off, missing or failed to load, no page a signed-out visitor can open links to the 18+ section or a page in it, unless that page is itself 18+.
-- C8 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
-- C9 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*:*GuideSettings*` passes.
-- C10 *(command)* The UI unit tests pass, including `guide-home.spec.ts` and `place-page.spec.ts`: `npm test` in `ui`.
-- C11 *(command)* The latest walkthrough run's Expects all held.
-- C12 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 2 — Bathhouses, orgs, leather and kink
-
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: GD10 1, GD4 4
-
-The two bathhouses get factual profiles and an article for a first visit. Naturist and sex-positive groups that can be confirmed are listed, and one article covers leather and kink. The two pages load as drafts; the profiles and organizations are registry rows, public once loaded.
-
-#### 2.1 Bathhouses
-- [ ] **Steamworks Seattle**:
-	- what it is, hours (24/7 per the appendix; verify), membership and ID rules, and its posted etiquette page;
-	- the profile's crowd text is factual and short;
-	- website `swbaths.com` (verified live 11/1).
-	- **Tier `quarterly`.**
-- [ ] **Club Z** (Zodiac Social Club, est. 1976):
-	- the same fields, plus its 50th anniversary in 2026;
-	- **a watch item:** the building was listed for sale in 2/2026. The profile says what's known and dated; a sale or closure moves it to the graveyard with its note;
-	- website **`thezclub.com`** (clubzseattle.com is a parked domain, per the 11/1 feed research);
-	- its public Google Calendar (empty as of 11/1) is EV6's to import, with its events marked 18+ once `EV7 1` has built the flag.
-	- **Tier `quarterly`**, monthly while the sale watch is open.
-- [ ] **"Bathhouses in Seattle"** (`bathhouses-seattle`): a short orientation to what to expect, the house rules both post, safety, and links to the two profiles. History (the Seattle bathhouses that closed) can link the graveyard.
-- [ ] Profiles are 80 to 200 words of plain text in `crowd_vibe` (no Markdown, no links), with `adult` true.
-
-#### 2.2 Orgs, leather and kink
-- [ ] **Naturist orgs**. Each needs verifying before it's listed: SLUGS, the Lake Bronson club, and any Tiger Mountain naturist groups. Listed as `organizations`, adult only where they are (a family naturist club may not be). If one can't be verified as active, it isn't listed.
-- [ ] **Sex-positive orgs**:
-	- **Pan Eros Foundation** (active), its Gallery Erato, and the **Seattle Erotic Art Festival** (5/1–3/2026; the next year's dates verified);
-	- **the Center for Sex Positive Culture is listed CLOSED in the appendix, which needs primary confirmation**: graveyard if confirmed;
-	- Pan Eros's public calendar is EV6's richest feed, so its events come in that way, **once `EV7 1` has built the 18+ flag for events**.
-- [ ] **"Leather and kink in Seattle"** (`leather-kink-seattle`), the deep dive:
-	- the scene's institutions: the Cuff, the Seattle Eagle, Doghouse Leathers as the retail and community hub;
-	- the clubs and titles, verified current;
-	- the events calendar's leather-tag view;
-	- etiquette for a first time, from what the clubs and venues publish for newcomers (someone who's been adds to it later);
-	- **NW Leather Celebration's 2026 edition was in Sacramento**, so it's history-or-travel, not local.
-
-	GD5's leather scene intro points to the 18+ section for the rest.
-- [ ] A group is listed only if its own page shows activity within 60 days of `verified_on`.
-- [ ] GD9's two 18+ lanes are written in GD9 (`GD9 2`) and follow this doc's rules.
-
-#### 2.3 Files and checks
-- [ ] `content_rules/gd10-2.json` holds a row for each page, and no page in the table is missing:
-
-| Slug | Words | Tier | Tags |
-|---|---|---|---|
-| `bathhouses-seattle` | 250–700 | `annual` | none |
-| `leather-kink-seattle` | 400–1,000 | `annual` | `leather` |
-
-- [ ] Both rows have section `adult` and `adult: true`. `profiles` rows cover Steamworks and Club Z.
-- [ ] Club Z has `must_not_say` "clubzseattle.com", and its venue row is `monthly` while the building's sale is open.
-- [ ] A test asserts that no page or listing marked `adult` has a photo in the registry.
-- [ ] The hub now links both articles.
-- [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
-- [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
-
-#### 2.4 Walkthrough
-On a blank slot database. Before starting, run the test helper's `load_registry`, then `publish-page` for the hub and the two new slugs.
-
-**Part A: a bathhouse, signed out in a fresh window**
-- A1. Open `/guide/venues` and click **Steamworks**.
-  - Expect: The card has an "18+" badge, and the gate asks first.
-- A2. Click **I'm 18 or older**.
-  - Expect: The profile gives hours and ID rules in plain words, with no photo.
-- A3. Go back and open **Club Z**.
-  - Expect: It opens without asking again, its website is `thezclub.com`, and what's known about the building is dated.
-
-**Part B: the articles**
-- B1. Open `/guide/pages/bathhouses-seattle`.
-  - Expect: It says what to expect and what each house's rules are, and links both profiles.
-- B2. Open `/guide/pages/leather-kink-seattle`.
-  - Expect: It links the Cuff and the Seattle Eagle, and says NW Leather Celebration's 2026 edition was in Sacramento.
-- B3. Open `/guide/orgs` and find **Pan Eros Foundation**.
-  - Expect: It has an "18+" badge, and its page asks first in a fresh window.
-
-**Part C: on a phone (390×844)**
-- C1. Open `/guide/pages/bathhouses-seattle` at that width.
-  - Expect: The page reads without sideways scrolling.
-
-#### 2.5 Decisions
-- Doghouse Leathers is a shop: its profile isn't 18+ unless `GD4 4` found a reason (setting: the profile's own **18+** box).
+- Doghouse Leathers is a shop: its profile isn't 18+ unless `GD4 2` found a reason (setting: the profile's own **18+** box).
 - The Center for Sex Positive Culture is entered as closed only with a primary source, and otherwise left out (setting: none, an engineering choice).
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the two pages and two profiles, their flag, tier, length and links, and no photo on anything 18+.
+- C2 *(command)* Slice 1: `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the five pages, their flag, section, tier, required words and links.
 - C3 *(judge, hard)* Nothing is claimed that its source doesn't say. A reader who didn't write the pages compares every factual sentence with its excerpt in `content_evidence`: each has a claim, the excerpt supports the whole claim, and the excerpt comes from the source named.
 - C4 *(judge, hard)* Nothing is faked. No page reports a visit, a feeling, a phone call or a reader's approval that didn't happen, and everything the phase couldn't confirm is in `needs_a_person` rather than on a page.
-- C5 *(judge, hard)* The tone and the places: nothing explicit, nothing a reasonable reader would call pornographic, and no location beyond the two bathhouses and the venues and groups named above.
-- C6 *(judge)* Hours, ID and membership rules are the venue's own words, dated, and nothing is said about who will be there or what happens.
-- C7 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
-- C8 *(command)* The latest walkthrough run's Expects all held.
-- C9 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C5 *(judge, hard)* Slice 1: Every rule and legal statement is exactly what its cited notice, order or statute says, with its date, and the page says nothing about the law it can't cite.
+- C6 *(judge, hard)* Slice 1: The tone and the places: nothing explicit, nothing a reasonable reader would call pornographic, and no location named outside the two beaches and Volunteer Park as history.
+- C7 *(judge, hard)* Slice 1: With the switch off, missing or failed to load, no page a signed-out visitor can open links to the 18+ section or a page in it, unless that page is itself 18+.
+- C8 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
+- C9 *(command)* Slice 1: The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*:*GuideSettings*` passes.
+- C10 *(command)* Slice 1: The UI unit tests pass, including `guide-home.spec.ts` and `place-page.spec.ts`: `npm test` in `ui`.
+- C11 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the two pages and two profiles, their flag, tier, length and links, and no photo on anything 18+.
+- C12 *(judge, hard)* Slice 2: The tone and the places: nothing explicit, nothing a reasonable reader would call pornographic, and no location beyond the two bathhouses and the venues and groups named above.
+- C13 *(judge)* Slice 2: Hours, ID and membership rules are the venue's own words, dated, and nothing is said about who will be there or what happens.
+- C14 *(command)* The latest walkthrough run's Expects all held.
+- C15 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 # Your steps
 
@@ -342,7 +337,7 @@ On a blank slot database. Before starting, run the test helper's `load_registry`
 	3. if anything changed, fix both beach pages the same day;
 	4. tick **Mark verified now** either way. The stamp is the promise.
 
-	If not, publish only the "Rules as of" line and take out the "every month" paragraph. Nothing in the code reminds you yet: `EV5 2` will list these pages as due, so set your own reminder until then.
+	If not, publish only the "Rules as of" line and take out the "every month" paragraph. Nothing in the code reminds you yet: `EV5 1` will list these pages as due, so set your own reminder until then.
 2. **Visit once if you can:** the posted signs at Denny Blaine are the best source for the zone's edges, and a session can't read them.
 3. **Counsel (`RT2`) reads** the etiquette and law page, the hub and GD9's two 18+ lanes.
 4. **Then turn on Link the 18+ section** under **Admin ▸ Site settings**. Until then, publish pages if you like: they open by address only.
@@ -355,7 +350,7 @@ On a blank slot database. Before starting, run the test helper's `load_registry`
 *(None is waiting on you. Each was unanswered, so its recommendation is taken as the decision, 12/22/2026. Write under any of them to overrule it.)*
 
 1. **Who owns the monthly refresh?** The outline makes it a precondition: "needs GD3 + the refresh commitment." A stale Denny Blaine page is worse than none, because people will rely on it. *Rec: name one person before 2.1 publishes. If nobody can commit to monthly, publish the page with a "status as of" line only, and no rules detail.*
-	- **Decided by default (12/22/2026):** Mason owns it until `EV5 2` lists what's due, and stays the person who acts on that list. There's no reminder in the code today. Before publishing the two beach pages, say yes to a monthly check, or take the second half of the recommendation: publish the status line only.
+	- **Decided by default (12/22/2026):** Mason owns it until `EV5 1` lists what's due, and stays the person who acts on that list. There's no reminder in the code today. Before publishing the two beach pages, say yes to a monthly check, or take the second half of the recommendation: publish the status line only.
 2. **Wait for the lawyer?** The law paragraph (1.2) is the only place this bucket states law, and the 18+ section is the part of the site most likely to draw a complaint. *Rec: the pages can be drafted and published unlinked (reachable only by URL) now, but the guide home's 18+ link waits for RT2's counsel pass, which is already scoped to the MHMDA posture and policies.*
 	- **Decided by default (12/22/2026):** as recommended, and made a switch: **Link the 18+ section** on Site settings, off by default. Pages can be published and are reachable by address, but nothing public links to them until you turn it on.
 3. **Photos.** A beach or bathhouse photo invites the question "who's in it?" *Rec: no photos anywhere in this layer, not even of empty buildings. The text and the stamp carry it.*
@@ -367,6 +362,7 @@ On a blank slot database. Before starting, run the test helper's `load_registry`
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 2 became 1. The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.2)** — Recut into two phases a session can build. Phase 2 is new: the code, five sourced law-and-rules pages, two bathhouses, the orgs and the leather and kink page didn't fit one.
 	- Added the switch **Link the 18+ section**, off by default. Checked in the code: the gate exists, but the guide home links **18+** to everyone.
 	- The monthly refresh, counsel's pass and the watches moved to Your steps. Checked: nothing in the code lists or reminds about stale pages.

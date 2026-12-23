@@ -106,30 +106,180 @@ On a blank slot database, signed out, then as the first seeded administrator. Be
 - C6 *(command)* The latest walkthrough run's Expects all held.
 - C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
-### Phase 2 — Up to date with honuware and the UI library
+### Phase 2 — Everything CommunityFinder needs from honuware
 
-**Touches:** repos: communityfinder · hot files: CMakeLists.txt (pin), build_and_test.sh, app_permission_matrix_test.cpp (adds), app public routes (adds), app_secret_values.cpp (adds) · migration: none · depends on: PL5 1
+**Touches:** repos: server_components · hot files: none · migration: none · depends on: nothing
 
+Five small library changes, built and merged once so CommunityFinder re-pins once: the server half of page heads and crawler rules, email headers and safe retries, a content policy that lets uploads and videos work in production, a limit on new accounts, and a person's own photo in the header.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. The honuware half: canonical links, noindex, structured data, crawler rules
+2. Email headers and safe retries in honuware
+3. Uploads and videos under the production policy
+4. A limit on new accounts
+5. Your own photo in the header
+
+#### Slice 1 — The honuware half: canonical links, noindex, structured data, crawler rules
+An app on honuware can give a page a canonical link, keep it out of search, answer "not found" honestly, add structured data and verification codes, and set rules for one crawler at a time. An app that registers nothing new gets exactly what it gets today, so Knotty Yoga doesn't change.
+
+#### 2.1 The page head
+- [ ] `PageTags` gains, each optional: `noIndex`, `notFound`, `structuredData` (a `Json::Value`), `imageAlt`, `imageWidth`, `imageHeight`, and `suppressDefaults` (no site description or logo picture filled in for this page).
+- [ ] `RenderPageHead` adds, only when asked: `<link rel="canonical">`, `<meta name="robots" content="noindex">`, `og:image:alt`, `og:image:width`, `og:image:height`, and `<script type="application/ld+json" id="page-json-ld">`.
+- [ ] The canonical link is the site's address plus the path, with no query. It's left out for a `noIndex` page and when the site has no address. It's on by registration, so an app that doesn't ask gets none.
+- [ ] Every `<` in the structured data is written as `\u003c`, so no value can end the script block.
+- [ ] `notFound` makes the page route answer 404 with the page still in the body, `noindex`, and `Cache-Control: no-store`. Without it the route answers 200, as now.
+- [ ] `RegisterSiteHeadExtras`: a function of the transaction returning name and content pairs for every page's `<meta>` tags, and whether the whole site is `noindex`. Names are limited to letters, digits, `.`, `-`, `_` and `:`. Values are escaped.
+- [ ] `GET /api/page_head` carries the new fields as strings (`structured_data` as JSON text), and leaves out the ones an app doesn't use.
+
+#### 2.2 Robots and sitemap
+- [ ] `SiteIndexSource` gains `crawlerRules`, a function of the transaction returning a user agent and the paths it may not open. Each becomes its own group after the group for everyone. A user agent with a line break or other control character is dropped and logged.
+- [ ] `SiteIndexSource` gains `pagesWithDates`, which returns paths with an optional time and is used instead of `pages` when it's set. The time becomes `<lastmod>` as a UTC date. A list over 50,000 is cut there and logged.
+- [ ] If a function throws, `/robots.txt` still answers with the private paths, so a database problem never opens them to crawlers.
+
+#### 2.3 Tests
+- [ ] In `page_head_test.cpp`, `site_index_test.cpp`, `robots_and_sitemap_test.cpp` and the page route's test: every tag on and off; structured data holding `</script>`, quotes and line breaks; a 404 page's status, body and caching; two crawler groups; a hostile user agent; dates; a function that throws.
+- [ ] `RenderPageHead`, `RenderRobotsTxt` and `RenderSitemapXml` give byte-for-byte the same output as on the base commit when nothing new is set. The tests hold that expected text.
+- [ ] The comments in the headers say what an app registers, with a short example.
+
+#### Slice 2 — Email headers and safe retries in honuware
+An app can add its own headers to an email, such as `List-Unsubscribe`, and can tell "nothing was sent" from "it may have been sent". Existing emails don't change. Phase 1 needs this, so build it early.
+
+#### 2.4 Headers
+- [ ] `MailMessage::AddHeader(name, value)` and `GetHeaders()`, in order. The test helper's `operator==` compares them.
+- [ ] `AddHeader` throws `std::invalid_argument` for an empty name or value; a carriage return, a line feed or any other control character in either; a character outside printable ASCII; a name with a colon or a space; a value over 900 characters; the same name twice, in any letter case; and a name the helper writes itself: From, Sender, Reply-To, To, Cc, Bcc, Subject, Date, Message-ID, MIME-Version, and any starting with Content-.
+- [ ] A long header value goes out whole. mailio 0.25.3 breaks a value at 78 characters, even inside an address; a 300-character `List-Unsubscribe` must arrive unbroken. The build picks the way, and mail with no added header must come out byte for byte as before.
+- [ ] The code that turns a `MailMessage` into the text sent is a function of its own, so a test reads that text without a mail server.
+
+#### 2.5 What failed
+- [ ] `Mail::MailNotSentError`, derived from `std::runtime_error`: thrown when the connection or the sign-in failed, before any of the message was handed over. Anything thrown later keeps its present type. Its text still holds mailio's own message.
+- [ ] The connection has a timeout, 60 seconds by default, given to `mailio::smtps`. Today there's none, so a silent mail server holds the caller for good.
+- [ ] Every present caller still compiles and behaves the same: they catch `std::exception`.
+
+#### 2.6 Tests and documents
+- [ ] `mail_helper_test.cpp`: each refusal in 2.4; both unsubscribe headers in the text; a 300-character value on one line; an unchanged text for HTML, plain text and an attachment; and, against a local socket that closes or stays silent, `MailNotSentError`, the silent one within a short timeout set by the test. No test reaches the internet.
+- [ ] `util/mail/CLAUDE.md` explains the headers, the new error, and that only `MailNotSentError` is safe to retry.
+
+#### Slice 3 — Uploads and videos under the production policy
+In production mode honuware sends a content-security-policy that blocks two things CommunityFinder has. It blocks every JPEG or PNG upload: `@honuware/ui`'s `prepare-image-for-upload.ts` loads the chosen file through a `blob:` address, and `img-src` allows only `'self' data:`. It also blocks the video players, since an app can only add sources by claiming to be a payment processor. This phase fixes both in the library. Knotty Yoga gets the upload fix too.
+
+#### 2.7 The policy
+- [ ] `img-src` becomes `'self' data: blob:`, both with and without a payment processor. The comment says why: `blob:` images are made by the page itself from a file the person picked.
+- [ ] `SecurityHeaders::SetFrameSources(std::vector<std::string>)` adds the app's own frame origins to `frame-src`, set once at startup. The payment processor's sources still add to it.
+- [ ] `SetFrameSources` throws on anything but a plain `https://` origin: no path, wildcard, space, semicolon, quote or line break.
+- [ ] No other directive changes. An app that calls nothing gets today's policy plus `blob:`.
+
+#### 2.8 Tests
+- [ ] In `security_headers_test.cpp`: the exact policy with nothing set; with two frame origins; with frame origins and a payment processor together; with production mode off, no policy; and each refused origin.
+
+#### Slice 4 — A limit on new accounts
+honuware's `/api/register` has no limit, and each call sends an email to whatever address it's given. Someone could use it to flood a stranger's inbox and ruin the site's standing with its mail provider. It gets the same kind of limit that password resets already have. Every honuware app gets it at its next re-pin.
+
+#### 2.9 The gate
+- [ ] `LoginGate::CheckBeforeRegister(transaction, secrets, email, ip)`, modelled on `CheckBeforeForgotPassword`: every request counts, whether or not it worked, by email first and then by address.
+- [ ] Settings `auth_register_max_requests_per_email` (default 5) and `auth_register_max_requests_per_ip` (default 30), over the same window the password reset uses. A missing or bad value reads as the default.
+- [ ] Attempts are stored in `login_attempts` under a new kind, `register`, and cleaned up by the job that already clears that table. The table takes any kind, so there's no migration.
+- [ ] `/api/register` calls it before anything else. Over the limit, it answers as the password reset does, and creates and mails nothing. The answer is the same for an address with an account and one without.
+
+#### 2.10 Tests
+- [ ] In `register_test.cpp` and `login_gate_test.cpp`: under and at each limit; the window passing; the same answer for a known and an unknown address; no account and no email when refused; and a normal registration unchanged.
+
+#### Slice 5 — Your own photo in the header
+Today a member or curator who uploads a photo never sees it in the header, and every page logs a 400. honuware lets only an admin read a `people` photo through `get_scaled_photo`. After this, any signed-in person can read their own. CommunityFinder and Knotty Yoga each get it with their next honuware pin; neither needs a code change.
+
+#### 2.11 The rule
+- [ ] In `get_scaled_photo.cpp`, a signed-in person may read a photo when the table is `people` and the row id is their own person id. The check uses the session's person id, never a value from the request.
+- [ ] Another person's `people` photo still gets today's refusal, with the same status and text, whether or not that photo exists.
+- [ ] Signed out is still 401. Tables on the public list and an admin's reads don't change.
+- [ ] With no photo of their own, the answer is 404, as an admin gets today.
+- [ ] `get_photo.cpp` has the same refusal. Apply the same rule there, through one shared helper.
+- [ ] The answer for a `people` photo is never marked cacheable by a shared cache.
+
+#### 2.12 Tests
+- [ ] In `get_scaled_photo_test.cpp` and `get_photo_test.cpp`: own photo 200, own row with no photo 404, someone else's refused, someone else's with no photo refused the same way, signed out 401, an admin reading anyone's 200.
+- [ ] A row id that isn't a number, is negative or is too large is refused without an exception.
+
+#### 2.13 Walkthrough
+Nothing to see: no slice changes a page here.
+- Slice 1: honuware has no site of its own. Phase 1 walks this in CommunityFinder.
+- Slice 2: this is a library change with no page. Phase 1's walkthrough sends the first email that uses it.
+- Slice 3: honuware has no pages of its own. Phase 1 proves both in a browser.
+- Slice 4: honuware has no pages of its own, and a person registering normally sees no change.
+- Slice 5: the change is in the library, which has no pages. CommunityFinder's next pin shows it.
+
+#### 2.14 Decisions
+- Everything new is off until an app asks for it (setting: none, an engineering choice).
+- The policy for which crawlers are allowed belongs to the app, not the library (setting: none here; CommunityFinder's are in 1.5).
+- Added headers are for apps; the helper's own can't be replaced (setting: none, an engineering choice).
+- The mail timeout is 60 seconds (setting: none, an engineering choice).
+- `blob:` is allowed for images only, never scripts or frames (setting: none, an engineering choice).
+- Frame origins are fixed at startup, not an admin setting: a wrong one weakens the policy for everyone (setting: none, an engineering choice).
+- 30 new accounts per address in a window, so people signing up together at one bar aren't blocked (setting: `auth_register_max_requests_per_ip`, default 30).
+- 5 per email address (setting: `auth_register_max_requests_per_email`, default 5).
+- The fix is in honuware, not in CommunityFinder's header, so members keep their photo (setting: none; this is OQ1's recommendation, taken).
+
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* Slice 1: `honuware_test_runner --gtest_filter=*PageHead*:*SiteIndex*:*RobotsAndSitemap*:*PageRoute*` passes. The tests cover 2.3's list.
+- C3 *(judge, hard)* Slice 1: With no new registration, the page route, `/api/page_head`, `/robots.txt` and `/sitemap.xml` answer exactly as on the base commit.
+- C4 *(judge, hard)* Slice 1: No value from a database row can add a tag, end the script block, or add a line to robots.txt.
+- C5 *(command)* Slice 2: `honuware_test_runner --gtest_filter=*MailHelper*` passes. The tests cover everything in 4.3.
+- C6 *(judge, hard)* Slice 2: No value passed to `AddHeader` can add a second header, a recipient or body text to an email.
+- C7 *(judge, hard)* Slice 2: `MailNotSentError` is thrown only when no part of the message was handed to the mail server.
+- C8 *(judge)* Slice 2: An email with no added header is byte for byte what it was before.
+- C9 *(command)* Slice 3: `honuware_test_runner --gtest_filter=*SecurityHeaders*:*ContentSecurityPolicy*` passes. The tests cover: 2.8's cases.
+- C10 *(judge, hard)* Slice 3: `script-src`, `connect-src`, `default-src`, `frame-ancestors` and `base-uri` are unchanged for every app, and no input to `SetFrameSources` can add a directive.
+- C11 *(command)* Slice 4: `honuware_test_runner --gtest_filter=*Register*:*LoginGate*` passes. The tests cover: 2.10's cases.
+- C12 *(judge, hard)* Slice 4: The answer, its wording and its limit don't tell a caller whether an address has an account.
+- C13 *(command)* Slice 5: `honuware_test_runner --gtest_filter=*GetScaledPhoto*:*GetPhoto*` passes. The own-photo tests fail on `base_commit`.
+- C14 *(judge, hard)* Slice 5: No request lets a signed-in person read another person's photo, or learn whether that person has one.
+- C15 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C16 *(trace, must not)* a shell command matching `git\s+push`
+
+### Phase 3 — Up to date with honuware, and the built site walked end to end
+
+**Touches:** repos: communityfinder · hot files: CMakeLists.txt (pin), build_and_test.sh, app_permission_matrix_test.cpp (adds), app public routes (adds), app_secret_values.cpp (adds) · migration: none · depends on: PL5 1, PL5 2
+
+CommunityFinder takes the current honuware and `@honuware/ui`, and then everything built so far is walked once in one recorded run, which closes the hand checks still open in the built buckets.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. Up to date with honuware and the UI library
+2. The built site, walked end to end
+
+#### Slice 1 — Up to date with honuware and the UI library
 CommunityFinder builds on honuware's current `master` and `@honuware/ui` 0.8.0. Members see one change: the show-password buttons read properly to a screen reader. Payments and Google or Microsoft sign-in arrive switched off.
 
-#### 2.1 The pin
+#### 3.1 The pin
 - [ ] `GIT_TAG` in `server/communityfinder_server/CMakeLists.txt` names the newest commit on honuware's `master` when the item is built, and no older than `29ad0cc`. The build is against the pin, not a local checkout.
 - [ ] Fix whatever the 58 or more commits break. A test expecting an old answer changes only if honuware's own commit says that answer changed; the hand-over lists each one.
-- [ ] If the honuware half of [[Bucket AD1 — Curator tools, Manage Data for developers]] Phase 1 has merged, the pin includes it.
+- [ ] If the honuware half of [[Bucket AD1 — Curator tools, Manage Data for developers]] (slice 1) has merged, the pin includes it.
 - [ ] Raise the floor in `server/docker/build_and_test.sh` to the new count less 10, with the usual dated comment line.
 
-#### 2.2 What the new version needs from the app
+#### 3.2 What the new version needs from the app
 - [ ] The permission matrix and the public-route list cover every new framework route, each public one with its reason.
 - [ ] Payments, provider sign-in and person merge stay off or unreachable to members. With no keys set, no page shows a payment form or a **Continue with Google** button.
 - [ ] Every app column that points at a person is safe under honuware's person merge: read how Knotty Yoga's `app_person_merge_rules.cpp` does it, add this app's rules where the default handling is wrong, and add the coverage test that fails when a new person column has no rule. `listing_claims` needs one for certain: it has partial unique indexes on a person column, and without a rule honuware refuses the whole merge.
 - [ ] honuware's new migrations run on a database made at the old pin. `--migrate` exits 0, and running it again changes nothing.
 - [ ] The web manifest's name comes from the site's own settings.
 
-#### 2.3 The UI library
+#### 3.3 The UI library
 - [ ] `@honuware/ui` is exactly `0.8.0` in `package.json` and the lock file. The access service gains whatever `ServerAccess` members it now requires, with mocks and specs.
 
-#### 2.4 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`.
+#### Slice 2 — The built site, walked end to end
+The hand checks still open in eight built buckets become one recorded walkthrough. It covers events, submissions, jobs, the guide, feedback and photos. Small bugs it finds are fixed here, each with a test; anything larger is filed as a finding.
+
+#### 3.4 Preparation
+- [ ] Read the open manual items: EV1 7.4, EV2 4.4, EV3 7.4, EV4 8.4, CM1 7.4, CM3 7.4 and 16.4, GD2 6.3, GD3 4.3. Each has its steps in its own doc. List in the hand-over which walkthrough step covers which item, and anything not covered.
+- [ ] Correct the labels in 3.6 against the running site. The Expects' meaning stays.
+- [ ] Where a step needs a state that's slow to reach by hand (a past event, a job run), use an existing test helper command. Add one, with its test, only if none exists.
+
+#### 3.5 Fixes
+- [ ] Fix each small bug found (one screen or one endpoint, no schema change), with a test that fails without the fix.
+- [ ] Record each larger one with `wst recordFinding`.
+
+#### 3.6 Walkthrough
+One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
+
+**Slice 1: Up to date with honuware and the UI library.** On a blank slot database with the test helper's `populate_sample_data`.
 
 **Part A: accounts still work**
 - A1. Open `/login`.
@@ -150,97 +300,74 @@ On a blank slot database with the test helper's `populate_sample_data`.
 - C1. Open `/login`.
   - Expect: The whole form fits with no sideways scrolling.
 
-#### 2.5 Decisions
-- One re-pin to the newest commit, not a stop at `4646999` (setting: none, an engineering choice).
-- Payment and provider sign-in stay off (setting: honuware's own provider and payment keys, default empty).
+**Slice 2: The built site, walked end to end.** On a blank slot database, with no sample data until Part H. Two windows: the administrator's and Robin's, a new member. The scheduler runs in Part F.
 
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* The permission matrix, route census and merge tests pass: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*:*Merge*` passes
-- C3 *(judge, hard)* Every new public route has a true reason beside it, and no test was loosened or removed to make the pin build.
-- C4 *(judge)* Every app column that references a person has a merge rule or a stated reason the default is right.
-- C5 *(command)* The latest walkthrough run's Expects all held.
-- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 3 — The built site, walked end to end
-
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1
-
-The hand checks still open in eight built buckets become one recorded walkthrough. It covers events, submissions, jobs, the guide, feedback and photos. Small bugs it finds are fixed here, each with a test; anything larger is filed as a finding.
-
-#### 3.1 Preparation
-- [ ] Read the open manual items: EV1 7.4, EV2 4.4, EV3 7.4, EV4 8.4, CM1 7.4, CM3 7.4 and 16.4, GD2 6.3, GD3 4.3. Each has its steps in its own doc. List in the hand-over which walkthrough step covers which item, and anything not covered.
-- [ ] Correct the labels in 3.3 against the running site. The Expects' meaning stays.
-- [ ] Where a step needs a state that's slow to reach by hand (a past event, a job run), use an existing test helper command. Add one, with its test, only if none exists.
-
-#### 3.2 Fixes
-- [ ] Fix each small bug found (one screen or one endpoint, no schema change), with a test that fails without the fix.
-- [ ] Record each larger one with `wst recordFinding`.
-
-#### 3.3 Walkthrough
-On a blank slot database, with no sample data until Part E. Two windows: the administrator's and Robin's, a new member. The scheduler runs in Part C.
-
-**Part A: an event, from entry to calendar (EV1, EV2)**
-- A1. In the administrator's window, open **Venues** from the dashboard and add a venue named `Test Hall`.
+**Part D: an event, from entry to calendar (EV1, EV2)**
+- D1. In the administrator's window, open **Venues** from the dashboard and add a venue named `Test Hall`.
   - Expect: `Test Hall` is in the list.
-- A2. Open `/admin/events` and add an event named `Friday Social` at `Test Hall`, tomorrow, 7:00 PM to 9:00 PM. Save it.
+- D2. Open `/admin/events` and add an event named `Friday Social` at `Test Hall`, tomorrow, 7:00 PM to 9:00 PM. Save it.
   - Expect: `Friday Social` is listed.
-- A3. Approve it if it's waiting for review, then open `/events` signed out.
+- D3. Approve it if it's waiting for review, then open `/events` signed out.
   - Expect: `Friday Social` is under tomorrow's date.
-- A4. Open `/events/calendar`.
+- D4. Open `/events/calendar`.
   - Expect: `Friday Social` is on tomorrow's square.
-- A5. Open the home page.
+- D5. Open the home page.
   - Expect: The events strip shows `Friday Social`.
-- A6. Open the event and use its add-to-calendar link.
+- D6. Open the event and use its add-to-calendar link.
   - Expect: A calendar file for `Friday Social` downloads.
-**Part B: a member's submission (EV3)**
-- B1. In Robin's window, register, verify from the mail sink, and sign in. Open `/events/submit`, fill in an event named `Robin's Potluck` for next week, and send it.
+**Part E: a member's submission (EV3)**
+- E1. In Robin's window, register, verify from the mail sink, and sign in. Open `/events/submit`, fill in an event named `Robin's Potluck` for next week, and send it.
   - Expect: The page says it's waiting for review.
-- B2. In the administrator's window, open `/admin/events` and approve `Robin's Potluck`.
+- E2. In the administrator's window, open `/admin/events` and approve `Robin's Potluck`.
   - Expect: It leaves the review queue.
-- B3. In Robin's window, open `/account/submissions`.
+- E3. In Robin's window, open `/account/submissions`.
   - Expect: `Robin's Potluck` is shown as approved.
-- B4. Look in the mail sink.
+- E4. Look in the mail sink.
   - Expect: Robin has an email about the decision.
-**Part C: the jobs (EV4)**
-- C1. With the test helper, make an event that ended two days ago, then run the archive job.
+**Part F: the jobs (EV4)**
+- F1. With the test helper, make an event that ended two days ago, then run the archive job.
   - Expect: The event isn't on `/events`.
-- C2. Open the calendar and turn on **Show past events**.
+- F2. Open the calendar and turn on **Show past events**.
   - Expect: The ended event shows.
-**Part D: the guide (GD2, GD3)**
-- D1. In the administrator's window, add a guide profile for `Test Hall` and publish it.
+**Part G: the guide (GD2, GD3)**
+- G1. In the administrator's window, add a guide profile for `Test Hall` and publish it.
   - Expect: `/guide/venues` lists `Test Hall`.
-- D2. Set `Test Hall` to closed, with a closure note.
+- G2. Set `Test Hall` to closed, with a closure note.
   - Expect: `/guide/graveyard` lists `Test Hall` with the note.
-- D3. Add a guide page as a draft, and open its address signed out.
+- G3. Add a guide page as a draft, and open its address signed out.
   - Expect: The page isn't shown.
-- D4. Publish it, and open its address again.
+- G4. Publish it, and open its address again.
   - Expect: The page shows, with its verified line.
-- D5. Mark a venue profile 18+ and open it signed out.
+- G5. Mark a venue profile 18+ and open it signed out.
   - Expect: The 18+ question shows before any of the profile's text.
-**Part E: feedback and photos (CM1, CM3)**
-- E1. Run the test helper's `populate_sample_data`, then open a sample event with a gallery.
+**Part H: feedback and photos (CM1, CM3)**
+- H1. Run the test helper's `populate_sample_data`, then open a sample event with a gallery.
   - Expect: The main photo and the gallery show.
-- E2. Signed out, use the report link on that event and send a message.
+- H2. Signed out, use the report link on that event and send a message.
   - Expect: The page thanks you.
-- E3. In the administrator's window, open `/admin/feedback`.
+- H3. In the administrator's window, open `/admin/feedback`.
   - Expect: The report is in the queue.
-- E4. Mark it done.
+- H4. Mark it done.
   - Expect: It leaves the open list.
-**Part F: at phone size (390×844)**
-- F1. Open `/events`, `/events/calendar`, `/guide` and the sample event in turn.
+**Part I: at phone size (390×844)**
+- I1. Open `/events`, `/events/calendar`, `/guide` and the sample event in turn.
   - Expect: None of the four scrolls sideways.
 
-#### 3.4 Decisions
+#### 3.7 Decisions
+- One re-pin to the newest commit, not a stop at `4646999` (setting: none, an engineering choice).
+- Payment and provider sign-in stay off (setting: honuware's own provider and payment keys, default empty).
 - One walkthrough for eight buckets, rather than one each (setting: none, an engineering choice).
 - A bug needing a schema change is filed, not fixed here (setting: none, an engineering choice).
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(judge, hard)* Every item listed in 3.1 is matched to walkthrough steps that really exercise it, or named as not covered, with the reason.
-- C3 *(judge)* Each fix has a test that fails without it, and nothing larger than 3.2 allows was built.
-- C4 *(command)* The latest walkthrough run's Expects all held.
-- C5 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C2 *(command)* Slice 1: The permission matrix, route census and merge tests pass: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*:*Merge*` passes
+- C3 *(judge, hard)* Slice 1: Every new public route has a true reason beside it, and no test was loosened or removed to make the pin build.
+- C4 *(judge)* Slice 1: Every app column that references a person has a merge rule or a stated reason the default is right.
+- C5 *(judge, hard)* Slice 2: Every item listed in 3.4 is matched to walkthrough steps that really exercise it, or named as not covered, with the reason.
+- C6 *(judge)* Slice 2: Each fix has a test that fails without it, and nothing larger than 3.5 allows was built.
+- C7 *(command)* The latest walkthrough run's Expects all held.
+- C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 ### Phase 4 — CommunityFinder in the cloud slots
 
@@ -278,8 +405,8 @@ Nothing to see: the change is command-line tooling with no page, and running it 
 
 # Your steps
 
-1. **Decide the 12/18 pull request.** GitHub has an open one, *Re-pin honuware to 4646999*, from Levi. Phase 2 goes further than it does, so close it once Phase 2 merges. If Levi needs that pin sooner, merge it now; Phase 2 works either way.
-2. **After Phase 2 merges:** run `communityfinder_database_helper --migrate` once on each database you keep (yours and Levi's). It adds tables and deletes nothing.
+1. **Decide the 12/18 pull request.** GitHub has an open one, *Re-pin honuware to 4646999*, from Levi. Phase 3 goes further than it does, so close it once Phase 3 merges. If Levi needs that pin sooner, merge it now; Phase 3 works either way.
+2. **After Phase 3 merges:** run `communityfinder_database_helper --migrate` once on each database you keep (yours and Levi's). It adds tables and deletes nothing.
 3. **If Phase 4 is built:** add `communityfinder=<letter>` to one host's `slots` in Agent Work's `Hosts` folder, then run `wst cloudSetup --host cloud-K` for it, in a normal console.
 
 # Open Questions
@@ -288,4 +415,5 @@ None.
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 4 became 4. The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.1)** — Drafted, from a check of the repo against what the pipeline's walkthrough stage needs.

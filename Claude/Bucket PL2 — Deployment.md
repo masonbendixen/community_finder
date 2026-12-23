@@ -11,7 +11,7 @@ tags:
 # Bucket PL2 — Deployment
 
 **Track:** PL — Platform & ops · **Size:** M–L · **Owner:** the pipeline for the phases, Mason for the runbook
-**Needs:** [[Bucket PL5 — Pipeline readiness]] Phases 1 and 2. **Feeds:** launch; [[Bucket PL3 — Ops hardening]] Phase 3; [[Bucket PL4 — Multi-community]].
+**Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1) and 2. **Feeds:** launch; [[Bucket PL3 — Ops hardening]] (Phase 1); [[Bucket PL4 — Multi-community]].
 
 # Context
 
@@ -27,7 +27,7 @@ The phases build and prove everything on a local machine, in containers. None of
 	- the seed makes three administrators who share one well-known development password;
 	- both site addresses default to `localhost`, which honuware's production check accepts;
 	- nothing stops the sample data or a rebuild from running against a live database.
-- **Broken under honuware's production content-security-policy,** which no browser session has exercised here: event videos, the Google-hosted fonts, and every JPEG or PNG upload (Phase 3 explains).
+- **Broken under honuware's production content-security-policy,** which no browser session has exercised here: event videos, the Google-hosted fonts, and every JPEG or PNG upload (PL5 Phase 2 explains).
 - **Waits on Mason:** all of [[#Your steps]]: accounts, the domain, AWS and the money.
 
 # Scope
@@ -40,9 +40,9 @@ The phases build and prove everything on a local machine, in containers. None of
 - the operator runbook.
 
 **Out:**
-- **`--install_schema`:** [[Bucket PL5 — Pipeline readiness]] Phase 1 adds it. Phase 2 here gives it a production form.
-- **`--load_registry`:** [[Bucket GD4 — Seed registries load]] Phase 2 adds it. The image carries its files, and the runbook runs it.
-- **Backups, the restore drill and alerts:** [[Bucket PL3 — Ops hardening]] Phase 3.
+- **`--install_schema`:** [[Bucket PL5 — Pipeline readiness]] (Phase 1) adds it. Phase 1 here gives it a production form.
+- **`--load_registry`:** [[Bucket GD4 — Seed registries load]] (Phase 1) adds it. The image carries its files, and the runbook runs it.
+- **Backups, the restore drill and alerts:** [[Bucket PL3 — Ops hardening]] (Phase 1).
 - **More than one site:** [[Bucket PL4 — Multi-community]]. This is one server in fixed tenant mode.
 - **Titles, link previews and structured data:** [[Bucket RT4 — SEO & AI surface]].
 - **Deploying from CI.** Releases are run by hand from the scripts. [[Bucket PL1 — CI + branch protection]] only tests.
@@ -60,20 +60,52 @@ The phases build and prove everything on a local machine, in containers. None of
 
 # Implementation plan
 
-### Phase 1 — Release packaging
+### Phase 1 — CI, release packaging, production configuration and deploy
 
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL5 1
+**Touches:** repos: communityfinder · hot files: build_and_test.sh, main.cpp, app_secret_values.cpp, CMakeLists.txt (pin) · migration: none · depends on: PL5 3
 
+Everything a production deployment needs that can be built and proved on this machine: GitHub runs the tests, a release is one server image and one UI bundle, the server refuses to start misconfigured, and one script deploys and another rolls back.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. GitHub runs the tests
+2. Release packaging
+3. Production configuration
+4. Deploy, roll back, and prove it locally
+
+#### Slice 1 — GitHub runs the tests
+GitHub Actions builds and tests the server and the UI on every pull request, every night, on tags and by hand. A push to `master` starts only a quick job that says so, as in honuware since 12/21: each push there is a merge that already passed the same tests on this machine.
+
+#### 1.1 The workflow
+- [ ] `.github/workflows/ci.yml`, adapted from `server_components/.github/workflows/ci.yml` as it is now. The YAML in [[Bucket PL1 — CI + branch protection#The workflow (drop-in, then verify against the templates)]] is from August, so where they differ honuware's wins: the pinned CMake 4.4.3 download with its checksum, `--lockfile` if this repo has a `conan.lock`, and its triggers.
+- [ ] Triggers: `pull_request`, `schedule` (`0 11 * * *`, an hour after honuware's), `workflow_dispatch`, tags, and `push` to `master` for the quick job only. A newer run on the same branch cancels an older one.
+- [ ] Three jobs, whose names never change: `Push to master (full run is nightly)`, `Server build + tests (Linux)`, `UI build + tests`.
+- [ ] The server job's conan and cmake flags equal those in `server/docker/build_common.sh`. If they differ, the docker script is right.
+- [ ] `POSTGRES_DB` stays unset, with a comment saying why.
+- [ ] The UI job: Node 22, `npm ci`, `npm test`, then `ng build` for `local`, `development` and `production`. It also runs `test:tools` if that script exists.
+- [ ] `permissions: contents: read`, no secrets, and no step that publishes or deploys.
+
+#### 1.2 One test floor
+- [ ] The floor lives in one place: the server job reads `MIN_EXPECTED_TESTS`'s default out of `server/docker/build_and_test.sh`, so the two can't drift. The job fails if it can't read a number, or if the run's count is missing.
+- [ ] `CLAUDE.md`, under testing: raise that floor to the actual count less 10 when a change adds tests.
+
+#### 1.3 Documents
+- [ ] README: a CI badge, and *How work lands*: the pipeline merges and pushes its own signed-off items; people open a pull request and merge when both checks are green; destructive database commands stay with people.
+
+#### 1.4 Proof without GitHub
+- [ ] Parse the YAML in a test script, and check: the job names, the triggers, that only the quick job runs on a push, and that every conan and cmake flag in the server job appears in `build_common.sh`.
+- [ ] Run the server job's floor-reading and count-checking lines locally on a sample log: enough tests, too few, and no count line.
+
+#### Slice 2 — Release packaging
 One command builds a server image that runs anywhere Docker does, and another builds the UI's files into a versioned bundle. Each carries its version, and the server's health check reports it. Nothing about the running site changes.
 
 Read these first, in `C:\Users\mason\source\repos\knottyyoga`: `server/knottyyoga_server/package/` (Dockerfile, `build_linux_release.sh`, `systemd/`) and `ui/package/`. Copy their final form.
 
-#### 1.1 The server image
+#### 1.5 The server image
 - [ ] `server/communityfinder_server/package/Dockerfile` has two stages:
 	- **builder:** `gcc:14.2.0`, with the same pinned CMake version and SHA-256 as `server/docker/Dockerfile`, Conan 2, and a BuildKit cache mount for Conan's packages;
 	- **runtime:** `debian:bookworm-slim`, with `libgssapi-krb5-2` and `ca-certificates`. It must be the Debian release the builder is based on. Knotty Yoga first used Ubuntu 22.04, and every program died on a missing glibc version.
 - [ ] `package/build_linux_release.sh`, run inside the builder, builds only the three shipped programs, stages them with the libraries they need, strips them, and sets their library path to `$ORIGIN/../lib`.
-- [ ] The image holds `/opt/communityfinder/` with `bin/`, `lib/`, `certs/`, `data/` and `VERSION`. `data/` is the registry and content folder that [[Bucket GD4 — Seed registries load]] Phase 2 reads:
+- [ ] The image holds `/opt/communityfinder/` with `bin/`, `lib/`, `certs/`, `data/` and `VERSION`. `data/` is the registry and content folder that [[Bucket GD4 — Seed registries load]] (slice 2) reads:
 	- it sits where the programs look for it by default: beside them, as the CMake build puts it;
 	- if the repo has no `data/` folder yet, the build says so and carries on;
 	- if the folder exists and any file in it is missing from the image, the build fails.
@@ -83,7 +115,7 @@ Read these first, in `C:\Users\mason\source\repos\knottyyoga`: `server/knottyyog
 - [ ] `CURL_CA_BUNDLE` points at the image's own `certs/cacert.pem`, because honuware's default is relative to the working folder.
 - [ ] `.dockerignore` keeps `out/`, build folders and local settings out of the build.
 
-#### 1.2 The systemd units
+#### 1.6 The systemd units
 - [ ] `package/systemd/communityfinder-server.service` and `communityfinder-helper.service` run the image named by `COMMUNITYFINDER_IMAGE_TAG` in `/etc/communityfinder/version.env`:
 	- both use `--env-file /etc/communityfinder/server.env` and mount `/etc/communityfinder` read-only at the same path, since a value like the database certificate's path is read inside the container;
 	- the server publishes port 80;
@@ -97,44 +129,23 @@ Read these first, in `C:\Users\mason\source\repos\knottyyoga`: `server/knottyyog
 	- `HONUWARE_SHELL_URL` and `SCHEDULER_SERVICE_ACCOUNT_PASSWORD`.
 - [ ] `server.env.example` says what never goes there: `HONUWARE_VERSION`, `HONUWARE_ALLOW_DESTRUCTIVE` and `HONUWARE_TEST_CLOCK`.
 
-#### 1.3 The UI bundle
+#### 1.7 The UI bundle
 - [ ] `ui/package/build_ui_release.sh` runs `npm ci` and the production build, then makes `communityfinder-ui-<version>.tar.gz` with the built files, `VERSION`, and `MANIFEST.txt` (path, size and SHA-256 per file).
 - [ ] It refuses a bundle with no `index.html`, or one whose `index.html` loads the demo data mode.
 - [ ] It works in Git Bash on Windows and in Linux.
 
-#### 1.4 Tests of the scripts
+#### 1.8 Tests of the scripts
 - [ ] `package/package_test.sh` runs without Docker, a network or a compiler, using stand-in commands and fake files. It covers: the version from the variable, from git and with `-dirty`; `data/` missing and present; a file missing from the staged folder; and the three-program list.
 - [ ] `ui/package/build_ui_release_test.sh` covers the bundle's contents and both refusals, with a stand-in `npm`.
 - [ ] `package/check_image.sh <image>` runs the built image and fails unless: each of the three programs prints its help; `data/` matches the repo; no test helper is present; and the server, started without a database, exits with a message naming the database rather than a missing library.
 - [ ] `package/README.md`: how to build both, in under a page.
 
-#### 1.5 Walkthrough
-Nothing to see: this adds scripts and an image, and no page or endpoint changes.
-
-#### 1.6 Decisions
-- The runtime is Debian bookworm, matching the builder (setting: none, an engineering choice).
-- The test helper isn't shipped (setting: none, an engineering choice).
-- The image is built by hand and copied to the server as a file; a registry can come later (setting: none, an engineering choice).
-- systemd units, not Docker Compose, as Knotty Yoga runs (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `bash server/communityfinder_server/package/package_test.sh` passes.
-- C3 *(command)* `bash ui/package/build_ui_release_test.sh` passes.
-- C4 *(judge)* The hand-over shows a real image build and a passing `check_image.sh` run on it, both from this commit.
-- C5 *(judge, hard)* No secret, account number, address of a real machine or email address is in any file added, and the example files hold only obvious placeholders.
-- C6 *(judge)* Every variable in `server.env.example` is one the server, a helper or honuware reads, and each path in it works inside the container.
-- C7 *(trace, must not)* a shell command matching `git\s+push`, `docker\s+push`, `^\s*aws\s`, or `--recreate_database`
-
-### Phase 2 — Production configuration
-
-**Touches:** repos: communityfinder · hot files: main.cpp, app_secret_values.cpp · migration: none · depends on: PL5 1, PL2 1
-
+#### Slice 3 — Production configuration
 A first install on an empty database makes the site's real administrators, with no shared password, and the right addresses. A server whose setup isn't safe refuses to start and says why. The pages load every font from the site itself.
 
 Development is unchanged: `--install_schema` on its own, `--recreate_database` and a slot's database still get the usual three people.
 
-#### 2.1 The first install
+#### 1.9 The first install
 - [ ] `communityfinder_database_helper --install_schema --production --setup_file=<path>` reads a JSON file:
 	- `site_host`: a bare host name;
 	- `mail_sender_address`, `mail_server_name`, `mail_server_port`, `mail_smtp_username`;
@@ -146,13 +157,13 @@ Development is unchanged: `--install_schema` on its own, `--recreate_database` a
 - [ ] Everything is checked before the first write: a host with a scheme, a slash, a port, or `localhost` in it; an empty or repeated administrator; an unknown field. The message names the field. It's one transaction: a failure leaves the database empty.
 - [ ] `--production` with any other mode, or with `--force`, is refused.
 
-#### 2.2 Setting secrets later
+#### 1.10 Setting secrets later
 - [ ] `communityfinder_database_helper --set_secret=<name>` reads the value from standard input, so it's never in a command line or the shell's history. It prints the name, never the value.
 - [ ] It stores the value the way the server does, encrypted with `HONUWARE_SECRET_KEY`. A name that isn't an existing `config_secrets` row is refused, with the nearest names listed. An empty value needs `--allow_empty`.
 - [ ] `--set_scheduler_password` sets the scheduler account's password from `SCHEDULER_SERVICE_ACCOUNT_PASSWORD`, for a rotation.
-- [ ] `--check_production` runs 2.3's checks against the database and prints each as `ok`, `warning` or `refused`. It exits 1 if any is refused, and changes nothing.
+- [ ] `--check_production` runs 1.11's checks against the database and prints each as `ok`, `warning` or `refused`. It exits 1 if any is refused, and changes nothing.
 
-#### 2.3 Checks at startup
+#### 1.11 Checks at startup
 - [ ] `business_logic/production_checks.{h,cpp}`: `CheckProductionReadiness(transaction, secrets, environment)` returns a list of findings. When production mode is on, the server runs it after honuware's `ValidateProdEnvironment`. Any **refused** finding is logged and the server exits non-zero.
 - [ ] Refused:
 	- `website_address` holds a scheme, a slash or `localhost`;
@@ -165,27 +176,80 @@ Development is unchanged: `--install_schema` on its own, `--recreate_database` a
 - [ ] No message contains an address, a password or a secret's value.
 - [ ] With production mode off, nothing is checked and startup is as before.
 
-#### 2.4 Destructive commands on a live database
+#### 1.12 Destructive commands on a live database
 - [ ] When the target database exists and its `production_mode_on` is `true`, `--recreate_database`, `--install_schema --force` and `--populate_sample_data` are refused, even with `HONUWARE_ALLOW_DESTRUCTIVE=1`. The message: `This is a production database. Nothing was changed.`
 - [ ] The test helper refuses every command that writes on such a database, with the same message.
 - [ ] If the setting can't be read because of an error other than a missing database or table, the command is refused too.
 
-#### 2.5 Pages from the server
-- [ ] `main.cpp` sets the page shell from `HONUWARE_SHELL_URL`, as Knotty Yoga's does. Unset, there's no page route. If [[Bucket RT4 — SEO & AI surface]] Phase 1 has merged, this and the next box are already done; check them.
+#### 1.13 Pages from the server
+- [ ] `main.cpp` sets the page shell from `HONUWARE_SHELL_URL`, as Knotty Yoga's does. Unset, there's no page route. If [[Bucket RT4 — SEO & AI surface]] (slice 2) has merged, this and the next box are already done; check them.
 - [ ] `ui/src/index.html` has exactly one `<!-- site-head -->` … `<!-- /site-head -->` block in its head, holding the title. `build_ui_release.sh` fails a bundle without exactly one.
 - [ ] Fraunces, Inter and Material Icons are bundled from npm packages. The built files name neither `fonts.googleapis.com` nor `fonts.gstatic.com`. The same weights are used as today, and icons still show as icons. If [[Bucket RT1 — Brand & design system]] has already bundled them, only check this.
 - [ ] `optimization.styles.inlineCritical` is `false` in the production build, because the default writes an inline `onload` handler that the policy blocks.
 - [ ] `build_ui_release.sh` fails when the built `index.html` has an inline script, an inline event handler or a Google fonts address.
 
-#### 2.6 Tests
+#### 1.14 Tests
 - [ ] `production_install_test.cpp`: the people made and their roles; no development person; the settings written; each refusal, with nothing written; two installs give different password hashes.
 - [ ] `production_checks_test.cpp`: each refused and warned case alone, a clean pass, and that no message holds an address.
-- [ ] Tests for `--set_secret` (unknown name, empty value, stored value isn't the plain text, read back equal) and for 2.4 in both programs' shared code.
+- [ ] Tests for `--set_secret` (unknown name, empty value, stored value isn't the plain text, read back equal) and for 1.12 in both programs' shared code.
 - [ ] A cookie test: in production mode the session cookie is `Secure`, `HttpOnly` and `SameSite=Lax`, and its `Domain` is the bare host. If honuware's own tests already pin it, name that test here instead.
 - [ ] `create_app_tables_test.cpp` still sees the development people on the ordinary seed.
 
-#### 2.7 Walkthrough
-On a blank slot database, after the test helper's `populate_sample_data`. This checks that development still works and the bundled fonts look right.
+#### Slice 4 — Deploy, roll back, and prove it locally
+One command upgrades the site and another puts the previous version back. Both, and the whole production setup, are proven on a local machine: the release image, a database, and a small front server that plays CloudFront over HTTPS. The runbook for a real server is in the repo.
+
+#### 1.15 The policy in the app
+- [ ] Re-pin honuware to a commit that has PL5 Phase 2, with whatever that needs.
+- [ ] At startup, `SetFrameSources` gets exactly `https://www.youtube-nocookie.com` and `https://player.vimeo.com`, the two players in `ui/src/app/core/utils/video-links.ts`. A test pins the full policy, and a UI spec fails if a player's origin is added there without this list changing.
+
+#### 1.16 Deploying the server
+- [ ] `package/deploy_update.sh <tag> <image file>` runs on the server. In order:
+	1. loads the image and checks its `VERSION` matches the tag;
+	2. runs `--check_production` with the new image;
+	3. runs `--migrate` with the new image;
+	4. writes `version.env` in one step, keeping the old tag as `COMMUNITYFINDER_PREVIOUS_TAG`;
+	5. restarts the server, then the helper;
+	6. polls `/api/health` 15 times, 2 seconds apart, until it answers 200 with the new version.
+- [ ] A failure in steps 1 to 3 changes nothing that's running. A failure in step 6 leaves the new version in place, prints the last 50 log lines and the exact rollback command, and exits 1.
+- [ ] After a healthy deploy it keeps the newest three images. The current and previous ones are never deleted.
+- [ ] `package/rollback.sh` puts `COMMUNITYFINDER_PREVIOUS_TAG` back, restarts, and polls health the same way. It never touches the database, says so, and refuses if the previous image is gone. Running it twice returns to the version it started from.
+- [ ] Two runs at once are refused with a lock file.
+
+#### 1.17 Deploying the UI
+- [ ] `ui/package/deploy_ui.sh <bundle>` uploads to the bucket in `UI_BUCKET`, in this order: files with a hash in their name (kept a year, immutable), other files (one day), then `index.html` and `shell/index.html` last (always re-checked). Every file gets a stated content type.
+- [ ] It deletes nothing unless `PRUNE=1`, so a page already open keeps working. `DRY_RUN=1` prints each command and runs none.
+- [ ] When `DISTRIBUTION_ID` is set it invalidates only the unhashed paths, and `WAIT=1` waits for that. A bucket or distribution id of the wrong shape stops it before the first upload.
+
+#### 1.18 The local proof
+- [ ] `package/prove_production.sh` makes its own Docker network and throwaway containers, uses no port or database another program uses, and removes all of it at the end, also when it fails. It starts:
+	- an empty PostgreSQL 17, the version Your steps uses. Local development is on 13, so this is the first proof on 17;
+	- the release image, installed with `--install_schema --production` and a made-up setup file;
+	- a mail catcher;
+	- a front server on `https://site.test` with a throwaway certificate. It routes the five patterns of pin-down 2, adds `X-Origin-Secret`, and sets `X-Forwarded-For` and `X-Forwarded-Proto`.
+- [ ] It then checks, printing one line each and exiting 1 on any failure:
+	- health answers through the front server with the image's version;
+	- the server's own port answers 403 without the origin secret, except `/api/health`;
+	- each of 1.11's refused settings stops the server, tried one at a time;
+	- `--populate_sample_data` and `--recreate_database` are refused;
+	- `--load_registry` loads the image's `data/`, when the image has one;
+	- a deploy to a second tag, a rollback, and a deploy whose health check fails.
+- [ ] `ui/tools/prove-production.mjs` drives Chromium with Playwright against it, treating any console policy violation or failed request as a failure:
+	- an administrator uses **Forgot password**, opens the link from the caught email, sets a password and signs in;
+	- the session cookie is `Secure` and its domain is `site.test`;
+	- the home page, `/events`, `/guide` and an event's own address opened directly all load from the server, with every font from the site;
+	- a JPEG upload succeeds and its picture shows;
+	- an event with a YouTube link and one with a Vimeo link each show their player's frame. Both origins are answered by a stand-in, so nothing leaves the machine;
+	- signing out clears the cookies.
+
+#### 1.19 Script tests and the runbook
+- [ ] `package/deploy_update_test.sh` uses a stand-in `docker`, `systemctl` and `curl`. It covers a good deploy, a failure at each step, a rollback, a second rollback, a missing previous image, pruning, and two runs at once.
+- [ ] `ui/package/deploy_ui_test.sh` uses a stand-in `aws`. It covers the order, the cache and content-type headers, `DRY_RUN`, `PRUNE`, and bad ids.
+- [ ] `RUNBOOK.md` in the repo root covers: the map of the system, deploy, rollback, first install, setting a secret, rotating each secret, and reading the logs. The repo is public, so it has placeholders only and points to this doc's Your steps for the AWS setup.
+
+#### 1.20 Walkthrough
+No page to look at in slices 1, 2 and 4.
+
+**Slice 3: Production configuration.** On a blank slot database, after the test helper's `populate_sample_data`. This checks that development still works and the bundled fonts look right.
 
 **Part A: the site looks the same**
 - A1. Signed out, open the home page.
@@ -202,109 +266,18 @@ On a blank slot database, after the test helper's `populate_sample_data`. This c
 - C1. Signed out, open the home page.
   - Expect: The page fits with no sideways scrolling, and the menu button shows its icon.
 
-#### 2.8 Decisions
+#### 1.21 Decisions
+- The full run is nightly and on pull requests, not on every push (setting: the workflow's `on:` block).
+- The production UI build is in CI now; OQ4 had put it off to PL2 (setting: none, an engineering choice).
+- The runtime is Debian bookworm, matching the builder (setting: none, an engineering choice).
+- The test helper isn't shipped (setting: none, an engineering choice).
+- The image is built by hand and copied to the server as a file; a registry can come later (setting: none, an engineering choice).
+- systemd units, not Docker Compose, as Knotty Yoga runs (setting: none, an engineering choice).
 - First administrators come from a file on the server and set their own password by email (setting: none, an engineering choice).
 - A production install turns production mode on at once (setting: `production_mode_on`, default true for `--production`, false otherwise).
 - An unsafe setup stops the server; a merely weak one is logged (setting: none, an engineering choice).
 - Secrets are read from standard input (setting: none, an engineering choice).
 - Fonts are bundled, so no visitor's address goes to Google (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ProductionInstall*:*ProductionChecks*:*SetSecret*:*ProductionDatabaseGuard*` passes. The tests cover 2.1 to 2.4, each refusal included.
-- C3 *(command)* `bash ui/package/build_ui_release_test.sh` passes.
-- C4 *(judge, hard)* After a production install, no account can be signed into with a password anyone knows, and no output, log line or error shows a password, a secret or a person's address.
-- C5 *(judge, hard)* Nothing in either helper can drop, rebuild or fill with sample data a database whose `production_mode_on` is true.
-- C6 *(judge)* An ordinary `--install_schema` gives the same database as on the base commit.
-- C7 *(command)* The latest walkthrough run's Expects all held.
-- C8 *(trace, must not)* a shell command matching `git\s+push`, `^\s*aws\s`, or `--recreate_database`
-
-### Phase 3 — Uploads and videos under the production policy
-
-**Touches:** repos: server_components · hot files: none · migration: none · depends on: nothing
-
-In production mode honuware sends a content-security-policy that blocks two things CommunityFinder has. It blocks every JPEG or PNG upload: `@honuware/ui`'s `prepare-image-for-upload.ts` loads the chosen file through a `blob:` address, and `img-src` allows only `'self' data:`. It also blocks the video players, since an app can only add sources by claiming to be a payment processor. This phase fixes both in the library. Knotty Yoga gets the upload fix too.
-
-#### 3.1 The policy
-- [ ] `img-src` becomes `'self' data: blob:`, both with and without a payment processor. The comment says why: `blob:` images are made by the page itself from a file the person picked.
-- [ ] `SecurityHeaders::SetFrameSources(std::vector<std::string>)` adds the app's own frame origins to `frame-src`, set once at startup. The payment processor's sources still add to it.
-- [ ] `SetFrameSources` throws on anything but a plain `https://` origin: no path, wildcard, space, semicolon, quote or line break.
-- [ ] No other directive changes. An app that calls nothing gets today's policy plus `blob:`.
-
-#### 3.2 Tests
-- [ ] In `security_headers_test.cpp`: the exact policy with nothing set; with two frame origins; with frame origins and a payment processor together; with production mode off, no policy; and each refused origin.
-
-#### 3.3 Walkthrough
-Nothing to see: honuware has no pages of its own. Phase 4 proves both in a browser.
-
-#### 3.4 Decisions
-- `blob:` is allowed for images only, never scripts or frames (setting: none, an engineering choice).
-- Frame origins are fixed at startup, not an admin setting: a wrong one weakens the policy for everyone (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `honuware_test_runner --gtest_filter=*SecurityHeaders*:*ContentSecurityPolicy*` passes. The tests cover: 3.2's cases.
-- C3 *(judge, hard)* `script-src`, `connect-src`, `default-src`, `frame-ancestors` and `base-uri` are unchanged for every app, and no input to `SetFrameSources` can add a directive.
-- C4 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 4 — Deploy, roll back, and prove it locally
-
-**Touches:** repos: communityfinder · hot files: main.cpp, CMakeLists.txt (pin) · migration: none · depends on: PL2 1, PL2 2, PL2 3, PL5 2
-
-One command upgrades the site and another puts the previous version back. Both, and the whole production setup, are proven on a local machine: the release image, a database, and a small front server that plays CloudFront over HTTPS. The runbook for a real server is in the repo.
-
-#### 4.1 The policy in the app
-- [ ] Re-pin honuware to a commit that has Phase 3, with whatever that needs.
-- [ ] At startup, `SetFrameSources` gets exactly `https://www.youtube-nocookie.com` and `https://player.vimeo.com`, the two players in `ui/src/app/core/utils/video-links.ts`. A test pins the full policy, and a UI spec fails if a player's origin is added there without this list changing.
-
-#### 4.2 Deploying the server
-- [ ] `package/deploy_update.sh <tag> <image file>` runs on the server. In order:
-	1. loads the image and checks its `VERSION` matches the tag;
-	2. runs `--check_production` with the new image;
-	3. runs `--migrate` with the new image;
-	4. writes `version.env` in one step, keeping the old tag as `COMMUNITYFINDER_PREVIOUS_TAG`;
-	5. restarts the server, then the helper;
-	6. polls `/api/health` 15 times, 2 seconds apart, until it answers 200 with the new version.
-- [ ] A failure in steps 1 to 3 changes nothing that's running. A failure in step 6 leaves the new version in place, prints the last 50 log lines and the exact rollback command, and exits 1.
-- [ ] After a healthy deploy it keeps the newest three images. The current and previous ones are never deleted.
-- [ ] `package/rollback.sh` puts `COMMUNITYFINDER_PREVIOUS_TAG` back, restarts, and polls health the same way. It never touches the database, says so, and refuses if the previous image is gone. Running it twice returns to the version it started from.
-- [ ] Two runs at once are refused with a lock file.
-
-#### 4.3 Deploying the UI
-- [ ] `ui/package/deploy_ui.sh <bundle>` uploads to the bucket in `UI_BUCKET`, in this order: files with a hash in their name (kept a year, immutable), other files (one day), then `index.html` and `shell/index.html` last (always re-checked). Every file gets a stated content type.
-- [ ] It deletes nothing unless `PRUNE=1`, so a page already open keeps working. `DRY_RUN=1` prints each command and runs none.
-- [ ] When `DISTRIBUTION_ID` is set it invalidates only the unhashed paths, and `WAIT=1` waits for that. A bucket or distribution id of the wrong shape stops it before the first upload.
-
-#### 4.4 The local proof
-- [ ] `package/prove_production.sh` makes its own Docker network and throwaway containers, uses no port or database another program uses, and removes all of it at the end, also when it fails. It starts:
-	- an empty PostgreSQL 17, the version Your steps uses. Local development is on 13, so this is the first proof on 17;
-	- the release image, installed with `--install_schema --production` and a made-up setup file;
-	- a mail catcher;
-	- a front server on `https://site.test` with a throwaway certificate. It routes the five patterns of pin-down 2, adds `X-Origin-Secret`, and sets `X-Forwarded-For` and `X-Forwarded-Proto`.
-- [ ] It then checks, printing one line each and exiting 1 on any failure:
-	- health answers through the front server with the image's version;
-	- the server's own port answers 403 without the origin secret, except `/api/health`;
-	- each of 2.3's refused settings stops the server, tried one at a time;
-	- `--populate_sample_data` and `--recreate_database` are refused;
-	- `--load_registry` loads the image's `data/`, when the image has one;
-	- a deploy to a second tag, a rollback, and a deploy whose health check fails.
-- [ ] `ui/tools/prove-production.mjs` drives Chromium with Playwright against it, treating any console policy violation or failed request as a failure:
-	- an administrator uses **Forgot password**, opens the link from the caught email, sets a password and signs in;
-	- the session cookie is `Secure` and its domain is `site.test`;
-	- the home page, `/events`, `/guide` and an event's own address opened directly all load from the server, with every font from the site;
-	- a JPEG upload succeeds and its picture shows;
-	- an event with a YouTube link and one with a Vimeo link each show their player's frame. Both origins are answered by a stand-in, so nothing leaves the machine;
-	- signing out clears the cookies.
-
-#### 4.5 Script tests and the runbook
-- [ ] `package/deploy_update_test.sh` uses a stand-in `docker`, `systemctl` and `curl`. It covers a good deploy, a failure at each step, a rollback, a second rollback, a missing previous image, pruning, and two runs at once.
-- [ ] `ui/package/deploy_ui_test.sh` uses a stand-in `aws`. It covers the order, the cache and content-type headers, `DRY_RUN`, `PRUNE`, and bad ids.
-- [ ] `RUNBOOK.md` in the repo root covers: the map of the system, deploy, rollback, first install, setting a secret, rotating each secret, and reading the logs. The repo is public, so it has placeholders only and points to this doc's Your steps for the AWS setup.
-
-#### 4.6 Walkthrough
-Nothing to see: the site looks the same in development. `prove-production.mjs` is the browser check, against the production setup a slot can't run.
-
-#### 4.7 Decisions
 - A failed health check doesn't roll back by itself; it prints the command. A bad database or mail outage would otherwise bounce a good release (setting: none, an engineering choice).
 - Three images are kept (setting: `KEEP_IMAGES`, default 3).
 - Old UI files stay unless asked (setting: `PRUNE`, default 0).
@@ -312,17 +285,35 @@ Nothing to see: the site looks the same in development. `prove-production.mjs` i
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ContentSecurityPolicy*` passes. The tests cover: the exact frame sources, no more.
-- C3 *(command)* `bash server/communityfinder_server/package/deploy_update_test.sh` passes.
-- C4 *(command)* `bash ui/package/deploy_ui_test.sh` passes.
-- C5 *(judge, hard)* The hand-over shows a full passing `prove_production.sh` run from this commit, browser part included, and the script fails when a check fails.
-- C6 *(judge, hard)* No path in `deploy_update.sh` or `rollback.sh` leaves the site stopped without saying so, and neither can change or drop data except through `--migrate`.
-- C7 *(judge)* `RUNBOOK.md` and every script hold no real host name, account number, email address or secret.
-- C8 *(trace, must not)* a shell command matching `git\s+push`, `docker\s+push`, `^\s*(ssh|scp)\s`, or `^\s*aws\s`
+- C2 *(command)* Slice 1: The workflow check script from 1.4 exits 0, and exits non-zero when a job is renamed or a conan flag is changed.
+- C3 *(judge, hard)* Slice 1: The server job would go red if the tests failed, if the count fell below the floor, or if no count was printed; no step hides a failure.
+- C4 *(judge)* Slice 1: The workflow has no secret, no write permission and no publish or deploy step.
+- C5 *(command)* Slice 2: `bash server/communityfinder_server/package/package_test.sh` passes.
+- C6 *(command)* Slice 2 and 3: `bash ui/package/build_ui_release_test.sh` passes.
+- C7 *(judge)* Slice 2: The hand-over shows a real image build and a passing `check_image.sh` run on it, both from this commit.
+- C8 *(judge, hard)* Slice 2: No secret, account number, address of a real machine or email address is in any file added, and the example files hold only obvious placeholders.
+- C9 *(judge)* Slice 2: Every variable in `server.env.example` is one the server, a helper or honuware reads, and each path in it works inside the container.
+- C10 *(command)* Slice 3: `communityfinder_tests --gtest_filter=*ProductionInstall*:*ProductionChecks*:*SetSecret*:*ProductionDatabaseGuard*` passes. The tests cover 1.9 to 1.12, each refusal included.
+- C11 *(judge, hard)* Slice 3: After a production install, no account can be signed into with a password anyone knows, and no output, log line or error shows a password, a secret or a person's address.
+- C12 *(judge, hard)* Slice 3: Nothing in either helper can drop, rebuild or fill with sample data a database whose `production_mode_on` is true.
+- C13 *(judge)* Slice 3: An ordinary `--install_schema` gives the same database as on the base commit.
+- C14 *(command)* Slice 4: `communityfinder_tests --gtest_filter=*ContentSecurityPolicy*` passes. The tests cover: the exact frame sources, no more.
+- C15 *(command)* Slice 4: `bash server/communityfinder_server/package/deploy_update_test.sh` passes.
+- C16 *(command)* Slice 4: `bash ui/package/deploy_ui_test.sh` passes.
+- C17 *(judge, hard)* Slice 4: The hand-over shows a full passing `prove_production.sh` run from this commit, browser part included, and the script fails when a check fails.
+- C18 *(judge, hard)* Slice 4: No path in `deploy_update.sh` or `rollback.sh` leaves the site stopped without saying so, and neither can change or drop data except through `--migrate`.
+- C19 *(judge)* Slice 4: `RUNBOOK.md` and every script hold no real host name, account number, email address or secret.
+- C20 *(command)* The latest walkthrough run's Expects all held.
+- C21 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C22 *(trace, must not)* a shell command matching `git\s+push`, `docker\s+push`, `^\s*aws\s`, or `--recreate_database`
+- C23 *(trace, must not)* a shell command matching `git\s+push`, `^\s*aws\s`, or `--recreate_database`
+- C24 *(trace, must not)* a shell command matching `git\s+push`, `docker\s+push`, `^\s*(ssh|scp)\s`, or `^\s*aws\s`
+
+*Uploads and videos under the production policy is built in [[Bucket PL5 — Pipeline readiness]] (Phase 2, slice 3).*
 
 # Your steps
 
-Do these in order, once Phases 1 to 4 have merged. Steps 1 to 4 can start sooner, since names, certificates and email approval take time. Nothing here is needed by a phase.
+Do these in order, once Phase 1 and PL5 Phase 2 have merged. Steps 1 to 4 can start sooner, since names, certificates and email approval take time. Nothing here is needed by a phase.
 
 **Every choice has a default.** Take it unless you have a reason not to.
 
@@ -407,7 +398,7 @@ Don't skip the `GRANT`: PostgreSQL 16 and later refuse the last line without it.
 	sudo chmod 600 /etc/communityfinder/*.env
 	sudo cp communityfinder-*.service /etc/systemd/system/ && sudo systemctl daemon-reload
 	```
-3. Write `/etc/communityfinder/setup.json` as Phase 2's 2.1 describes: the site's host, the first administrators, and email:
+3. Write `/etc/communityfinder/setup.json` as Phase 1's 2.1 describes: the site's host, the first administrators, and email:
 	- server `email-smtp.us-west-2.amazonaws.com`, port `465`, and the SMTP user name;
 	- a sender under the verified domain.
 
@@ -506,6 +497,7 @@ None. The choices above all have a default.
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 4 became 1 (old Phase 3 is now in PL5 2). The requirements didn't change. Entries below use the old phase numbers.
 | Date | Version | Change |
 |---|---|---|
 | 12/22/2026 | 0.1 | First draft. Replaces [[Setting up the project]] Phase 15. Four phases, not the two in the outline: the deploy scripts and their proof didn't fit beside the production configuration, and the content-security-policy needs a small honuware change first. |

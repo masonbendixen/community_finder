@@ -28,7 +28,7 @@ Implements [[Initial Project Implementation Outline]] Phase 0.4 / bucket PL1 and
 - **Built:** nothing yet; the repo has no `.github` folder (checked 12/22).
 - **Changed since August:** the pipeline merges and pushes `master` itself after Mason's sign-off, and honuware's own CI moved to nightly runs. Both are folded into Phase 1 and Your steps, which win over anything older in this doc.
 - **Stale numbers:** the floor is 2845 now (2940 tests on 12/14), not about 1500.
-- **Waits on Mason:** three short steps after Phase 1 merges.
+- **Waits on Mason:** three short steps after PL2 Phase 1 merges.
 
 # Scope
 
@@ -229,49 +229,11 @@ jobs:
 
 # Implementation plan
 
-### Phase 1 — GitHub runs the tests
-
-**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: nothing
-
-GitHub Actions builds and tests the server and the UI on every pull request, every night, on tags and by hand. A push to `master` starts only a quick job that says so, as in honuware since 12/21: each push there is a merge that already passed the same tests on this machine.
-
-#### 1.1 The workflow
-- [ ] `.github/workflows/ci.yml`, adapted from `server_components/.github/workflows/ci.yml` as it is now. The YAML in [[#The workflow (drop-in, then verify against the templates)]] is from August, so where they differ honuware's wins: the pinned CMake 4.4.3 download with its checksum, `--lockfile` if this repo has a `conan.lock`, and its triggers.
-- [ ] Triggers: `pull_request`, `schedule` (`0 11 * * *`, an hour after honuware's), `workflow_dispatch`, tags, and `push` to `master` for the quick job only. A newer run on the same branch cancels an older one.
-- [ ] Three jobs, whose names never change: `Push to master (full run is nightly)`, `Server build + tests (Linux)`, `UI build + tests`.
-- [ ] The server job's conan and cmake flags equal those in `server/docker/build_common.sh`. If they differ, the docker script is right.
-- [ ] `POSTGRES_DB` stays unset, with a comment saying why.
-- [ ] The UI job: Node 22, `npm ci`, `npm test`, then `ng build` for `local`, `development` and `production`. It also runs `test:tools` if that script exists.
-- [ ] `permissions: contents: read`, no secrets, and no step that publishes or deploys.
-
-#### 1.2 One test floor
-- [ ] The floor lives in one place: the server job reads `MIN_EXPECTED_TESTS`'s default out of `server/docker/build_and_test.sh`, so the two can't drift. The job fails if it can't read a number, or if the run's count is missing.
-- [ ] `CLAUDE.md`, under testing: raise that floor to the actual count less 10 when a change adds tests.
-
-#### 1.3 Documents
-- [ ] README: a CI badge, and *How work lands*: the pipeline merges and pushes its own signed-off items; people open a pull request and merge when both checks are green; destructive database commands stay with people.
-
-#### 1.4 Proof without GitHub
-- [ ] Parse the YAML in a test script, and check: the job names, the triggers, that only the quick job runs on a push, and that every conan and cmake flag in the server job appears in `build_common.sh`.
-- [ ] Run the server job's floor-reading and count-checking lines locally on a sample log: enough tests, too few, and no count line.
-
-#### 1.5 Walkthrough
-Nothing to see: the change has no page. The first real run is on GitHub, after the push.
-
-#### 1.6 Decisions
-- The full run is nightly and on pull requests, not on every push (setting: the workflow's `on:` block).
-- The production UI build is in CI now; OQ4 had put it off to PL2 (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* The workflow check script from 1.4 exits 0, and exits non-zero when a job is renamed or a conan flag is changed.
-- C3 *(judge, hard)* The server job would go red if the tests failed, if the count fell below the floor, or if no count was printed; no step hides a failure.
-- C4 *(judge)* The workflow has no secret, no write permission and no publish or deploy step.
-- C5 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+*GitHub runs the tests is built in [[Bucket PL2 — Deployment]] (Phase 1, slice 1).*
 
 # Your steps
 
-1. **After Phase 1 merges,** change the CommunityFinder repo note in Agent Work: under `## Git`, *What a push to `master` starts* becomes "GitHub Actions: only the quick push job; the full run is nightly, on pull requests, on tags and by hand". Until then the pipeline's CI step expects nothing.
+1. **After PL2 Phase 1 merges,** change the CommunityFinder repo note in Agent Work: under `## Git`, *What a push to `master` starts* becomes "GitHub Actions: only the quick push job; the full run is nightly, on pull requests, on tags and by hand". Until then the pipeline's CI step expects nothing.
 2. **Run it once by hand:** GitHub, Actions, CI, **Run workflow**. The first server run compiles every library, so expect 60 to 90 minutes. Later ones take 10 to 20.
 3. **Then protect `master`:** GitHub, Settings, Branches, **Add rule** for `master`:
 	- turn on **Require a pull request before merging**, with 0 approvals;
@@ -299,5 +261,6 @@ Nothing to see: the change has no page. The first real run is on GitHub, after t
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 1 became none here (old Phase 1 is now in PL2 1). The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.2)** — The work items are now one pipeline phase plus Your steps. Protection fits the pipeline, which pushes `master` after sign-off; triggers follow honuware's 12/21 change; the five open questions are decided by default.
 - **8/12/2026 (v0.1)** — Drafted.

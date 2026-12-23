@@ -289,35 +289,7 @@ These are Mason's click-by-click steps for AD1. On 12/6, Claude ran each of them
 
 *Everything in Work items above is built, apart from 4.4, your own check of the review note. One phase is left.*
 
-### Phase 1 — Your own photo in the header
-
-**Touches:** repos: server_components · hot files: none · migration: none · depends on: nothing
-
-Today a member or curator who uploads a photo never sees it in the header, and every page logs a 400. honuware lets only an admin read a `people` photo through `get_scaled_photo`. After this, any signed-in person can read their own. CommunityFinder and Knotty Yoga each get it with their next honuware pin; neither needs a code change.
-
-#### 1.1 The rule
-- [ ] In `get_scaled_photo.cpp`, a signed-in person may read a photo when the table is `people` and the row id is their own person id. The check uses the session's person id, never a value from the request.
-- [ ] Another person's `people` photo still gets today's refusal, with the same status and text, whether or not that photo exists.
-- [ ] Signed out is still 401. Tables on the public list and an admin's reads don't change.
-- [ ] With no photo of their own, the answer is 404, as an admin gets today.
-- [ ] `get_photo.cpp` has the same refusal. Apply the same rule there, through one shared helper.
-- [ ] The answer for a `people` photo is never marked cacheable by a shared cache.
-
-#### 1.2 Tests
-- [ ] In `get_scaled_photo_test.cpp` and `get_photo_test.cpp`: own photo 200, own row with no photo 404, someone else's refused, someone else's with no photo refused the same way, signed out 401, an admin reading anyone's 200.
-- [ ] A row id that isn't a number, is negative or is too large is refused without an exception.
-
-#### 1.3 Walkthrough
-Nothing to see: the change is in the library, which has no pages. CommunityFinder's next pin shows it.
-
-#### 1.4 Decisions
-- The fix is in honuware, not in CommunityFinder's header, so members keep their photo (setting: none; this is OQ1's recommendation, taken).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `honuware_test_runner --gtest_filter=*GetScaledPhoto*:*GetPhoto*` passes. The own-photo tests fail on `base_commit`.
-- C3 *(judge, hard)* No request lets a signed-in person read another person's photo, or learn whether that person has one.
-- C4 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+*Your own photo in the header is built in [[Bucket PL5 — Pipeline readiness]] (Phase 2, slice 5).*
 
 # Open Questions
 
@@ -333,10 +305,11 @@ The walkthrough found this; it isn't AD1's change. The refusal is honuware's gen
 
 **Alternative:** CF's header asks for the photo only for admins. That's simpler, but members lose their own photo in the header.
 
-**Decided by default (12/22):** the recommendation, as Phase 1 above. Nothing is needed from you unless you'd rather have the alternative.
+**Decided by default (12/22):** the recommendation, as PL5 Phase 2 above. Nothing is needed from you unless you'd rather have the alternative.
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 1 became none here (old Phase 1 is now in PL5 2). The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.4)** — OQ1 is decided by default (its recommendation), and is now Phase 1, a small honuware item for the pipeline.
 - **12/6/2026 (v0.3)** — The review packet is one note, [[2026-12-06 AD1 Curator tools]], with one recording and a screenshot of every step. 4.4 keeps the steps as text, without the clips and pictures.
 - **12/6/2026 (v0.2)** — Built and checked:

@@ -10,7 +10,7 @@ tags:
 
 # Bucket RT2 — Trust & legal pages
 
-**Track:** RT — Reach & trust · **Size:** M–L · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] Phases 1 and 2. **Feeds:** launch (outline M3), CM2, CM4, RT3 and GD10, which all wait on these pages or on the counsel review.
+**Track:** RT — Reach & trust · **Size:** M–L · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1) and 2. **Feeds:** launch (outline M3), CM2, CM4, RT3 and GD10, which all wait on these pages or on the counsel review.
 
 # Context
 
@@ -23,7 +23,7 @@ This bucket adds six pages an administrator can edit, a record of who agreed to 
 # Status
 
 - **Built already:** accounts, submissions, reports, claims, and the cleanup jobs the privacy text describes.
-- **Not in any honuware version:** account deletion, a data download, or a way to make a person anonymous. I looked in the pinned `6a252e5`, in `master` at `29ad0cc`, in Knotty Yoga and in `@honuware/ui`. What newer honuware does have is person merge, whose way of finding every column that points at a person is the pattern for Phase 2.
+- **Not in any honuware version:** account deletion, a data download, or a way to make a person anonymous. I looked in the pinned `6a252e5`, in `master` at `29ad0cc`, in Knotty Yoga and in `@honuware/ui`. What newer honuware does have is person merge, whose way of finding every column that points at a person is the pattern for Phase 1.
 - **Left:** two phases.
 - **Waits on Mason:** reading and publishing the texts, the counsel review, and turning on **Ask members to agree to the terms**. The build waits on none of them. See [[#Your steps]].
 
@@ -228,10 +228,17 @@ We're a few people, not a help desk. Most messages get an answer within a week. 
 
 # Implementation plan
 
-### Phase 1 — The trust pages, and agreeing to the terms
+### Phase 1 — Trust pages, agreeing to the terms, and your data
 
-**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations, web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app public routes (adds), app_secret_values.cpp (adds), app.routes.ts (adds), admin.routes.ts (adds) · migration: app · depends on: PL5 1, PL5 2
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations, web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app public routes (adds), app_secret_values.cpp (adds), app.routes.ts (adds), admin.routes.ts (adds) · migration: app · depends on: PL5 3
 
+The legal and trust pages an administrator can edit and publish, agreeing to the terms at sign-up, and a member's own download and deletion of their data.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. The trust pages, and agreeing to the terms
+2. Your data: download and delete
+
+#### Slice 1 — The trust pages, and agreeing to the terms
 An administrator reads, edits and publishes six pages: About, listing policy, privacy, terms, community guidelines and contact. Each published page is linked in the footer. With **Ask members to agree to the terms** on (it starts off), a member agrees to the current terms and confirms their age before they can submit, report while signed in, or claim. After a change that matters, they're asked again.
 
 #### 1.1 Schema
@@ -271,11 +278,43 @@ An administrator reads, edits and publishes six pages: About, listing policy, pr
 - [ ] Access service, mock and specs for each screen: loading, error, signed out, not allowed and empty.
 
 #### 1.5 The text is true
-- [ ] Check every factual sentence of the privacy draft against the code as it is that day, and fix the seeded text where it's wrong. In particular: which cookies are set; how long failed sign-ins are kept; whether any page still asks Google for a font (true until RT1 Phase 3 lands; if so, the draft says so); whether person merge or provider sign-in stores more; and **Your data**, which is Phase 2's page. Until that's built, the three texts that name it (privacy, terms, contact) say to write to us instead.
+- [ ] Check every factual sentence of the privacy draft against the code as it is that day, and fix the seeded text where it's wrong. In particular: which cookies are set; how long failed sign-ins are kept; whether any page still asks Google for a font (true until RT1 Phase 2 lands; if so, the draft says so); whether person merge or provider sign-in stores more; and **Your data**, which is slice 2's page. Until that's built, the three texts that name it (privacy, terms, contact) say to write to us instead.
 - [ ] The hand-over lists each claim with the file that proves it.
 
-#### 1.6 Walkthrough
-On a blank slot database. Mason's window is signed in as the first seeded administrator. A second window belongs to a new member, Alex.
+#### Slice 2 — Your data: download and delete
+A member opens **Your data** from **My account**, downloads everything the site holds about them, or deletes their account. Deleting asks for the password, happens at once, and can't be undone. An administrator deleting someone in Manage Users now follows the same rules. **Members can delete their own account** starts on.
+
+#### 1.6 Business logic
+- [ ] `Accounts::AccountDataRules()`: one entry for each column that points at a person, saying delete, blank or keep, whether it's in the download, and why. It covers every row of [[#Every place that points at a person]], corrected against the schema as built.
+- [ ] Test `AccountDataRulesTest.EveryPersonColumnHasARule`: it walks the composed `DatabaseInfo` for foreign keys to `people.id` and for columns ending in `person_id`, and fails naming any without a rule, or any rule whose column is gone. If PL5 Phase 3 added a similar test for person merge, share the code that finds the columns.
+- [ ] `Accounts::AccountDataHelper::Export(transaction, personId)` returns one JSON object: profile; photo address; roles; sign-ins (time, IP address, browser); terms agreed to; submissions with their decision and any message sent to the member; reports and claims; email settings.
+- [ ] The download never holds: the password hash; any token or its hash; curators' notes (`review_notes`); who reviewed something; anyone else's details; or anything about a report on a health service, which has no link to the person.
+- [ ] `Accounts::AccountDataHelper::Erase(transaction, personId)` applies the rules in one transaction, the person's own row last. Any failure leaves everything as it was.
+- [ ] It refuses, changing nothing: the last administrator (`LAST_ADMINISTRATOR`, "You're the only administrator. Make someone else one first."), and the scheduler's service account.
+- [ ] After the commit, one email goes to the old address: "Your account was deleted." A mail failure doesn't bring the account back.
+- [ ] A curator deciding on, or a job looking at, a submission whose submitter is 0 sends no email and doesn't fail.
+- [ ] Tests, suite `AccountDataHelperTest`: a person with a row in every table, then after `Erase` a search of every text column in the database for their email finds nothing except in the kept free text named in the rules; reports survive with no person and no reply address; approved events stay public; the photo is gone; another person's rows are untouched; each refusal.
+
+#### 1.7 Settings and endpoints
+- [ ] Setting `account_deletion_enabled` (default `true`), on the **Terms** card as **Members can delete their own account**. When it's off, the page says to write to us, with the contact link.
+- [ ] `GET /api/account/data`: the signed-in person's own JSON, sent as the attachment `my-data.json` with `Cache-Control: no-store`. It takes no person id.
+- [ ] `POST /api/account/delete` with `{ "password": … }`. A wrong password is 403, "That password isn't right.", and counts toward the same lockout as a failed sign-in. On success the session and remember-me cookies are cleared.
+- [ ] An account with no password (possible only once Google or Microsoft sign-in is on) is refused with `PASSWORD_NEEDED`: "This account has no password. Write to us and we'll delete it."
+- [ ] `DELETE /api/admin/accounts/<int>`, administrators only, through `Erase`. Deleting your own account this way is refused, as Manage Users does today. **Delete** in Manage Users uses it in place of the generic delete.
+- [ ] Permission matrix rows for all three. None is public.
+
+#### 1.8 UI
+- [ ] `/account/data`, linked from **My account** as **Your data**. It has two parts, **Download your data** and **Delete your account**.
+- [ ] The delete part says what goes and what stays in plain words: "Events you sent that are already public stay up, with nothing connecting them to you." Then the password box, a box "I understand this can't be undone", and **Delete my account**, off until both are filled in.
+- [ ] After deleting, the home page opens signed out, with the message "Your account is deleted."
+- [ ] Signed out, the page goes to login and back. A failed download or delete shows the server's message and keeps the page.
+- [ ] The seeded drafts of privacy, terms and contact point at **Your data** again. Where one is already published, make a new draft with that sentence and leave publishing to an administrator.
+- [ ] Access service, mock and specs, including the setting off and each refusal.
+
+#### 1.9 Walkthrough
+One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
+
+**Slice 1: The trust pages, and agreeing to the terms.** On a blank slot database. Mason's window is signed in as the first seeded administrator. A second window belongs to a new member, Alex.
 
 **Part A: nothing is public yet**
 - A1. In a signed-out window, open `/about/privacy`.
@@ -310,85 +349,39 @@ On a blank slot database. Mason's window is signed in as the first seeded admini
 - E1. In Alex's window, look at the terms page.
   - Expect: The text, both boxes and both buttons can be reached without scrolling sideways.
 
-#### 1.7 Decisions
+**Slice 2: Your data: download and delete.** On a blank slot database with the test helper's `populate_sample_data`. Alex's window is a new member who registered and confirmed their email. Mason's window is signed in as the first seeded administrator.
+
+**Part F: download**
+- F1. In Alex's window, submit an event, then report a problem with a venue. In Mason's window, approve the event.
+  - Expect: The event is on `/events`.
+- F2. In Alex's window, open **My account**, then **Your data**, and click **Download your data**.
+  - Expect: A file named `my-data.json` downloads. It has Alex's name, the event and the report.
+**Part G: delete**
+- G1. Tick the box, type a wrong password and click **Delete my account**.
+  - Expect: "That password isn't right." Alex is still signed in.
+- G2. Type the right password and click **Delete my account**.
+  - Expect: The home page opens, signed out, with "Your account is deleted."
+  - Expect: The mail sink has an email saying the account was deleted.
+- G3. Try to sign in as Alex.
+  - Expect: It's refused, as for an address with no account.
+**Part H: what stayed**
+- H1. In a signed-out window, open the event Alex sent.
+  - Expect: It's still there.
+- H2. In Mason's window, open `/admin/feedback`.
+  - Expect: The venue report is still in the queue, with no name and no reply address.
+**Part I: the only administrator**
+- I1. In Mason's window, take the Administrator role from the other two seeded administrators, then try to delete your own account from **Your data**.
+  - Expect: "You're the only administrator. Make someone else one first."
+**Part J: phone width (390×844)**
+- J1. In Mason's window, look at **Your data**.
+  - Expect: Both parts fit with no sideways scrolling.
+
+#### 1.10 Decisions
 - Agreeing is off until Mason turns it on (setting: Ask members to agree to the terms, default off).
 - Accounts are for adults (setting: Minimum age for an account, default 18).
 - A wording fix doesn't ask again; the administrator says when a change matters (setting: Ask everyone to agree again, on each version, default off).
 - Agreement is recorded at first sign-in, since the register form can't carry it (setting: none, an engineering choice).
 - Curators' tools never ask for agreement, so nobody is locked out of running the site (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*TrustPage*:*Terms*` passes. The tests cover 1.2's rules, each gated route with the setting on and off, and the migration run twice.
-- C3 *(judge, hard)* A draft's text can't be read by anyone but an administrator, by any route, including the generic table reads and older versions.
-- C4 *(judge, hard)* With the setting on, no signed-in member route that saves something new skips the check, and with it off nothing changes for anyone.
-- C5 *(judge, hard)* Every factual claim in the seeded privacy text is backed by a named file in the hand-over.
-- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C7 *(command)* The latest walkthrough run's Expects all held.
-- C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 2 — Your data: download and delete
-
-**Touches:** repos: communityfinder · hot files: web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), app.routes.ts (adds) · migration: none · depends on: RT2 1
-
-A member opens **Your data** from **My account**, downloads everything the site holds about them, or deletes their account. Deleting asks for the password, happens at once, and can't be undone. An administrator deleting someone in Manage Users now follows the same rules. **Members can delete their own account** starts on.
-
-#### 2.1 Business logic
-- [ ] `Accounts::AccountDataRules()`: one entry for each column that points at a person, saying delete, blank or keep, whether it's in the download, and why. It covers every row of [[#Every place that points at a person]], corrected against the schema as built.
-- [ ] Test `AccountDataRulesTest.EveryPersonColumnHasARule`: it walks the composed `DatabaseInfo` for foreign keys to `people.id` and for columns ending in `person_id`, and fails naming any without a rule, or any rule whose column is gone. If PL5 Phase 2 added a similar test for person merge, share the code that finds the columns.
-- [ ] `Accounts::AccountDataHelper::Export(transaction, personId)` returns one JSON object: profile; photo address; roles; sign-ins (time, IP address, browser); terms agreed to; submissions with their decision and any message sent to the member; reports and claims; email settings.
-- [ ] The download never holds: the password hash; any token or its hash; curators' notes (`review_notes`); who reviewed something; anyone else's details; or anything about a report on a health service, which has no link to the person.
-- [ ] `Accounts::AccountDataHelper::Erase(transaction, personId)` applies the rules in one transaction, the person's own row last. Any failure leaves everything as it was.
-- [ ] It refuses, changing nothing: the last administrator (`LAST_ADMINISTRATOR`, "You're the only administrator. Make someone else one first."), and the scheduler's service account.
-- [ ] After the commit, one email goes to the old address: "Your account was deleted." A mail failure doesn't bring the account back.
-- [ ] A curator deciding on, or a job looking at, a submission whose submitter is 0 sends no email and doesn't fail.
-- [ ] Tests, suite `AccountDataHelperTest`: a person with a row in every table, then after `Erase` a search of every text column in the database for their email finds nothing except in the kept free text named in the rules; reports survive with no person and no reply address; approved events stay public; the photo is gone; another person's rows are untouched; each refusal.
-
-#### 2.2 Settings and endpoints
-- [ ] Setting `account_deletion_enabled` (default `true`), on the **Terms** card as **Members can delete their own account**. When it's off, the page says to write to us, with the contact link.
-- [ ] `GET /api/account/data`: the signed-in person's own JSON, sent as the attachment `my-data.json` with `Cache-Control: no-store`. It takes no person id.
-- [ ] `POST /api/account/delete` with `{ "password": … }`. A wrong password is 403, "That password isn't right.", and counts toward the same lockout as a failed sign-in. On success the session and remember-me cookies are cleared.
-- [ ] An account with no password (possible only once Google or Microsoft sign-in is on) is refused with `PASSWORD_NEEDED`: "This account has no password. Write to us and we'll delete it."
-- [ ] `DELETE /api/admin/accounts/<int>`, administrators only, through `Erase`. Deleting your own account this way is refused, as Manage Users does today. **Delete** in Manage Users uses it in place of the generic delete.
-- [ ] Permission matrix rows for all three. None is public.
-
-#### 2.3 UI
-- [ ] `/account/data`, linked from **My account** as **Your data**. It has two parts, **Download your data** and **Delete your account**.
-- [ ] The delete part says what goes and what stays in plain words: "Events you sent that are already public stay up, with nothing connecting them to you." Then the password box, a box "I understand this can't be undone", and **Delete my account**, off until both are filled in.
-- [ ] After deleting, the home page opens signed out, with the message "Your account is deleted."
-- [ ] Signed out, the page goes to login and back. A failed download or delete shows the server's message and keeps the page.
-- [ ] The seeded drafts of privacy, terms and contact point at **Your data** again. Where one is already published, make a new draft with that sentence and leave publishing to an administrator.
-- [ ] Access service, mock and specs, including the setting off and each refusal.
-
-#### 2.4 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. Alex's window is a new member who registered and confirmed their email. Mason's window is signed in as the first seeded administrator.
-
-**Part A: download**
-- A1. In Alex's window, submit an event, then report a problem with a venue. In Mason's window, approve the event.
-  - Expect: The event is on `/events`.
-- A2. In Alex's window, open **My account**, then **Your data**, and click **Download your data**.
-  - Expect: A file named `my-data.json` downloads. It has Alex's name, the event and the report.
-**Part B: delete**
-- B1. Tick the box, type a wrong password and click **Delete my account**.
-  - Expect: "That password isn't right." Alex is still signed in.
-- B2. Type the right password and click **Delete my account**.
-  - Expect: The home page opens, signed out, with "Your account is deleted."
-  - Expect: The mail sink has an email saying the account was deleted.
-- B3. Try to sign in as Alex.
-  - Expect: It's refused, as for an address with no account.
-**Part C: what stayed**
-- C1. In a signed-out window, open the event Alex sent.
-  - Expect: It's still there.
-- C2. In Mason's window, open `/admin/feedback`.
-  - Expect: The venue report is still in the queue, with no name and no reply address.
-**Part D: the only administrator**
-- D1. In Mason's window, take the Administrator role from the other two seeded administrators, then try to delete your own account from **Your data**.
-  - Expect: "You're the only administrator. Make someone else one first."
-**Part E: phone width (390×844)**
-- E1. In Mason's window, look at **Your data**.
-  - Expect: Both parts fit with no sideways scrolling.
-
-#### 2.5 Decisions
 - Deleting is immediate, with no waiting period, because a waiting period keeps data someone asked us to remove (setting: none, an engineering choice).
 - Members can delete their own account (setting: Members can delete their own account, default on).
 - Reports outlive the account without the person's name, until `feedback_keep_days` removes them (setting: the existing feedback keep days, default 365).
@@ -396,13 +389,17 @@ On a blank slot database with the test helper's `populate_sample_data`. Alex's w
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*AccountData*` passes. The tests cover the rule for every person column, the search for the deleted email, the reports and events that stay, and each refusal.
-- C3 *(judge, hard)* No request can download or delete anyone's data but the caller's own, except an administrator's delete.
-- C4 *(judge, hard)* After a deletion nothing in the database ties a kept row to the person. The free text that could still name them is listed in the hand-over.
-- C5 *(judge, hard)* The download holds no secret, no curator's note, and nothing about another person.
+- C2 *(command)* Slice 1: `communityfinder_tests --gtest_filter=*TrustPage*:*Terms*` passes. The tests cover 1.2's rules, each gated route with the setting on and off, and the migration run twice.
+- C3 *(judge, hard)* Slice 1: A draft's text can't be read by anyone but an administrator, by any route, including the generic table reads and older versions.
+- C4 *(judge, hard)* Slice 1: With the setting on, no signed-in member route that saves something new skips the check, and with it off nothing changes for anyone.
+- C5 *(judge, hard)* Slice 1: Every factual claim in the seeded privacy text is backed by a named file in the hand-over.
 - C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C7 *(command)* The latest walkthrough run's Expects all held.
-- C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C7 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*AccountData*` passes. The tests cover the rule for every person column, the search for the deleted email, the reports and events that stay, and each refusal.
+- C8 *(judge, hard)* Slice 2: No request can download or delete anyone's data but the caller's own, except an administrator's delete.
+- C9 *(judge, hard)* Slice 2: After a deletion nothing in the database ties a kept row to the person. The free text that could still name them is listed in the hand-over.
+- C10 *(judge, hard)* Slice 2: The download holds no secret, no curator's note, and nothing about another person.
+- C11 *(command)* The latest walkthrough run's Expects all held.
+- C12 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 ## Your steps
 
@@ -449,4 +446,5 @@ None. Mason's calls are the settings, the texts he publishes, and the steps abov
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 2 became 1. The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.1)**: First draft, in two pipeline phases, with the six texts, the data table and one counsel list gathered from CM1 OQ11, CM2 §0.2, CM4 §1.2, GD1 §8 and GD10.

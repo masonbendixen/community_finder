@@ -51,10 +51,10 @@ This doc pins down:
 
 - **Nothing is built.** There's no scanner program, no findings table and no Freshness page (checked 12/22 at `2df4f5f`).
 - **Four phases:** the scanner and its review queue; checking listings; finding events by search; a local model and evals.
-- **All eleven questions are settled.** Mason answered OQ1 to OQ10. OQ11 (search) ships as Phase 3, off by default.
+- **All eleven questions are settled.** Mason answered OQ1 to OQ10. OQ11 (search) ships as Phase 2, off by default.
 - **It runs Claude Haiku 5.5,** at well under a dollar a month, with a hard cap of $5 by default. It's off until turned on.
 - **It doesn't wait for honuware's Claude client** (KY's `Helpdesk 1`). Pin-down 22 says why, and how it swaps in later.
-- **The list of what's due for a re-check** (Phase 2) works with the scanner off. GD6, GD7 and GD10 rely on it.
+- **The list of what's due for a re-check** (Phase 1) works with the scanner off. GD6, GD7 and GD10 rely on it.
 - **Waits on Mason:** an API key, a first try on real pages, and counsel's word before search ("Your steps").
 
 # Findings
@@ -67,7 +67,7 @@ This doc pins down:
 - **`POST /api/admin/ingest_events`** (`endpoints/admin_ingest_events.h`) is gated on **`manage_events`**. That's the full curator permission: it can also approve events and edit the events tables.
 - **The freshness columns** exist on all seven listable tables: `venues`, `venue_profiles`, `organizations`, `places`, `service_listings`, `guide_pages` and `series`. Each has `status`, `last_verified_at_us` and `volatility_tier`, with the enums in `db_schema/freshness.h`.
 	- **Only `venues`, `organizations`, `service_listings` and `series` have a `url`.** Profiles, places and guide pages have nothing to fetch.
-- **The verification act** exists only as the test_helper command `verify-listing` (`test_helper/commands/guide_commands.cpp`). It covers six tables, not `series`. There's no UI for it, and **nothing lists or reminds anyone about a stale listing or guide page**. Phase 2 adds both.
+- **The verification act** exists only as the test_helper command `verify-listing` (`test_helper/commands/guide_commands.cpp`). It covers six tables, not `series`. There's no UI for it, and **nothing lists or reminds anyone about a stale listing or guide page**. Phase 1 adds both.
 - **The scheduler** (`scheduler/communityfinder_job_catalog.h`, `scheduler/main.cpp`) reserves `runEventScanSeconds = 0` and a `--run_event_scan_interval` flag "for EV5".
 	- The scheduler service account has **no extra permissions**: `EnsureSchedulerServiceAccount(…, {})` in `business_logic/create_app_tables.cpp`.
 - **Settings** live in `config_secrets` through `Secrets::SecretsHelper`, with a Load/Save pair per group (`business_logic/events/past_event_settings.h`). The scanner's settings follow that pattern.
@@ -89,13 +89,13 @@ This doc pins down:
 	- `default_category_slugs` and `default_scene_tag_slugs`;
 	- `auto_approve`;
 	- `feed_etag` and `feed_last_modified`;
-- **the fetch library, with no database** (EV6 Phase 1; the RSS reader is EV6 Phase 3):
+- **the fetch library, with no database** (EV6 Phase 1; the RSS reader is EV6 Phase 1):
 	- `robots_policy`;
 	- `feed_fetcher`: the URL guard, pacing, conditional GET, redirect hops and the request cap;
 	- `link_list_reader`: RSS, Atom and sitemaps;
-- **H14**, the safe-fetch options on `HttpRequest`: merged in honuware, and here once `PL5 2` moves the pin;
+- **H14**, the safe-fetch options on `HttpRequest`: merged in honuware, and here once `PL5 3` moves the pin;
 - **`IngestItem.cancelled`** and the create-time rules: venue name match, default tags, series title match (EV6 Phase 1);
-- the **`cleanup_scan_runs`** job and the runs page (EV6 Phase 2);
+- the **`cleanup_scan_runs`** job and the runs page (EV6 Phase 1);
 - the **stand-in sites** (EV6 pin-down 14), which serve this bucket's test pages too.
 
 **The two asks EV5 made of EV6** (a fetch library with no database, and the robots file's `Content-Signal` lines) are in EV6 Phase 1.
@@ -456,7 +456,7 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 **Building it without waiting**
 
 22. **EV5 ships its own small Claude client, behind an interface** *(12/22)*. honuware is due to get one in KY's `Helpdesk 1` (`honuware_claude`). EV5 doesn't wait for it:
-	- it isn't built, and using it would need another honuware push and re-pin after `PL5 2`;
+	- it isn't built, and using it would need another honuware push and re-pin after `PL5 3`;
 	- its plan is a chat client: a 20-second limit, and nothing about JSON-schema output, which is the whole of this job. The scanner needs a schema and up to 10 minutes;
 	- what EV5 needs is one request and one small reply.
 
@@ -475,10 +475,10 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 **In:**
 - the scanner program, its account, its settings and its spending cap (Phase 1);
 - held changes, missing events and failing sources, on a Freshness page (Phase 1);
-- checking listings' own websites, the news monitors, and one-click confirming (Phase 2);
-- **the list of everything due for a re-check, guide pages and venue profiles included, and its weekly reminder, with or without the scanner** (Phase 2);
-- finding new events by web search (Phase 3);
-- a 20-page test of any model, and a local-model backend (Phase 4).
+- checking listings' own websites, the news monitors, and one-click confirming (Phase 1);
+- **the list of everything due for a re-check, guide pages and venue profiles included, and its weekly reminder, with or without the scanner** (Phase 1);
+- finding new events by web search (Phase 2);
+- a 20-page test of any model, and a local-model backend (Phase 2).
 
 **Out:**
 - **Managed Agents hosting.** D5 puts it after deploy.
@@ -495,21 +495,28 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 
 # Implementation plan
 
-Four phases. Phases 2, 3 and 4 each build on Phase 1 and not on each other. All of it is built and walked with a stand-in model and stand-in pages: no API key, no internet and no cost.
+Four phases. Phase 1 and Phase 1 each build on Phase 1 and not on each other. All of it is built and walked with a stand-in model and stand-in pages: no API key, no internet and no cost.
 
 *Older notes cite the numbered sections this plan replaced: §1 (H16) is no longer needed; §2–§9 are spread over Phases 1 and 2; §10 and the manual loop of §11 are "Your steps".*
 
-### Phase 1 — The scanner, its account and its review queue
+### Phase 1 — The scanner, its review queue, and checking listings
 
-**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), communityfinder_job_catalog.cpp, main.cpp (adds), admin.routes.ts (adds) · migration: app · depends on: PL5 1, EV6 2, EV7 1
+**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), communityfinder_job_catalog.cpp, main.cpp (adds), admin.routes.ts (adds) · migration: app · depends on: EV6 1, EV7 1
 
+The AI scanner with its own account, monthly spending cap and review queue, and then the checks that find listings gone stale. It ships switched off.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. The scanner, its account and its review queue
+2. Checking listings
+
+#### Slice 1 — The scanner, its account and its review queue
 A separate program reads the event pages that have no feed, has a small Claude model pull out the events, and sends them to the review queue with the words it read. Changes to an event that's already public wait on a new Freshness page instead of being written. It's off until **Read pages with AI** is turned on in Event settings, and it stops at a monthly spending cap, $5 by default.
 
 #### 1.1 Schema
 - [ ] `scan_runs` gains `model` TEXT `''`; `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens` and `cost_microdollars`, BIGINT 0; and `content_hash` TEXT `''`. Feed imports leave them alone.
 - [ ] `event_sources` gains `scan_requested_us` (BIGINT NULL), for **Read it now**.
 - [ ] New table `scan_findings` (`db_schema/scan_findings.{h,cpp}`):
-	- `id`; `kind`, CHECK in pin-down 13's eight kinds plus `source_suggested` (Phase 3's); `state`, CHECK in (`open`, `accepted`, `dismissed`), default `open`;
+	- `id`; `kind`, CHECK in pin-down 13's eight kinds plus `source_suggested` (Phase 2's); `state`, CHECK in (`open`, `accepted`, `dismissed`), default `open`;
 	- the target: `event_id`, `source_id`, `venue_id`, `organization_id`, `service_listing_id`, `series_id`. Each is a nullable FK, ON DELETE CASCADE, and a CHECK requires exactly one;
 	- `target_key` TEXT, like `venues:12`, because NULLs are distinct in a unique index;
 	- `summary`; `evidence_url`; `evidence_quote` (at most 500 characters); `proposed` (a JSON object of field to value); `content_hash`; `times_seen` default 1;
@@ -586,8 +593,63 @@ A separate program reads the event pages that have no feed, has a small Claude m
 - [ ] Test helper: `run-scanner-pass [--source_id]` runs one pass inside the helper with the stand-in model. It reads only `.stand-in.test` addresses, and refuses in production mode. `list-scan-findings` prints them.
 - [ ] Specs for the card, the page and its form, the chip, and the editor's panel.
 
-#### 1.8 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. The model and the pages are stand-ins inside the programs; a pass is the test helper's `--command=run-scanner-pass`. Mason's window is signed in as the first seeded administrator.
+#### Slice 2 — Checking listings
+The Freshness page lists everything that's due for a re-check: venues, venue profiles, organizations, places, services, guide pages and series. **That list and its weekly reminder work with the scanner off.** With the scanner on, it also opens each listing's website, says what looks closed, moved or different, and lets a curator confirm all the clean ones in one click. It watches four local news feeds for closings.
+
+#### 1.8 Schema
+- [ ] New table `listing_checks` (`db_schema/listing_checks.{h,cpp}`):
+	- `id`; the target (`venue_id`, `organization_id`, `service_listing_id`, `series_id`, cascade, exactly one) and `target_key`; `checked_us`;
+	- `outcome`, CHECK in (`clean`, `differs`, `unreachable`, `redirected`, `robots_disallowed`, `fetch_failed`, `model_failed`, `unread`). `unread` means the page changed but there was no money left to read it;
+	- `http_status`, `final_url`, `content_hash`, `model`, the four token counts, `cost_microdollars`, `error_text`;
+	- an index on (`target_key`, `checked_us`).
+- [ ] `scan_findings` gains `listing_check_id` (FK, ON DELETE SET NULL).
+- [ ] The app migration, creation order and labels; read-only in Manage Data. Tests as in 1.1.
+
+#### 1.9 Table helpers
+- [ ] `Freshness` (`table_helpers/freshness.{h,cpp}`), over all seven tables through their shared columns:
+	- `ListDueForVerification(table, nowUs, limit, offset)`: not `closed`, and never verified or verified longer ago than its cadence. Never verified first, then the most overdue;
+	- `CountInWindow(table, nowUs)`: in window, total and never verified;
+	- `StampVerified(table, id, nowUs)`.
+	- **A guide page counts only once it's published.** A draft isn't due. A venue profile is listed under its venue's name.
+- [ ] `ListingChecks`: `Insert`, `LatestForTarget`, `LatestTwoForTarget`, `ListDueTargets(table, nowUs, limit)` (has an address, not closed, no check inside its cadence), `SumCostSince`, `DeleteOlderThan`. The month's spend now adds both tables.
+- [ ] Tests for each of the seven tables at the edge of each cadence; a draft guide page left out; a closed listing left out.
+
+#### 1.10 Business logic, server side
+- [ ] `freshness_overview`: per table, in window, total and never verified, and the overall percentage; open findings by kind; the month's spend. It reads no scanner setting.
+- [ ] `MarkVerified(table, id, personId)` and `ConfirmClean(personId)`, which stamps every due listing whose latest check is clean and returns how many it stamped.
+- [ ] Who may act: events, sources and series need `manage_events`; organizations, services, places, profiles and guide pages need `manage_guide`; venues take either.
+- [ ] `RecordVerifyResult`: the check's row, and findings: `listing_unreachable` on the second failure in a row, `listing_redirected`, `listing_closure_signal` and `listing_details_differ`. Only that table's listed fields can be proposed. Accepting a listing finding also stamps it verified (GD1 §5).
+- [ ] The setting `clean_check_verifies` (OQ6): `one_click` (default), `annual_only` or `automatic`. The last two stamp a clean check without a click, for the annual cadence only or for all.
+- [ ] A weekly reminder job, `remind_due_listings`: one admin alert, "`<n>` listings are due for a re-check", with the count per table and a link to the page. The setting `freshness_reminder_days`, default **7**, 0 to 90, where 0 means never. It sends nothing when nothing is due, and **doesn't need the scanner**.
+- [ ] `cleanup_scan_runs` also deletes listing checks older than 180 days.
+- [ ] Tests: each finding kind; the permission split; each `clean_check_verifies` value; the reminder with some due, none due and at 0, all with the scanner off.
+
+#### 1.11 The worker
+- [ ] `listing_verification`, cheapest step first (pin-down 14): robots, fetch, hash, and the model only when the page changed. With the switch off nothing is fetched.
+- [ ] `news_monitor` (pin-down 16), on EV6's `link_list_reader`.
+- [ ] `RunPass` does sources first, then listings, under the same limits. When the cap is reached, fetch-only checks go on.
+- [ ] The stand-in pages gain `/listing/open`, `/listing/closed` ("We closed for good on Sunday"), `/listing/moved` (a 301 to `/listing/open`), `/listing/gone` (404) and `/news.rss` (three items, one about The Lantern Room closing).
+- [ ] Tests: an unchanged page is clean with no model call; 404 once is nothing and twice is a finding; 301; a closure with its quote; a quote that isn't on the page is dropped; no money left gives `unread`; the news keyword filter, old items skipped, and an item that names no listing.
+
+#### 1.12 Endpoints
+- [ ] `POST /api/admin/verify_results` (`run_event_scan`), one listing per call. `scan_work` now includes the due listings and the open venue and organization names.
+- [ ] `GET /api/admin/freshness?table=&limit=&offset=`, `POST /api/admin/freshness/mark_verified` (`table`, `id`) and `POST /api/admin/freshness/confirm_clean`: for `manage_events` or `manage_guide`, each seeing and changing only what they may. A bad `table` is 400 and an unknown id is 404.
+- [ ] `scan_findings` and its actions open to `manage_guide` for guide targets.
+- [ ] The endpoint for `remind_due_listings`, like the other jobs. Everything anchored and in the permission matrix.
+
+#### 1.13 UI and test helper
+- [ ] Freshness gets three tabs: **Due for a check**, **Findings** and **Overview**. Guide curators can open it and see their tables.
+- [ ] **Due for a check**: a group per table, each row with its name, how often it's checked, when it was last verified ("Never" when it wasn't) and the last automatic check, if any. Buttons: **Mark verified** and **Edit** (its page under `/admin/edit`). Empty: "Everything is up to date."
+- [ ] **Confirm all with a clean check**, with a dialog that says how many. It's not shown when there are none.
+- [ ] With the scanner off the tab works in full. A line says "Automatic checks are off."
+- [ ] The dashboard tile shows how many are due.
+- [ ] The **AI scanner** card gains **When a check is clean** (the three choices), and Event settings gains **Remind the admins every [7] days about listings due for a check**.
+- [ ] Test helper: `freshness-report`; `verify-listing` accepts `series`; `run-scanner-pass --listing=venues:12`; `age-listing --table --id --days_ago`, which moves `last_verified_at_us` back. Specs for the tabs, the dialog and the settings.
+
+#### 1.14 Walkthrough
+One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
+
+**Slice 1: The scanner, its account and its review queue.** On a blank slot database with the test helper's `populate_sample_data`. The model and the pages are stand-ins inside the programs; a pass is the test helper's `--command=run-scanner-pass`. Mason's window is signed in as the first seeded administrator.
 
 **Part A: off, then on**
 - A1. In Mason's window, add an event source at `/admin/edit/event-sources`: **Name** `Stand-in bar`, **Address** `https://pages.stand-in.test/scan/calendar`, **Kind** "Venue's website". Run a pass, and reload the source.
@@ -617,7 +679,33 @@ On a blank slot database with the test helper's `populate_sample_data`. The mode
 - E1. Open `/admin/freshness`.
   - Expect: The findings and their buttons fit with no sideways scrolling.
 
-#### 1.9 Decisions
+**Slice 2: Checking listings.** On a blank slot database with the test helper's `populate_sample_data`. Leave the scanner **off** for Part F. Set `admin_alerts_recipient` to any test address with `set_secret`. With `age-listing`, make the guide page "Capitol Hill", the venue profile of The Lantern Room, and the venue Driftwood Hall 400 days old. Mason's window is signed in as the first seeded administrator.
+
+**Part F: what's due, with the scanner off**
+- F1. Open `/admin/freshness`.
+  - Expect: **Due for a check** lists "Capitol Hill" under guide pages, The Lantern Room under venue profiles, and Driftwood Hall under venues.
+  - Expect: A line says automatic checks are off.
+- F2. Click **Mark verified** on "Capitol Hill".
+  - Expect: It leaves the list, and its guide page says it was verified this month.
+- F3. Run `--command=run-job --name=remind_due_listings`, then `--name=notify_admin_alerts`. Look in the mail sink.
+  - Expect: One email says how many listings are due, with a count per kind.
+**Part G: the scanner looks**
+- G1. Turn on **Read pages with AI**. Edit Driftwood Hall's **Website** to `https://pages.stand-in.test/listing/closed`, and run a pass for it.
+  - Expect: **Findings** says Driftwood Hall's page says it closed, with the quote.
+- G2. Click **Accept**, and open Driftwood Hall in the guide.
+  - Expect: It's marked closed.
+- G3. Make another venue 400 days old, set its website to `/listing/open` on the same site, and run a pass for it twice.
+  - Expect: **Due for a check** shows its last automatic check as clean.
+- G4. Click **Confirm all with a clean check**, and confirm.
+  - Expect: The dialog said how many, and the venue leaves the list.
+**Part H: the news**
+- H1. Add an event source, **Kind** "Editorial source", for `https://pages.stand-in.test/news.rss`, and run a pass.
+  - Expect: **Findings** says an article reports The Lantern Room closing, with a link to it. The venue itself hasn't changed.
+**Part I: at phone size (390×844)**
+- I1. Open **Due for a check**.
+  - Expect: The rows and buttons fit with no sideways scrolling.
+
+#### 1.15 Decisions
 - EV5 has its own small Claude client and doesn't wait for honuware's (setting: none, an engineering choice; pin-down 22).
 - The scanner is off until someone turns it on (setting: `scanner_enabled`, default off).
 - It stops at a monthly limit (setting: `scanner_monthly_budget_usd`, default 5).
@@ -625,121 +713,37 @@ On a blank slot database with the test helper's `populate_sample_data`. The mode
 - Changes to listed events wait for a curator (setting: `scanner_hold_changes`, default on; Mason, OQ5).
 - The scanner's account is made in this repo, so honuware doesn't change (setting: none, an engineering choice).
 - The slot runs a pass through the test helper, because a slot has no container for a third program (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*Scan*:*Finding*:*ModelClient*:*PageText*:*EventExtraction*:*EventHelper*:*JobCatalog*` passes. The tests cover the lists in 1.1 to 1.6, with no network and no API key.
-- C3 *(judge, hard)* Nothing the model or a page says can publish, approve or change a public event without a curator while the hold is on. The one exception is a cancellation, which only takes an event off.
-- C4 *(judge, hard)* The worker can't spend past the monthly limit, through retries, timeouts or a long pass, and the API key never reaches the server, the database, a log line or an error message.
-- C5 *(judge)* The stand-in model and pages can't run in production mode, and the scanner's account can do nothing but fetch work and post results.
-- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C7 *(command)* The latest walkthrough run's Expects all held.
-- C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 2 — Checking listings
-
-**Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), communityfinder_job_catalog.cpp (adds), main.cpp (adds) · migration: app · depends on: EV5 1, EV6 3
-
-The Freshness page lists everything that's due for a re-check: venues, venue profiles, organizations, places, services, guide pages and series. **That list and its weekly reminder work with the scanner off.** With the scanner on, it also opens each listing's website, says what looks closed, moved or different, and lets a curator confirm all the clean ones in one click. It watches four local news feeds for closings.
-
-#### 2.1 Schema
-- [ ] New table `listing_checks` (`db_schema/listing_checks.{h,cpp}`):
-	- `id`; the target (`venue_id`, `organization_id`, `service_listing_id`, `series_id`, cascade, exactly one) and `target_key`; `checked_us`;
-	- `outcome`, CHECK in (`clean`, `differs`, `unreachable`, `redirected`, `robots_disallowed`, `fetch_failed`, `model_failed`, `unread`). `unread` means the page changed but there was no money left to read it;
-	- `http_status`, `final_url`, `content_hash`, `model`, the four token counts, `cost_microdollars`, `error_text`;
-	- an index on (`target_key`, `checked_us`).
-- [ ] `scan_findings` gains `listing_check_id` (FK, ON DELETE SET NULL).
-- [ ] The app migration, creation order and labels; read-only in Manage Data. Tests as in 1.1.
-
-#### 2.2 Table helpers
-- [ ] `Freshness` (`table_helpers/freshness.{h,cpp}`), over all seven tables through their shared columns:
-	- `ListDueForVerification(table, nowUs, limit, offset)`: not `closed`, and never verified or verified longer ago than its cadence. Never verified first, then the most overdue;
-	- `CountInWindow(table, nowUs)`: in window, total and never verified;
-	- `StampVerified(table, id, nowUs)`.
-	- **A guide page counts only once it's published.** A draft isn't due. A venue profile is listed under its venue's name.
-- [ ] `ListingChecks`: `Insert`, `LatestForTarget`, `LatestTwoForTarget`, `ListDueTargets(table, nowUs, limit)` (has an address, not closed, no check inside its cadence), `SumCostSince`, `DeleteOlderThan`. The month's spend now adds both tables.
-- [ ] Tests for each of the seven tables at the edge of each cadence; a draft guide page left out; a closed listing left out.
-
-#### 2.3 Business logic, server side
-- [ ] `freshness_overview`: per table, in window, total and never verified, and the overall percentage; open findings by kind; the month's spend. It reads no scanner setting.
-- [ ] `MarkVerified(table, id, personId)` and `ConfirmClean(personId)`, which stamps every due listing whose latest check is clean and returns how many it stamped.
-- [ ] Who may act: events, sources and series need `manage_events`; organizations, services, places, profiles and guide pages need `manage_guide`; venues take either.
-- [ ] `RecordVerifyResult`: the check's row, and findings: `listing_unreachable` on the second failure in a row, `listing_redirected`, `listing_closure_signal` and `listing_details_differ`. Only that table's listed fields can be proposed. Accepting a listing finding also stamps it verified (GD1 §5).
-- [ ] The setting `clean_check_verifies` (OQ6): `one_click` (default), `annual_only` or `automatic`. The last two stamp a clean check without a click, for the annual cadence only or for all.
-- [ ] A weekly reminder job, `remind_due_listings`: one admin alert, "`<n>` listings are due for a re-check", with the count per table and a link to the page. The setting `freshness_reminder_days`, default **7**, 0 to 90, where 0 means never. It sends nothing when nothing is due, and **doesn't need the scanner**.
-- [ ] `cleanup_scan_runs` also deletes listing checks older than 180 days.
-- [ ] Tests: each finding kind; the permission split; each `clean_check_verifies` value; the reminder with some due, none due and at 0, all with the scanner off.
-
-#### 2.4 The worker
-- [ ] `listing_verification`, cheapest step first (pin-down 14): robots, fetch, hash, and the model only when the page changed. With the switch off nothing is fetched.
-- [ ] `news_monitor` (pin-down 16), on EV6's `link_list_reader`.
-- [ ] `RunPass` does sources first, then listings, under the same limits. When the cap is reached, fetch-only checks go on.
-- [ ] The stand-in pages gain `/listing/open`, `/listing/closed` ("We closed for good on Sunday"), `/listing/moved` (a 301 to `/listing/open`), `/listing/gone` (404) and `/news.rss` (three items, one about The Lantern Room closing).
-- [ ] Tests: an unchanged page is clean with no model call; 404 once is nothing and twice is a finding; 301; a closure with its quote; a quote that isn't on the page is dropped; no money left gives `unread`; the news keyword filter, old items skipped, and an item that names no listing.
-
-#### 2.5 Endpoints
-- [ ] `POST /api/admin/verify_results` (`run_event_scan`), one listing per call. `scan_work` now includes the due listings and the open venue and organization names.
-- [ ] `GET /api/admin/freshness?table=&limit=&offset=`, `POST /api/admin/freshness/mark_verified` (`table`, `id`) and `POST /api/admin/freshness/confirm_clean`: for `manage_events` or `manage_guide`, each seeing and changing only what they may. A bad `table` is 400 and an unknown id is 404.
-- [ ] `scan_findings` and its actions open to `manage_guide` for guide targets.
-- [ ] The endpoint for `remind_due_listings`, like the other jobs. Everything anchored and in the permission matrix.
-
-#### 2.6 UI and test helper
-- [ ] Freshness gets three tabs: **Due for a check**, **Findings** and **Overview**. Guide curators can open it and see their tables.
-- [ ] **Due for a check**: a group per table, each row with its name, how often it's checked, when it was last verified ("Never" when it wasn't) and the last automatic check, if any. Buttons: **Mark verified** and **Edit** (its page under `/admin/edit`). Empty: "Everything is up to date."
-- [ ] **Confirm all with a clean check**, with a dialog that says how many. It's not shown when there are none.
-- [ ] With the scanner off the tab works in full. A line says "Automatic checks are off."
-- [ ] The dashboard tile shows how many are due.
-- [ ] The **AI scanner** card gains **When a check is clean** (the three choices), and Event settings gains **Remind the admins every [7] days about listings due for a check**.
-- [ ] Test helper: `freshness-report`; `verify-listing` accepts `series`; `run-scanner-pass --listing=venues:12`; `age-listing --table --id --days_ago`, which moves `last_verified_at_us` back. Specs for the tabs, the dialog and the settings.
-
-#### 2.7 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. Leave the scanner **off** for Part A. Set `admin_alerts_recipient` to any test address with `set_secret`. With `age-listing`, make the guide page "Capitol Hill", the venue profile of The Lantern Room, and the venue Driftwood Hall 400 days old. Mason's window is signed in as the first seeded administrator.
-
-**Part A: what's due, with the scanner off**
-- A1. Open `/admin/freshness`.
-  - Expect: **Due for a check** lists "Capitol Hill" under guide pages, The Lantern Room under venue profiles, and Driftwood Hall under venues.
-  - Expect: A line says automatic checks are off.
-- A2. Click **Mark verified** on "Capitol Hill".
-  - Expect: It leaves the list, and its guide page says it was verified this month.
-- A3. Run `--command=run-job --name=remind_due_listings`, then `--name=notify_admin_alerts`. Look in the mail sink.
-  - Expect: One email says how many listings are due, with a count per kind.
-**Part B: the scanner looks**
-- B1. Turn on **Read pages with AI**. Edit Driftwood Hall's **Website** to `https://pages.stand-in.test/listing/closed`, and run a pass for it.
-  - Expect: **Findings** says Driftwood Hall's page says it closed, with the quote.
-- B2. Click **Accept**, and open Driftwood Hall in the guide.
-  - Expect: It's marked closed.
-- B3. Make another venue 400 days old, set its website to `/listing/open` on the same site, and run a pass for it twice.
-  - Expect: **Due for a check** shows its last automatic check as clean.
-- B4. Click **Confirm all with a clean check**, and confirm.
-  - Expect: The dialog said how many, and the venue leaves the list.
-**Part C: the news**
-- C1. Add an event source, **Kind** "Editorial source", for `https://pages.stand-in.test/news.rss`, and run a pass.
-  - Expect: **Findings** says an article reports The Lantern Room closing, with a link to it. The venue itself hasn't changed.
-**Part D: at phone size (390×844)**
-- D1. Open **Due for a check**.
-  - Expect: The rows and buttons fit with no sideways scrolling.
-
-#### 2.8 Decisions
 - The due list and the reminder never depend on the scanner, because guide pages and venue profiles have no address to scan and people must re-check them (setting: `freshness_reminder_days`, default 7).
 - A clean check needs a person's click to count as verified (setting: `clean_check_verifies`, default `one_click`; Mason, OQ6).
 - Draft guide pages aren't listed as due (setting: none, an engineering choice).
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*Freshness*:*ListingCheck*:*ListingVerification*:*NewsMonitor*:*Finding*:*ScheduledJob*` passes. The tests cover all seven tables at each cadence's edge, and the lists in 2.3 and 2.4.
-- C3 *(judge, hard)* With `scanner_enabled` off, the due list, **Mark verified** and the reminder work for all seven tables, guide pages and venue profiles included, and nothing is fetched.
-- C4 *(judge, hard)* At the default setting, only a person's click ever moves `last_verified_at_us`, and no listing's status changes without **Accept**.
-- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C6 *(command)* The latest walkthrough run's Expects all held.
-- C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C2 *(command)* Slice 1: `communityfinder_tests --gtest_filter=*Scan*:*Finding*:*ModelClient*:*PageText*:*EventExtraction*:*EventHelper*:*JobCatalog*` passes. The tests cover the lists in 1.1 to 1.6, with no network and no API key.
+- C3 *(judge, hard)* Slice 1: Nothing the model or a page says can publish, approve or change a public event without a curator while the hold is on. The one exception is a cancellation, which only takes an event off.
+- C4 *(judge, hard)* Slice 1: The worker can't spend past the monthly limit, through retries, timeouts or a long pass, and the API key never reaches the server, the database, a log line or an error message.
+- C5 *(judge)* Slice 1: The stand-in model and pages can't run in production mode, and the scanner's account can do nothing but fetch work and post results.
+- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
+- C7 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*Freshness*:*ListingCheck*:*ListingVerification*:*NewsMonitor*:*Finding*:*ScheduledJob*` passes. The tests cover all seven tables at each cadence's edge, and the lists in 1.10 and 2.4.
+- C8 *(judge, hard)* Slice 2: With `scanner_enabled` off, the due list, **Mark verified** and the reminder work for all seven tables, guide pages and venue profiles included, and nothing is fetched.
+- C9 *(judge, hard)* Slice 2: At the default setting, only a person's click ever moves `last_verified_at_us`, and no listing's status changes without **Accept**.
+- C10 *(command)* The latest walkthrough run's Expects all held.
+- C11 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
-### Phase 3 — Finding new events by search
+### Phase 2 — Finding new events by search, a local model and evals
 
 **Touches:** repos: communityfinder · hot files: make_app_tables.cpp (adds), create_app_tables.cpp (adds), app migrations (adds), web_app.cpp (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), main.cpp (adds), admin.routes.ts (adds) · migration: app · depends on: EV5 1
 
+Three additions to a scanner that already works: web search for events (off by default), a model that runs on our own machine, and evals that say whether a change made it better.
+
+Build the slices in this order, and commit each once its own tests pass:
+1. Finding new events by search
+2. A local model and evals
+
+#### Slice 1 — Finding new events by search
 The scanner searches the web for events nobody has told us about, a few searches a day from a list of terms admins control. A cheap yes/no throws out most results, and the pages that pass are read like any other page, into the review queue. A page that's a whole calendar becomes a suggested source. It's off until **Look for new events by search** is turned on.
 
-#### 3.1 Schema
+#### 2.1 Schema
 - [ ] `search_terms`: `id`; `term` (unique, ignoring case); `state`, CHECK in (`active`, `suggested`, `retired`); `origin`, CHECK in (`admin`, `ai`); `reason`; `pinned_cadence_days` (nullable); `season_month`, `season_day` and `season_lead_days` (nullable, all or none); `last_run_us`, `next_due_us`, `created_us`, `updated_us`.
 - [ ] `search_term_runs`: `id`; `search_term_id` (cascade); `ran_us`; `results_count`, `passed_count`, `pages_read_count`, `events_created_count`; `cost_microdollars`.
 - [ ] `discovered_pages`: `id`; `url` (unique; the address of a page we fetched ourselves); `search_term_id` (ON DELETE SET NULL); `first_read_us`; `outcome`; `content_hash`. `discovered_page_events` joins it to `events`, cascade on both.
@@ -747,10 +751,10 @@ The scanner searches the web for events nobody has told us about, a few searches
 - [ ] A seeded event source, "Found by search", that events from search belong to. It has no address, so nothing tries to read it.
 - [ ] The app migration, creation order and labels. Tests as in 1.1.
 
-#### 3.2 Table helpers
+#### 2.2 Table helpers
 - [ ] `SearchTerms`, `SearchTermRuns` and `DiscoveredPages`: create, read, update and delete, `ListDue(nowUs)`, and `Yield(termId, lastRuns)`: pages read, events created and events a curator approved. Tests for each.
 
-#### 3.3 Business logic, server side
+#### 2.3 Business logic, server side
 - [ ] `search_settings`: `search_enabled`, default **false**; `search_monthly_searches`, default **1000**, 0 to 20,000; `search_new_term_share_percent`, default **20**, 0 to 100; `search_auto_add_terms`, default **false**; `search_proven_runs`, default **4**; `search_weak_runs`, default **6**; `search_trial_runs`, default **3**. It also needs `scanner_enabled`, and shares its dollar limit.
 - [ ] The day's allowance is what's left of the month's searches divided by the days left, rounded down, so the month can't overrun.
 - [ ] Which terms run: overdue proven ones, then new ones up to their share, then the rest, most overdue first. Cadence by yield:
@@ -765,26 +769,57 @@ The scanner searches the web for events nobody has told us about, a few searches
 - [ ] Once a week, one model call suggests new terms and terms to retire, each with a reason. It's given the terms with their yields, recent approved events' titles, venues and categories, and the date. Suggestions wait as `suggested` unless `search_auto_add_terms` is on.
 - [ ] Tests: the allowance on the 1st, mid-month and the last day; each cadence and the pin; the season window over New Year; the order; the skip rules; no snippet in any row or log line; an approved suggestion and a declined one.
 
-#### 3.4 The worker
+#### 2.4 The worker
 - [ ] `SearchClient`, an interface: a term and a "found since" date in; address, title and snippet out. Backends: `BraveSearchClient` (key only from `BRAVE_SEARCH_API_KEY`; 20 results; Brave's `freshness` date range after a term's first run; `-site:` for Facebook, Instagram, Eventbrite and Meetup) and `StandInSearchClient`, which is refused in production mode. Check Brave's current reference for the request's shape when building.
 - [ ] The screen: up to 25 results per model call, a yes/no each, "Is this an upcoming LGBTQ+ event in the Seattle area, or a page listing such events?", leaning yes.
 - [ ] Each page that passes is fetched and read under Phase 1's rules: robots, `ai-input=no`, the quotes, the dates by code. Nothing about an event ever comes from a snippet.
 - [ ] Without a search key the search step is skipped with one log line, and the rest of the pass goes on.
 - [ ] Tests: the request built from a term; the date range on a second run; a 429; the screen's batches; a result whose page refuses robots; the stand-in refused in production.
 
-#### 3.5 Endpoints
+#### 2.5 Endpoints
 - [ ] `GET`, `POST`, `PUT` and `DELETE` for `/api/admin/search_terms` and `/api/admin/search_terms/<int>` (`manage_events`), and `POST …/<int>/approve`. A duplicate term is 409. An empty one, or one over 200 characters, is 400.
 - [ ] `GET` and `PUT /api/admin/search_settings`, as the scanner's settings.
 - [ ] `scan_work` includes the day's terms, and `POST /api/admin/search_results` (`run_event_scan`) records a term's run. All anchored and in the permission matrix.
 
-#### 3.6 UI and test helper
+#### 2.6 UI and test helper
 - [ ] **Search terms** (`/admin/events/search-terms`), linked from Freshness and Event settings: each term with its cadence, last run and yield ("5 pages read, 2 events listed"). Add, edit, delete, pin a cadence, set a season. Suggested terms are on top with the reason, **Add it** and **No thanks**. Empty: "No search terms yet."
 - [ ] A **Find new events** card on Event settings: **Look for new events by search**, **Searches a month**, **Share for new terms**, **Add suggested terms without asking**, and the three thresholds under **More**.
 - [ ] A suggested source in **Findings** reads "This page looks like a calendar", with its link.
 - [ ] Test helper: `run-scanner-pass --search` with the stand-in search and model. Specs for the page and the card.
 
-#### 3.7 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. Search, model and pages are stand-ins. Mason's window is signed in as the first seeded administrator, with **Read pages with AI** already on.
+#### Slice 2 — A local model and evals
+One command scores a model on 20 test pages and says whether it's good enough, so changing models is a measured choice. The scanner can also use a model on your own machine instead of Claude, or with Claude as the fallback, chosen in Event settings. Claude stays the default.
+
+#### 2.7 Schema
+- [ ] No change. A local call is recorded with its model's name and tokens, at a cost of 0.
+
+#### 2.8 The test pages
+- [ ] 20 pages in `server/communityfinder_server/data/scanner_eval/`, each `NN-name.html` with `NN-name.expected.json`: weekly calendars, prose pages, recurring nights, "9 pm–2 am", a cancelled night, a closure notice, a page with no events, one that tries to instruct the reader, a long page near the cap, and a news feed. **They're made up**, shaped like the real ones: the repo is public, and a venue's page isn't ours to publish.
+- [ ] The build copies the folder beside the programs, as it does `certs/`.
+- [ ] A test checks that every page has its expected file, and that every expected quote is on its page.
+
+#### 2.9 The eval
+- [ ] `ScoreEval` (a pure function): events found of those expected; wrong dates or times among those kept; dropped items by reason; tokens, cost and time. Events match on normalized title and local date.
+- [ ] **The bar:** at least 9 in 10 found, and at most 1 in 50 kept with a wrong date or time. It says PASS or FAIL with both numbers and lists every miss.
+- [ ] `communityfinder_scanner --eval[=<folder>]` with `--backend`, `--model` and `--effort` runs it against a real model. It needs no server, posts nothing, prints the most it could cost before starting, and stops at `--max_cost_usd` (default 1). It exits 0 on PASS and 1 on FAIL.
+- [ ] Tests: the scoring at and just under each bar; a missing and an extra event; the cost stop.
+
+#### 2.10 The local backend
+- [ ] `LocalModelClient`: an OpenAI-style `POST /v1/chat/completions` with a JSON-schema `response_format`, as Ollama and llama.cpp's `llama-server` offer. Check each one's current reference when building. The address comes only from the worker's `SCANNER_LOCAL_MODEL_URL`, never from a setting or the database, because it's a private address.
+- [ ] Settings: `scanner_backend`, default **`claude`**: `claude`, `local` or `local_then_claude`; `scanner_local_model`, default empty; `scanner_local_page_cap_characters`, default **60000**, 10,000 to 120,000; `scanner_local_pass_minutes`, default **180**.
+- [ ] `local_then_claude` uses Claude when the local server doesn't answer, or when the page is over the local cap. The dollar limit covers those calls. With `local`, such a page is `partial` or `fetch_failed`, and Claude is never called.
+- [ ] The run records which backend read the page.
+- [ ] Tests: the request; a reply that isn't JSON; the server down in each mode; a page over the cap in each mode; Claude never called in `local`.
+
+#### 2.11 UI and test helper
+- [ ] The **AI scanner** card gains **Which model reads**: "Claude", "A model on our own machine" and "Our own machine, then Claude", with the local model's name and limits shown for the last two. A line says the machine's address is set where the scanner runs.
+- [ ] A bad combination is refused by the field: a local choice with no model name says "Type the model's name."
+- [ ] Test helper: `run-scanner-eval` with the stand-in model, which passes, and `--weak`, which uses a stand-in that misses events and fails. `run-scanner-pass` uses a stand-in for whichever backend is chosen. Specs for the card.
+
+#### 2.12 Walkthrough
+One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
+
+**Slice 1: Finding new events by search.** On a blank slot database with the test helper's `populate_sample_data`. Search, model and pages are stand-ins. Mason's window is signed in as the first seeded administrator, with **Read pages with AI** already on.
 
 **Part A: off, then on**
 - A1. Open `/admin/events/search-terms` and add `queer night seattle`.
@@ -809,87 +844,47 @@ On a blank slot database with the test helper's `populate_sample_data`. Search, 
 - D1. Open the search terms page.
   - Expect: The terms and their buttons fit with no sideways scrolling.
 
-#### 3.8 Decisions
+**Slice 2: A local model and evals.** On a blank slot database with the test helper's `populate_sample_data`. Every model is a stand-in. Mason's window is signed in as the first seeded administrator, with **Read pages with AI** on and a source for `https://pages.stand-in.test/scan/calendar`.
+
+**Part E: choosing a backend**
+- E1. In Event settings, open the **AI scanner** card.
+  - Expect: **Which model reads** says "Claude".
+- E2. Choose "A model on our own machine" and save with no name.
+  - Expect: The card says to type the model's name.
+- E3. Type `stand-in-30b` and save. Run a pass, and open **Source runs**.
+  - Expect: The run names `stand-in-30b` and cost $0.00.
+- E4. Open `/admin/events`.
+  - Expect: The page's events are waiting for review, as they would be with Claude.
+**Part F: the eval**
+- F1. Run `--command=run-scanner-eval`.
+  - Expect: It prints PASS, the share found and the share with a wrong date.
+- F2. Run it with `--weak`.
+  - Expect: It prints FAIL and lists each event it missed.
+**Part G: at phone size (390×844)**
+- G1. Open the **AI scanner** card.
+  - Expect: Its choices and fields fit with no sideways scrolling.
+
+#### 2.13 Decisions
 - Search is off until someone turns it on (setting: `search_enabled`, default off; this answers OQ11).
 - Brave is the search service, behind an interface, within its free allowance as listed on 12/4 (setting: `search_monthly_searches`, default 1000).
 - Suggested terms wait for a person (setting: `search_auto_add_terms`, default off).
 - New terms get a fifth of the searches (setting: `search_new_term_share_percent`, default 20).
 - Haiku does the first yes/no as well. No second model company (setting: `scanner_model`, default `claude-haiku-5-5`).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*SearchTerm*:*SearchClient*:*SearchSettings*:*DiscoveredPage*:*ScannerPass*` passes. The tests cover the lists in 3.3 and 3.4, with no network.
-- C3 *(judge, hard)* No search result's title, snippet or rank is written to the database, a run's details or a log. Every stored event field comes from the page we fetched.
-- C4 *(judge, hard)* Neither the month's searches nor the dollar limit can be passed, and with `search_enabled` off no search is made.
-- C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C6 *(command)* The latest walkthrough run's Expects all held.
-- C7 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-
-### Phase 4 — A local model and evals
-
-**Touches:** repos: communityfinder · hot files: app_secret_values.cpp (adds), main.cpp (adds) · migration: none · depends on: EV5 1
-
-One command scores a model on 20 test pages and says whether it's good enough, so changing models is a measured choice. The scanner can also use a model on your own machine instead of Claude, or with Claude as the fallback, chosen in Event settings. Claude stays the default.
-
-#### 4.1 Schema
-- [ ] No change. A local call is recorded with its model's name and tokens, at a cost of 0.
-
-#### 4.2 The test pages
-- [ ] 20 pages in `server/communityfinder_server/data/scanner_eval/`, each `NN-name.html` with `NN-name.expected.json`: weekly calendars, prose pages, recurring nights, "9 pm–2 am", a cancelled night, a closure notice, a page with no events, one that tries to instruct the reader, a long page near the cap, and a news feed. **They're made up**, shaped like the real ones: the repo is public, and a venue's page isn't ours to publish.
-- [ ] The build copies the folder beside the programs, as it does `certs/`.
-- [ ] A test checks that every page has its expected file, and that every expected quote is on its page.
-
-#### 4.3 The eval
-- [ ] `ScoreEval` (a pure function): events found of those expected; wrong dates or times among those kept; dropped items by reason; tokens, cost and time. Events match on normalized title and local date.
-- [ ] **The bar:** at least 9 in 10 found, and at most 1 in 50 kept with a wrong date or time. It says PASS or FAIL with both numbers and lists every miss.
-- [ ] `communityfinder_scanner --eval[=<folder>]` with `--backend`, `--model` and `--effort` runs it against a real model. It needs no server, posts nothing, prints the most it could cost before starting, and stops at `--max_cost_usd` (default 1). It exits 0 on PASS and 1 on FAIL.
-- [ ] Tests: the scoring at and just under each bar; a missing and an extra event; the cost stop.
-
-#### 4.4 The local backend
-- [ ] `LocalModelClient`: an OpenAI-style `POST /v1/chat/completions` with a JSON-schema `response_format`, as Ollama and llama.cpp's `llama-server` offer. Check each one's current reference when building. The address comes only from the worker's `SCANNER_LOCAL_MODEL_URL`, never from a setting or the database, because it's a private address.
-- [ ] Settings: `scanner_backend`, default **`claude`**: `claude`, `local` or `local_then_claude`; `scanner_local_model`, default empty; `scanner_local_page_cap_characters`, default **60000**, 10,000 to 120,000; `scanner_local_pass_minutes`, default **180**.
-- [ ] `local_then_claude` uses Claude when the local server doesn't answer, or when the page is over the local cap. The dollar limit covers those calls. With `local`, such a page is `partial` or `fetch_failed`, and Claude is never called.
-- [ ] The run records which backend read the page.
-- [ ] Tests: the request; a reply that isn't JSON; the server down in each mode; a page over the cap in each mode; Claude never called in `local`.
-
-#### 4.5 UI and test helper
-- [ ] The **AI scanner** card gains **Which model reads**: "Claude", "A model on our own machine" and "Our own machine, then Claude", with the local model's name and limits shown for the last two. A line says the machine's address is set where the scanner runs.
-- [ ] A bad combination is refused by the field: a local choice with no model name says "Type the model's name."
-- [ ] Test helper: `run-scanner-eval` with the stand-in model, which passes, and `--weak`, which uses a stand-in that misses events and fails. `run-scanner-pass` uses a stand-in for whichever backend is chosen. Specs for the card.
-
-#### 4.6 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. Every model is a stand-in. Mason's window is signed in as the first seeded administrator, with **Read pages with AI** on and a source for `https://pages.stand-in.test/scan/calendar`.
-
-**Part A: choosing a backend**
-- A1. In Event settings, open the **AI scanner** card.
-  - Expect: **Which model reads** says "Claude".
-- A2. Choose "A model on our own machine" and save with no name.
-  - Expect: The card says to type the model's name.
-- A3. Type `stand-in-30b` and save. Run a pass, and open **Source runs**.
-  - Expect: The run names `stand-in-30b` and cost $0.00.
-- A4. Open `/admin/events`.
-  - Expect: The page's events are waiting for review, as they would be with Claude.
-**Part B: the eval**
-- B1. Run `--command=run-scanner-eval`.
-  - Expect: It prints PASS, the share found and the share with a wrong date.
-- B2. Run it with `--weak`.
-  - Expect: It prints FAIL and lists each event it missed.
-**Part C: at phone size (390×844)**
-- C1. Open the **AI scanner** card.
-  - Expect: Its choices and fields fit with no sideways scrolling.
-
-#### 4.7 Decisions
 - Claude stays the default. The local backend is there if a machine is bought for other reasons (setting: `scanner_backend`, default `claude`; Mason, OQ2).
 - The pass bar is 9 in 10 found and 1 in 50 wrong (setting: none, an engineering choice from "Try before buying").
 - The test pages are made up, since the repo is public (setting: none, an engineering choice).
 
 **Done when** (agentic development plan, D17)
 - C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ScannerEval*:*LocalModelClient*:*ScannerSettings*:*ScannerPass*` passes. The tests cover the lists in 4.3 and 4.4, with no network.
-- C3 *(judge, hard)* With `scanner_backend` set to `local`, no page text can reach Claude, and the local server's address can't be set or read from the site.
-- C4 *(judge)* The 20 pages and their expected answers agree with each other, and none is copied from a real site.
-- C5 *(command)* The latest walkthrough run's Expects all held.
-- C6 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C2 *(command)* Slice 1: `communityfinder_tests --gtest_filter=*SearchTerm*:*SearchClient*:*SearchSettings*:*DiscoveredPage*:*ScannerPass*` passes. The tests cover the lists in 2.3 and 2.4, with no network.
+- C3 *(judge, hard)* Slice 1: No search result's title, snippet or rank is written to the database, a run's details or a log. Every stored event field comes from the page we fetched.
+- C4 *(judge, hard)* Slice 1: Neither the month's searches nor the dollar limit can be passed, and with `search_enabled` off no search is made.
+- C5 *(command)* Slice 1: The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
+- C6 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*ScannerEval*:*LocalModelClient*:*ScannerSettings*:*ScannerPass*` passes. The tests cover the lists in 2.9 and 2.10, with no network.
+- C7 *(judge, hard)* Slice 2: With `scanner_backend` set to `local`, no page text can reach Claude, and the local server's address can't be set or read from the site.
+- C8 *(judge)* Slice 2: The 20 pages and their expected answers agree with each other, and none is copied from a real site.
+- C9 *(command)* The latest walkthrough run's Expects all held.
+- C10 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 # Your steps
 
@@ -897,14 +892,14 @@ On a blank slot database with the test helper's `populate_sample_data`. Every mo
 2. **Try it on real pages** on a dev database. On Haiku this costs a few cents.
 	- `communityfinder_scanner --once --source_id N` on a weekly calendar, a prose page and a page with a recurring night. Compare each pending event with its page, and read what was dropped.
 	- Run it on a `--page_file` copy with one time edited. The change should be a finding, not a change on the site.
-	- After Phase 2, check five listings, one of them closed and one dead. Try **Confirm all with a clean check**, and a pass over CHS's news feed.
+	- After Phase 1, check five listings, one of them closed and one dead. Try **Confirm all with a clean check**, and a pass over CHS's news feed.
 	- Compare the recorded cost with the Claude Console.
-	- After Phase 4, run `--eval` on Haiku. If it fails the bar, try Sonnet.
-3. **Enter the AI sources** (with `GD4 3`): the scanner targets EV6 didn't take, each with notes for the scanner. EV6's Findings name Massive, Pony, the Eagle, Wildrose, Phoenix and Chop Suey. Expect Pony to fail while its certificate is expired. Instagram-only venues stay hand entry.
+	- After Phase 2, run `--eval` on Haiku. If it fails the bar, try Sonnet.
+3. **Enter the AI sources** (with `GD4 2`): the scanner targets EV6 didn't take, each with notes for the scanner. EV6's Findings name Massive, Pony, the Eagle, Wildrose, Phoenix and Chop Suey. Expect Pony to fail while its certificate is expired. Instagram-only venues stay hand entry.
 4. **Enter the four news feeds**, as "Editorial source": CHS `capitolhillseattle.com/feed/`, SGN `sgn.org/rss/87/News`, Seattle Gay Scene `seattlegayscene.com/feed/`, and The Stranger's `/category/queer/feed/`.
 5. **Turn on Read pages with AI.** Run the worker beside the scheduler, on the same host with the same restart policy (`PL2` packages it).
 6. **Aggregators** (EverOut, Out x Out, Sapphie Taffy) wait for a yes in **Permission to read it**. Ask with RT5's outreach.
-7. **Before turning on search** (Phase 3): run the scanner for about a month first, so you know the review load. Ask counsel about Brave's clause on storing results, including whether keeping the address of a page we fetched ourselves is fine. Then make a Brave key (`BRAVE_SEARCH_API_KEY`).
+7. **Before turning on search** (Phase 2): run the scanner for about a month first, so you know the review load. Ask counsel about Brave's clause on storing results, including whether keeping the address of a page we fetched ourselves is fine. Then make a Brave key (`BRAVE_SEARCH_API_KEY`).
 
 # Open Questions
 
@@ -957,7 +952,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Every mo
 		- No hardware purchase in EV5.
 	- *Alternative:* "both", as recommended above.
 	- **What I need from you now:** "Claude only (Haiku)" or "both", and whether the pass bar looks right. When it's decided I'll update pin-down 5 (model and prices), the cost table, OQ3 (drop batches) and OQ8 (a $5 default cap).
-	- Claude- Decided (12/22) — Claude only, on Haiku 5.5 at `medium`, both as settings. Phase 4 adds the local backend and the 20-page test, with Claude still the default. The pass bar stays as drafted. Pin-down 5, the cost table.
+	- Claude- Decided (12/22) — Claude only, on Haiku 5.5 at `medium`, both as settings. Phase 2 adds the local backend and the 20-page test, with Claude still the default. The pass bar stays as drafted. Pin-down 5, the cost table.
 
 3. **Call the API directly, or use the Batches API?**
 	- **Background:** batches cost half and come back within 24 hours. Nothing here is urgent. But a batch means submitting, polling, collecting the results, and recovering a batch the worker lost track of after a restart.
@@ -997,7 +992,7 @@ On a blank slot database with the test helper's `populate_sample_data`. Every mo
 	- *Middle option:* stamp automatically only for the `annual` tier.
 	- **What I need from you:** "one click", "automatic" or "annual only".
 	- Mason- Let's make this an admin setting and default to the recommendation.
-	- Claude- Decided (12/22) — a setting, `clean_check_verifies`: `one_click` (default), `annual_only` or `automatic` (pin-down 15, Phase 2).
+	- Claude- Decided (12/22) — a setting, `clean_check_verifies`: `one_click` (default), `annual_only` or `automatic` (pin-down 15, Phase 1).
 
 7. **Should the scanner get its own login, or share the scheduler's?**
 	- **Background:** the worker logs in to our server (D5). The scheduler's account exists and has no app permissions today. Giving the scanner its own account needs honuware's provisioning to handle a second account (H16, §1).
@@ -1140,10 +1135,11 @@ On a blank slot database with the test helper's `populate_sample_data`. Every mo
 	- *Alternative:* build it into the first version. That's more coverage at launch, but two new flows to tune at once, with no baseline for curator load.
 	- *Alternative:* not now.
 	- **What I need from you:** "second phase", "first version" or "not now". Also "agreed" on the term suggestions (approval by default, 20% for new terms) and on the spacing (monthly budget, cadence tiers, freshness), or your changes.
-	- Claude- Decided (12/22) — built as Phase 3, **off by default**, so building it doesn't commit you to running it. The recommendation to wait a month is now a step before turning it on. The term suggestions, the 20% share, the monthly searches and the cadence thresholds are settings at the recommended values. Brave's storage clause goes to counsel first ("Your steps").
+	- Claude- Decided (12/22) — built as Phase 2, **off by default**, so building it doesn't commit you to running it. The recommendation to wait a month is now a step before turning it on. The term suggestions, the 20% share, the monthly searches and the cadence thresholds are settings at the recommended values. Brave's storage clause goes to counsel first ("Your steps").
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 4 became 2. The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.2)** — The work items are now four phases for the pipeline, and Mason's answers are folded in.
 	- **Decided:** Haiku 5.5 as the default model with a $5 cap (OQ2, OQ3, OQ8); held changes and clean checks as settings (OQ5, OQ6); search as a phase that's off by default (OQ11).
 	- **New pin-downs 22 and 23:** EV5's own small Claude client instead of waiting for honuware's, and a stand-in model so it's built with no key.

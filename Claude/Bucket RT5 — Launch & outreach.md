@@ -23,7 +23,7 @@ Implements [[Initial Project Implementation Outline]] bucket RT5 and milestone M
 # Status
 
 - **Built:** nothing of the kit. The pages it points at exist: venue and organization profiles, the 18+ gate, and "Listings you manage" for people with an approved claim.
-- **Left:** Phase 1, which can be built any time after PL5 Phase 1.
+- **Left:** RT4 Phase 1, which can be built any time after PL5 Phase 1.
 - **The messages below are first drafts** for Mason to change. None has been sent.
 - **Waits on Mason:** everything in [[#Your steps]]. Nothing there blocks the build.
 
@@ -31,7 +31,7 @@ Implements [[Initial Project Implementation Outline]] bucket RT5 and milestone M
 
 Checked against the source on 12/22/2026.
 
-- **QR codes:** nothing can make one. honuware has no QR code, and no package in `ui/package.json` does either. Phase 1 adds one small package (1.7).
+- **QR codes:** nothing can make one. honuware has no QR code, and no package in `ui/package.json` does either. RT4 Phase 1 adds one small package (1.7).
 - **Page addresses:** an organization's page is `/guide/orgs/<slug>`. A venue's is `/guide/venues/<slug>`, and `/guide/venues/by-id/<id>` leads there even after the slug changes. `Feedback::ListingTargetHelper::PublicPath` returns both kinds.
 - **Services, health ones included,** have no page of their own. They all share `/guide/services`.
 - **The badge's look:** the site's name comes from `/api/site_info`, "CommunityFinder" today. The kit reads it, so it says "Beyond the Freeze" once that name is set.
@@ -58,88 +58,7 @@ Checked against the source on 12/22/2026.
 
 # Implementation plan
 
-### Phase 1 — The listing kit
-
-**Touches:** repos: communityfinder · hot files: web_app.cpp (adds), app public routes (adds), app_permission_matrix_test.cpp (adds), app_secret_values.cpp (adds), app.routes.ts (adds) · migration: none · depends on: PL5 1
-
-A venue or group on the site can open a page with its badge, a snippet for its own website, a QR code, and a card to print. Everything is made in the browser, with no outside service. The switch is **Offer listing kits**, off by default.
-
-#### 1.1 Business logic
-- [ ] Setting `listing_kit_enabled` (**Offer listing kits**, default off), read by `Guide::LoadListingKitSettings`: a missing or bad value reads as off.
-- [ ] `Guide::ListingKitHelper::Get(type, id)` for the types `venue` and `organization`. It returns the listing's name, its page's site-relative path, the full address, and whether it's 18+. The full address is `PublicPath` after the site's address from `Feedback::LoadSiteBranding`.
-- [ ] It returns nothing when the setting is off, the type is any other, the row is missing, the listing is `closed` or `moved`, or a venue has no guide profile.
-- [ ] Tests (`ListingKitTest`): each of those refusals; a seasonal listing works; an 18+ venue and an 18+ organization are flagged; a service listing is refused, health and everyday both; the site address with and without its last slash.
-
-#### 1.2 Endpoints
-- [ ] Public: `GET /api/listing_kit/<string>/<int>`, answering `{ name, path, url, adult }`. Everything `Get` refuses is 404 with one text, "There's no kit for this listing."
-- [ ] Public: `GET /api/listing_kit/status`, answering `{ enabled }`, so pages know whether to show links.
-- [ ] `admin_portal`: `GET` and `PUT /api/admin/listing_kit/settings`. Signed out is 401 and a curator is 403.
-- [ ] Rows in the permission matrix, entries with reasons in the public-route list, and anchors in `web_app.cpp`. Tests `ListingKitEndpointTest`.
-
-#### 1.3 The badge and the code
-- [ ] `buildBadgeSvg(siteName, theme)` in `ui/src/app/core/utils/`: "Listed on" over the site's name, 200×56, in a `light` and a `dark` version. Its colors are written in, so it looks the same on any site. The text is real text with a `<title>`, in common system fonts, and the badge widens for a longer name.
-- [ ] `buildEmbedSnippet(...)`: a link to the listing with the badge's SVG inside it, `target="_blank"` and `rel="noopener"`. No script, no `<img>`, and no address in it but the listing's (and SVG's own namespace).
-- [ ] `buildQrSvg(url)`: `qrcode-generator` at error correction level M, dark on white, with the four-module white border the standard asks for. One path, no image. An address too long for a code shows "We couldn't make a code for this address." instead of a blank.
-- [ ] Every value put into SVG or HTML is escaped.
-- [ ] Specs: a site name and an address with `<`, `&` and quotes stay text; the snippet has no other address and no script; and the QR code, drawn to pixels and read back with `jsqr`, gives exactly the address that went in, for a short and a 200-character one.
-
-#### 1.4 The page
-- [ ] `/listing-kit/:type/:id`, lazy-loaded so the QR package stays out of the first download, titled "Kit for {name}" and marked `noindex`. An 18+ listing's page is inside `<app-adult-gate>`.
-- [ ] **Badge:** both versions, **Copy the code** and **Download SVG** for each. The copied code is shown in a box too, for browsers that refuse to copy.
-- [ ] **QR code:** the code with the address in words under it, and **Download SVG**.
-- [ ] **Card to print:** the listing's name, "Find us on {site name}", the code and the address. **Print one card** makes a 4×6 inch page; **Print four to a page** makes a letter page. Printing leaves out the site's header, footer and buttons. A long name wraps and never runs off the card.
-- [ ] A line at the top: "Free to use while you're listed. It says you're listed, not that we recommend you."
-- [ ] No kit, or the setting off: "There's no kit for this listing." with a link to the guide. A failed load has **Try again**.
-
-#### 1.5 Ways in
-- [ ] With the setting on: a **Badge and QR code** link beside "Is this yours? Claim it" on venue and organization pages that aren't closed or moved, and on each approved venue or organization in "Listings you manage".
-- [ ] Never on events, series, places, services or articles.
-- [ ] Site settings: a **Listing kits** card with the switch.
-- [ ] An access service with a mock, and specs for the page's states, the links with the setting on and off, and the card.
-
-#### 1.6 Walkthrough
-On a blank slot database with the test helper's `populate_sample_data`. Mason's window is signed in as the first seeded administrator. Sam runs a venue and isn't signed in.
-
-**Part A: turning it on**
-- A1. In Sam's window, open **Guide**, **Venues**, then **The Lantern Room**.
-  - Expect: There's no **Badge and QR code** link.
-- A2. In Mason's window, open **Site settings**, turn on **Offer listing kits** and press **Save**.
-  - Expect: A message says it was saved.
-**Part B: the kit**
-- B1. In Sam's window, reload The Lantern Room's page and press **Badge and QR code**.
-  - Expect: A page shows a light badge, a dark badge, a QR code and a card, all for The Lantern Room.
-- B2. Press **Copy the code** under the light badge.
-  - Expect: The page says it was copied, and the code is shown in a box.
-- B3. Press **Download SVG** under the QR code.
-  - Expect: An SVG file downloads.
-- B4. Press **Print one card**, with the browser showing its print view.
-  - Expect: Only the card is on the page: the name, the code and the address.
-**Part C: the listings that differ**
-- C1. Open the page for **Iron & Oak**, say yes to its 18+ question, and press **Badge and QR code**.
-  - Expect: The badge and the card don't say 18+ anywhere.
-- C2. Open **The Wren**, which has closed.
-  - Expect: There's no **Badge and QR code** link.
-- C3. Open **Guide**, then the services page.
-  - Expect: No listing there has a **Badge and QR code** link.
-**Part D: at phone size (390×844)**
-- D1. Open The Lantern Room's kit again.
-  - Expect: The badges, the code and the buttons fit with no sideways scrolling.
-
-#### 1.7 Decisions
-- Kits are off until launch (setting: Offer listing kits, default off).
-- Anyone can open a kit, not only the owner: it holds nothing private, and staff often aren't the person who claimed the listing (setting: none, an engineering choice).
-- One new dependency, `qrcode-generator` 2.0.4: MIT, no dependencies of its own, and it ships types. The better-known `qrcode` brings three more packages. `jsqr` 1.4.0 (Apache-2.0) is added for tests only (setting: none, an engineering choice).
-- The code is made in the browser, not on the server, so the C++ side needs no new library (setting: none, an engineering choice).
-
-**Done when** (agentic development plan, D17)
-- C1 *(command)* `wst getGateResults --commit HEAD --passed`
-- C2 *(command)* `communityfinder_tests --gtest_filter=*ListingKit*` passes. The tests cover: the setting off, closed, moved, missing and profile-less listings, both kinds of service, the 18+ flag, and the endpoints' refusals.
-- C3 *(judge, hard)* The snippet and the badge can't run script or load anything from any server, whatever the listing or the site is named.
-- C4 *(judge, hard)* No kit, link or code exists for a service or health listing, and nothing in an 18+ listing's badge, card or snippet says it's 18+.
-- C5 *(judge)* A test reads the QR code back and compares it with the address.
-- C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C7 *(command)* The latest walkthrough run's Expects all held.
-- C8 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+*The listing kit is built in [[Bucket RT4 — SEO & AI surface]] (Phase 1, slice 4).*
 
 # Go-live checklist (milestone M3)
 
@@ -150,19 +69,19 @@ Each line names what delivers it. Work down the list: the site isn't announced u
 | What | Delivered by |
 |---|---|
 | The domain is bought and points at the site | Mason |
-| Up to date with honuware, sign-in security fix included | PL5 Phase 2 |
+| Up to date with honuware, sign-in security fix included | PL5 Phase 3 |
 | The built site has been walked end to end | PL5 Phase 3 |
-| The Beyond the Freeze name, look and home page | RT1 Phases 2 and 3 |
+| The Beyond the Freeze name, look and home page | RT1 Phase 2 |
 | About, listing policy, privacy and terms pages | RT2 Phase 1 |
 | The lawyer has read them | Mason, from RT2 |
-| People can download and delete their data | RT2 Phase 2 |
+| People can download and delete their data | RT2 Phase 1 |
 | 18+ events are marked and gated | EV7 Phase 1 |
-| A release build, and production configured | PL2 Phases 1, 2 and 4 |
-| Mail from our own domain; a new account's verification email reaches a Gmail inbox | PL2 Phase 2, then Mason |
-| Sign-in and forms are rate limited | PL3 Phases 1 and 4 |
-| Backups run, and one has been restored | PL3 Phase 3 |
-| The registries are loaded: sources, venues, groups, services | GD4 Phases 3 to 8 |
-| Feeds import every night | EV6 Phase 2 |
+| A release build, and production configured | PL2 Phase 1 |
+| Mail from our own domain; a new account's verification email reaches a Gmail inbox | PL2 Phase 1, then Mason |
+| Sign-in and forms are rate limited | PL3 Phase 1 and PL5 Phase 2 |
+| Backups run, and one has been restored | PL3 Phase 1 |
+| The registries are loaded: sources, venues, groups, services | GD4 Phase 2 and GD4 Phase 3 |
+| Feeds import every night | EV6 Phase 1 |
 | Two weeks or more of real, checked events | the curators |
 | The first nightlife pages are read and published | GD5 Phase 1, then a curator |
 | Page titles, sitemap and robots.txt | RT4 Phase 1 |
@@ -173,11 +92,11 @@ Each line names what delivers it. Work down the list: the site isn't announced u
 | What | Delivered by |
 |---|---|
 | Newsletter signup is open | RT3 Phase 1 |
-| Listing kits are on | RT5 Phase 1 |
-| The share picture looks right in a text message | RT4 Phase 3 |
-| Visitor counts that track nobody | PL3 Phase 2 |
+| Listing kits are on | RT4 Phase 1 |
+| The share picture looks right in a text message | RT4 Phase 1 |
+| Visitor counts that track nobody | PL3 Phase 1 |
 | Health, New to Seattle and Freeze pages are published | GD6, GD7 and GD8 |
-| The restyle has reached every page | RT1 Phase 4 |
+| The restyle has reached every page | RT1 Phase 2 |
 
 ## On the day
 
@@ -498,4 +417,5 @@ None.
 
 # Change Log
 
+- **12/22/2026, later** — Regrouped into fewer, larger phases, as Mason asked: 1 became none here (old Phase 1 is now in RT4 1). The requirements didn't change. Entries below use the old phase numbers.
 - **12/22/2026 (v0.1)** — First draft, from the outline's RT5 entry and milestone M3, the brainstorm's Phase F and incumbent table, EV6 §8.2's permission asks and EV5's aggregators. One code phase, the listing kit. No kit for services or health listings. The rest is the launch plan.

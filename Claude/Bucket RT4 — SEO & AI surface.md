@@ -10,7 +10,7 @@ tags:
 
 # Bucket RT4 — SEO & AI surface
 
-**Track:** RT — Reach & trust · **Size:** M · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3). **Feeds:** launch (outline M3), RT3 (its archive joins the sitemap), PL2 (which turns the page route on in production).
+**Track:** RT — Reach & trust · **Size:** M · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1 and Phase 3). **Feeds:** launch (outline M3), RT3 (its archive joins the sitemap), PL2 (which turns the page route on in production).
 
 # Context
 
@@ -24,7 +24,7 @@ honuware already has most of the server's half: it can fill in each page's title
 - **Built already here:** events and series set their own title, preview tags and event data in the browser. Guide pages set only a title.
 - **Missing in honuware:** a canonical link, `noindex`, structured data, site-verification tags, a "not found" answer, and rules for one crawler at a time.
 - **Already done, though the outline lists it:** the offline demo data left the production build in CM3 on 11/18.
-- **Left:** four phases. **Build PL5 Phase 2 first:** it's the honuware half of Phase 1, and it's numbered last so other docs' references stay right.
+- **Left:** one phase in four slices, the last from RT5. The honuware half is in PL5 Phase 2 and comes first.
 - **Waits on Mason:** the search consoles, after launch. See [[#Your steps]].
 
 # Scope
@@ -305,7 +305,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C3 *(judge, hard)* Slice 1: No name, description, picture or address of anything 18+, unapproved or in draft can appear in a page head, the sitemap or structured data.
 - C4 *(judge, hard)* Slice 1: Text from a listing can't become markup or script in the served head.
 - C5 *(judge)* Slice 1: No crawler that's allowed is blocked by another group, and no 18+ address is named in robots.txt.
-- C6 *(command)* Slice 1 and 4: The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
+- C6 *(command)* Slices 1 and 4: The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C7 *(command)* Slice 2: `npx ng build` in `ui` succeeds with no budget warning, and with the error limit at 800 kB or lower.
 - C8 *(command)* Slice 2: `node ui/tools/bundle/check-production.mjs` exits 0 on that build.
 - C9 *(judge, hard)* Slice 2: Every route that existed on the base commit still opens directly, after a reload, and through its guard.

@@ -273,7 +273,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C3 *(judge, hard)* Slice 1: No public response, page head, calendar feed or photo gives a signed-out visitor an 18+ event's name or details with the switch off. With it on, only the event's or series' own address does, and its page shows the gate first. Every read of events in the code was checked, not only the ones listed here, and each goes through `EventMayAppear` or the visibility it picks.
 - C4 *(judge)* Slice 1: The guide's gated pages behave and read exactly as before.
 - C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C6 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*AdultEventOptIns*:*AdultVisibility*:*EventPreferences*:*EventHelper*` passes. The tests cover the lists in 1.8 and 2.4.
+- C6 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*AdultEventOptIns*:*AdultVisibility*:*EventPreferences*:*EventHelper*` passes. The tests cover the lists in 1.8 and 1.9.
 - C7 *(judge, hard)* Slice 2: The choice can be read or changed only by the person it belongs to. It's in no admin page, log line, URL or shared cache, and turning it off leaves no record of it.
 - C8 *(judge)* Slice 2: For a signed-out visitor nothing about 18+ is sent to the server or kept past the tab, on events or in the guide.
 - C9 *(command)* The latest walkthrough run's Expects all held.
@@ -287,7 +287,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 
 # Open Questions
 
-None. The one EV6 left for this bucket, whether a saved setting reverses GD3 OQ1, is settled in pin-down 1 from Mason's own answer. If you read it differently, say so there: Phase 1 is right either way, and only Phase 1 would change.
+None. The one EV6 left for this bucket, whether a saved setting reverses GD3 OQ1, is settled in pin-down 1 from Mason's own answer. If you read it differently, say so there: only slice 2 would change.
 
 # Change Log
 

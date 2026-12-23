@@ -49,7 +49,7 @@ Implements [[Initial Project Implementation Outline]] bucket GD10: "Q3(b) as dec
 
 - **Built (GD3):** the 18+ gate, the 18+ section's list, and the "18+" badge. The database refuses a page in section `adult` that isn't marked `adult`.
 - **Missing:** a switch. Today the guide home links **18+** to everyone, with nothing behind it. Phase 1 adds the switch, off.
-- **Left:** two phases: the switch with the hub, the law page, the beaches and the history; then the bathhouses, orgs and the leather and kink page.
+- **Left:** one phase: the switch with the hub, the law page, the beaches and the history; then the bathhouses, orgs and the leather and kink page.
 - **Waits on you:** counsel's read, a yes to the monthly beach check, and turning the switch on ([[#Your steps]]). No open question.
 
 # Where this content lives

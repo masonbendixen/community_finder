@@ -56,7 +56,7 @@ A lane that says "you'll still see these listed; here's what's true now" beats e
 
 - **Built:** nothing here yet. The `new-to` section and the 18+ gate exist (GD3).
 - **Researched on 11/1:** parenting, post-religious and newly single ([[#Findings (research pass, 11/1/2026)|Findings]]). Not yet: non-monogamy, and the sober and kink lanes' current details.
-- **Left:** two phases: the hub with five lanes, then the other five.
+- **Left:** one phase: the hub with five lanes, then the other five.
 - **Waits on you:** a reader who has lived each transition, a few phone calls, counsel for the two 18+ lanes, and publishing ([[#Your steps]]). No open question.
 
 # Where this content lives

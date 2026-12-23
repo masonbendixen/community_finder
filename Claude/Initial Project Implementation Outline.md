@@ -4,7 +4,7 @@ Category: Claude
 Status: Active
 Authors: Mason Bendixen
 Last Updated: 12/22/2026
-Version: 0.7
+Version: 0.8
 tags:
 ---
 # Overview
@@ -37,15 +37,15 @@ Please create a plan with phases of implementation. Within each phase, please re
 
 ## What's left
 
-73 pipeline phases, each with its requirements, a walkthrough and a **Done when** block. No CommunityFinder item has run in the pipeline yet, so **PL5 Phase 1 goes first**: without it, no slot can make a database or open the site.
+29 pipeline phases, one for most buckets. Each has its requirements, one walkthrough and a **Done when** block. The bigger ones are built in slices, in the order listed, each committed as it lands. No CommunityFinder item has run in the pipeline yet, so **PL5 Phase 1 goes first**: without it, no slot can make a database or open the site.
 
-**What can finish by Jan 3:** probably not all 73. The VAMP plan finished 25 full items in the six days to 12/22, on four slots and up. CommunityFinder has two, and by default it waits behind Knotty Yoga. The waves are in the order I'd spend the credits: Waves 1 to 3 get the site ready to launch, Wave 4 fills it, and Waves 5 and 6 can wait.
+**What can finish by Jan 3:** I can't promise all of it. The VAMP plan finished 25 full items in the six days to 12/22, on four slots and up. CommunityFinder has two, and by default it waits behind Knotty Yoga. The waves are in the order I'd spend the credits: Waves 1 to 3 get the site ready to launch, Wave 4 fills it, and Waves 5 and 6 can wait.
 
-**Your sign-offs set the pace.** A phase can't start until the ones it waits for have merged, and each merge needs your tick. The longest chain is seven deep.
+**Your sign-offs set the pace.** A phase can't start until the ones it waits for have merged, and each merge needs your tick. The longest chain is five deep.
 
 ## How to queue them
 
-There's a note for each phase in `Claude\Ready to file` (70; PL4 is parked and has none). They do nothing there.
+There's a note for each phase in `Claude\Ready to file` (28; PL4 is parked and has none). They do nothing there.
 
 1. Copy the notes you want from `Claude\Ready to file` to `Agent Work\Filed`.
 2. Write any change under **Mason's notes**, then tick `ready`.
@@ -56,11 +56,11 @@ The kernel queues a ticked note within a minute or so. If a note it waits for is
 
 **Before or while queuing**
 1. **Raise CommunityFinder's priority** if you want this done by Jan 3. It's `3 Normal` and Knotty Yoga is `2 High`, so Knotty Yoga's queue goes first. At the least, set PL5 1 to High.
-2. **EV6 is Levi's.** Its three phases are ready for the pipeline. Agree with Levi who builds it, so it isn't built twice.
-3. **Levi's open pull request** (re-pin to `4646999`): PL5 Phase 2 goes further. Merge it now or close it later; either works.
+2. **EV6 is Levi's.** Its one phase is ready for the pipeline. Agree with Levi who builds it, so it isn't built twice.
+3. **Levi's open pull request** (re-pin to `4646999`): PL5 Phase 3 goes further. Merge it now or close it later; either works.
 4. **RT1 Phase 1 needs a release from you:** after it merges, push the tag `v0.9.0` in `honuware-web-components`. RT1 Phase 2 waits for it.
-5. **The repo is public, and guide drafts live in it.** Anyone can read an unpublished draft there, 18+ pages included. If you'd rather not, say so before GD4 Phase 2 is built.
-6. **"Verified" dates:** GD1 says a person sets them. The registry and guide phases let a session set one when it read the place's own site that day, with the source listed. Say so before GD4 Phase 3 if you don't want that.
+5. **The repo is public, and guide drafts live in it.** Anyone can read an unpublished draft there, 18+ pages included. If you'd rather not, say so before GD4 Phase 1 is built.
+6. **"Verified" dates:** GD1 says a person sets them. The registry and guide phases let a session set one when it read the place's own site that day, with the source listed. Say so before GD4 Phase 2 if you don't want that.
 
 **Before launch**
 
@@ -84,113 +84,69 @@ The kernel queues a ticked note within a minute or so. If a note it waits for is
 
 ### Wave 1 — Start now
 
-No dependencies. PL5 1 comes first of all; the library items run beside it in their own repos.
+Nothing to wait for, and each is in its own repo, so all three can run at once.
 
 | Phase | What it does | Waits for |
 |---|---|---|
 | [[Bucket PL5 — Pipeline readiness\|PL5 1]] | A slot can walk CommunityFinder | nothing |
-| [[Bucket PL1 — CI + branch protection\|PL1 1]] | GitHub runs the tests | nothing |
-| [[Bucket RT4 — SEO & AI surface\|RT4 4]] | The honuware half: canonical links, noindex, structured data, crawler rules *(honuware)* | nothing |
+| [[Bucket PL5 — Pipeline readiness\|PL5 2]] | Everything CommunityFinder needs from honuware *(honuware)* | nothing |
 | [[Bucket RT1 — Brand & design system\|RT1 1]] | Theming in the UI library *(UI library)* | nothing |
-| [[Bucket RT3 — Newsletter\|RT3 4]] | Email headers and safe retries in honuware *(honuware)* | nothing |
-| [[Bucket PL2 — Deployment\|PL2 3]] | Uploads and videos under the production policy *(honuware)* | nothing |
-| [[Bucket PL3 — Ops hardening\|PL3 4]] | A limit on new accounts *(honuware)* | nothing |
-| [[Bucket AD1 — Curator tools, Manage Data for developers\|AD1 1]] | Your own photo in the header *(honuware)* | nothing |
 
 ### Wave 2 — Foundations
 
-Unblocked by PL5 1.
-
 | Phase | What it does | Waits for |
 |---|---|---|
-| [[Bucket PL5 — Pipeline readiness\|PL5 2]] | Up to date with honuware and the UI library | PL5 1 |
-| [[Bucket GD4 — Seed registries load\|GD4 1]] | Dropdowns for the fixed lists | PL5 1 |
-| [[Bucket EV7 — 18+ events\|EV7 1]] | The 18+ flag and gate | PL5 1 |
-| [[Bucket PL5 — Pipeline readiness\|PL5 3]] | The built site, walked end to end | PL5 1 |
-| [[Bucket GD8 — Freeze directory & pick your onramp\|GD8 1]] | The onramp chooser | PL5 1 |
-| [[Bucket PL2 — Deployment\|PL2 1]] | Release packaging | PL5 1 |
-| [[Bucket PL3 — Ops hardening\|PL3 1]] | Rate limits as settings | PL5 1 |
+| [[Bucket PL5 — Pipeline readiness\|PL5 3]] | Up to date with honuware, and the built site walked end to end | PL5 1, PL5 2 |
+| [[Bucket GD4 — Seed registries load\|GD4 1]] | The content tools: dropdowns, the loader and the page checker | PL5 1 |
+| [[Bucket EV7 — 18+ events\|EV7 1]] | 18+ events | PL5 1 |
 | [[Bucket PL5 — Pipeline readiness\|PL5 4]] | CommunityFinder in the cloud slots *(workstation_tools)* | PL5 1 |
 
 ### Wave 3 — What a launch needs, in code
 
 | Phase | What it does | Waits for |
 |---|---|---|
-| [[Bucket GD4 — Seed registries load\|GD4 2]] | The registry and content loader | PL5 1, GD4 1 |
-| [[Bucket EV6 — Structured feed import\|EV6 1]] | The feed engine and Import now | PL5 1, PL5 2 |
-| [[Bucket RT2 — Trust & legal pages\|RT2 1]] | The trust pages, and agreeing to the terms | PL5 1, PL5 2 |
-| [[Bucket RT1 — Brand & design system\|RT1 2]] | CommunityFinder takes the theme | RT1 1, PL5 1, PL5 2 |
-| [[Bucket RT4 — SEO & AI surface\|RT4 1]] | Page heads, sitemap, robots and structured data | RT4 4, PL5 1, PL5 2 |
-| [[Bucket RT4 — SEO & AI surface\|RT4 2]] | A smaller first download | PL5 1, PL5 2 |
-| [[Bucket PL2 — Deployment\|PL2 2]] | Production configuration | PL5 1, PL2 1 |
-| [[Bucket GD5 — Nightlife & scenes content\|GD5 4]] | The page checker | GD4 2 |
-| [[Bucket RT1 — Brand & design system\|RT1 3]] | The Beyond the Freeze look and home page | RT1 2 |
-| [[Bucket PL2 — Deployment\|PL2 4]] | Deploy, roll back, and prove it locally | PL2 1, PL2 2, PL2 3, PL5 2 |
-| [[Bucket RT2 — Trust & legal pages\|RT2 2]] | Your data: download and delete | RT2 1 |
-| [[Bucket EV6 — Structured feed import\|EV6 2]] | The nightly job, settings and run history | EV6 1 |
-| [[Bucket RT3 — Newsletter\|RT3 1]] | Sign up, confirm, unsubscribe | PL5 1, PL5 2 |
-| [[Bucket PL3 — Ops hardening\|PL3 3]] | Backups, a restore drill and alerts | PL5 1, PL2 1 |
-| [[Bucket EV7 — 18+ events\|EV7 2]] | "I'm 18 or older" on the account | EV7 1 |
+| [[Bucket RT2 — Trust & legal pages\|RT2 1]] | Trust pages, agreeing to the terms, and your data | PL5 3 |
+| [[Bucket RT1 — Brand & design system\|RT1 2]] | The Beyond the Freeze look, on every page | PL5 3, RT1 1 |
+| [[Bucket PL2 — Deployment\|PL2 1]] | CI, release packaging, production configuration and deploy | PL5 3 |
+| [[Bucket EV6 — Structured feed import\|EV6 1]] | Structured feed import | PL5 3 |
+| [[Bucket RT4 — SEO & AI surface\|RT4 1]] | Page heads, a smaller download, share images and the listing kit | RT1 2 |
+| [[Bucket RT3 — Newsletter\|RT3 1]] | The newsletter: sign up, draft, approve and send | EV7 1, PL5 3 |
+| [[Bucket PL3 — Ops hardening\|PL3 1]] | Rate limits, visitor counts, backups and alerts | PL2 1 |
 
 ### Wave 4 — What a launch needs, in content
 
-Research and drafting. Each loads as drafts or registry rows that you read before they go live.
+Research and drafting. Pages load as drafts. Listings and venue profiles are public once loaded, so read those at sign-off.
 
 | Phase | What it does | Waits for |
 |---|---|---|
-| [[Bucket GD4 — Seed registries load\|GD4 4]] | Venues and profiles | PL5 1, GD4 2 |
-| [[Bucket GD4 — Seed registries load\|GD4 5]] | Organizations and places | PL5 1, GD4 2 |
-| [[Bucket GD4 — Seed registries load\|GD4 6]] | Services and scene links | PL5 1, GD4 2 |
-| [[Bucket GD4 — Seed registries load\|GD4 8]] | Recovery, faith, social, Eastside and Pride organizations | PL5 1, GD4 2 |
-| [[Bucket GD4 — Seed registries load\|GD4 3]] | Event sources | PL5 1, GD4 2, GD4 4 |
-| [[Bucket GD4 — Seed registries load\|GD4 7]] | The recurring series | PL5 1, GD4 2, GD4 4 |
-| [[Bucket GD7 — New to Seattle\|GD7 1]] | The hub and the launch neighborhoods | PL5 1, GD4 4, GD4 5, GD5 4 |
-| [[Bucket GD6 — Health & everyday services content\|GD6 1]] | Health articles | PL5 1, GD4 6, GD5 4 |
-| [[Bucket GD5 — Nightlife & scenes content\|GD5 1]] | Venue crowd profiles | PL5 1, GD4 4, GD5 4 |
-| [[Bucket GD5 — Nightlife & scenes content\|GD5 2]] | Scene intros | PL5 1, GD4 3, GD4 4, GD4 5, GD4 7, GD4 8, GD5 4 |
-| [[Bucket GD8 — Freeze directory & pick your onramp\|GD8 2]] | The Freeze hub, two articles and nine onramp pages | PL5 1, GD4 4, GD4 5, GD4 7, GD4 8, GD5 4, GD8 1 |
-| [[Bucket GD10 — Adult layer\|GD10 1]] | The 18+ section: the switch, the law and the beaches | PL5 1, GD4 5, GD5 4 |
-| [[Bucket GD5 — Nightlife & scenes content\|GD5 3]] | Nightlife articles and "where this scene talks" | GD5 1, GD5 2, GD4 6 |
-| [[Bucket GD6 — Health & everyday services content\|GD6 2]] | Everyday services and the refresh calendar | GD6 1 |
-| [[Bucket GD9 — New to… life-transition guides\|GD9 1]] | "Start where you are" and the first five lanes | PL5 1, GD4 3, GD4 5, GD4 7, GD4 8, GD5 4 |
-| [[Bucket GD7 — New to Seattle\|GD7 2]] | Relocation articles | GD7 1 |
-| [[Bucket GD10 — Adult layer\|GD10 2]] | Bathhouses, orgs, leather and kink | GD10 1, GD4 4 |
-| [[Bucket GD9 — New to… life-transition guides\|GD9 2]] | The other five lanes | GD9 1, GD10 2 |
-| [[Bucket GD7 — New to Seattle\|GD7 3]] | The other ten neighborhoods | GD7 1 |
+| [[Bucket GD4 — Seed registries load\|GD4 2]] | Venues, event sources and recurring series | GD4 1 |
+| [[Bucket GD4 — Seed registries load\|GD4 3]] | Organizations, places, services and links | GD4 1 |
+| [[Bucket GD5 — Nightlife & scenes content\|GD5 1]] | Nightlife and scenes content | GD4 2, GD4 3 |
+| [[Bucket GD7 — New to Seattle\|GD7 1]] | New to Seattle | GD4 2, GD4 3 |
+| [[Bucket GD6 — Health & everyday services content\|GD6 1]] | Health and everyday services content | GD4 3 |
+| [[Bucket GD8 — Freeze directory & pick your onramp\|GD8 1]] | The onramp chooser and the Freeze hub | GD4 2, GD4 3 |
+| [[Bucket GD10 — Adult layer\|GD10 1]] | The 18+ section | GD4 2, GD4 3 |
+| [[Bucket GD9 — New to… life-transition guides\|GD9 1]] | Life-transition guides | GD10 1 |
 
 ### Wave 5 — Growth
 
-Ships switched off, or adds to what is there.
+Each ships switched off, or adds to what is there.
 
 | Phase | What it does | Waits for |
 |---|---|---|
-| [[Bucket CM2 — Crowd recommendations\|CM2 1]] | Service trades | PL5 1 |
-| [[Bucket CM2 — Crowd recommendations\|CM2 2]] | Recommending | CM2 1, PL5 1 |
-| [[Bucket EV6 — Structured feed import\|EV6 3]] | Feeds read from event pages | EV6 1 |
-| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 1]] | The scanner, its account and its review queue | PL5 1, EV6 2, EV7 1 |
-| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 2]] | Checking listings | EV5 1, EV6 3 |
-| [[Bucket RT3 — Newsletter\|RT3 2]] | This Week in Gay Seattle, drafted and edited | RT3 1, EV7 1 |
-| [[Bucket RT3 — Newsletter\|RT3 6]] | Approving an issue and sending it | RT3 2, RT3 4 |
-| [[Bucket RT1 — Brand & design system\|RT1 4]] | The restyle, page by page | RT1 3 |
-| [[Bucket RT4 — SEO & AI surface\|RT4 3]] | Share images | RT4 1, RT1 3 |
-| [[Bucket RT3 — Newsletter\|RT3 5]] | Past issues on the site | RT3 6 |
-| [[Bucket RT5 — Launch & outreach\|RT5 1]] | The listing kit | PL5 1 |
-| [[Bucket PL3 — Ops hardening\|PL3 2]] | Private visitor counts | PL5 1 |
-| [[Bucket CM2 — Crowd recommendations\|CM2 3]] | Tips and suggesting a business | CM2 2, PL5 1 |
-| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 3]] | Finding new events by search | EV5 1 |
-| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 4]] | A local model and evals | EV5 1 |
-| [[Bucket RT3 — Newsletter\|RT3 3]] | The one-click poll | RT3 6 |
+| [[Bucket CM2 — Crowd recommendations\|CM2 1]] | Crowd recommendations | PL5 1 |
+| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 1]] | The scanner, its review queue, and checking listings | EV6 1, EV7 1 |
+| [[Bucket RT3 — Newsletter\|RT3 2]] | The one-click poll and past issues | RT3 1 |
+| [[Bucket EV5 — AI scanner & freshness verifier\|EV5 2]] | Finding new events by search, a local model and evals | EV5 1 |
 
 ### Wave 6 — Crews
 
-Four large phases behind one switch, which stays off until your go/no-go.
+Behind one switch, which stays off until your go/no-go.
 
 | Phase | What it does | Waits for |
 |---|---|---|
-| [[Bucket CM4 — Crews & looking-for-group\|CM4 1]] | Crews and membership | PL5 1 |
-| [[Bucket CM4 — Crews & looking-for-group\|CM4 2]] | The room | CM4 1, PL5 1 |
-| [[Bucket CM4 — Crews & looking-for-group\|CM4 3]] | Moderation and safety | CM4 2, PL5 1 |
-| [[Bucket CM4 — Crews & looking-for-group\|CM4 4]] | Notifications and the digest | CM4 3, PL5 1 |
+| [[Bucket CM4 — Crews & looking-for-group\|CM4 1]] | Crews: membership and the room | PL5 1 |
+| [[Bucket CM4 — Crews & looking-for-group\|CM4 2]] | Crews: moderation, safety, notifications and the digest | CM4 1 |
 
 ### Parked — A second community
 
@@ -198,9 +154,7 @@ Not worth a slot until a second community has someone to run it.
 
 | Phase | What it does | Waits for |
 |---|---|---|
-| [[Bucket PL4 — Multi-community\|PL4 1]] | Many sites on one server | PL5 1, PL5 2 |
-| [[Bucket PL4 — Multi-community\|PL4 2]] | Making a new site | PL4 1, PL2 2 |
-| [[Bucket PL4 — Multi-community\|PL4 3]] | Jobs for every site | PL4 1, PL4 2 |
+| [[Bucket PL4 — Multi-community\|PL4 1]] | Many communities on one server | PL2 1 |
 
 # What This Document Is
 
@@ -458,6 +412,9 @@ Naming: `Claude\Bucket <ID> — <Name>.md`. *(12/22: work items are now pipeline
 
 # Change Log
 
+- **12/22/2026 (v0.8)** — **73 phases became 29,** because the pipeline does better with fewer, larger ones (Mason). The requirements are the same.
+	- Five small honuware changes are now one item, PL5 Phase 2, so CommunityFinder re-pins once.
+	- Three pieces moved to another doc: CI (PL1) into PL2 Phase 1, the listing kit (RT5) into RT4 Phase 1, and the page checker (GD5) into GD4 Phase 1.
 - **12/22/2026 (v0.7)** — **Everything left is now a pipeline phase,** 73 of them, in the order above.
 	- New docs: [[Bucket EV7 — 18+ events]], [[Bucket RT1 — Brand & design system]], [[Bucket RT2 — Trust & legal pages]], [[Bucket RT3 — Newsletter]], [[Bucket RT4 — SEO & AI surface]], [[Bucket RT5 — Launch & outreach]], [[Bucket PL2 — Deployment]], [[Bucket PL3 — Ops hardening]], [[Bucket PL4 — Multi-community]] and [[Bucket PL5 — Pipeline readiness]].
 	- Recut into phases: EV5, EV6, CM2, CM4, GD4 to GD10, PL1 and AD1.

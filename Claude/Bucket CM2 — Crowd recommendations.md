@@ -39,8 +39,8 @@ Mason's caution in OQ7: *"I definitely want to have a referral area but we need 
 # Status
 
 - **Built:** nothing in this bucket yet. What it stands on is built (listed at the top of the plan).
-- **Left:** three phases. 1: service trades. 2: recommending. 3: tips and suggesting a business.
-- **Off until you say so:** Phase 1 ship behind **Members can recommend listings**, which is off. Phase 1 is plain guide data and needs no switch.
+- **Left:** one phase in three slices: service trades, recommending, then tips and suggesting a business.
+- **Off until you say so:** recommending and tips (slices 2 and 3) ship behind **Members can recommend listings**, which is off. The trades (slice 1) are plain guide data and need no switch.
 - **Decided:** all twelve open questions (12/4).
 - **Waits on Mason, before turning it on:** the design review, counsel's three questions, and a look over the health boxes. See Your steps.
 

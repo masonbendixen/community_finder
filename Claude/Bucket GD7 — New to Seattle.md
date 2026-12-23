@@ -47,7 +47,7 @@ From [[Brainstorming on the website]] Pillar 3 ("a relocation guide, not a touri
 # Status
 
 - **Built:** nothing here yet. The neighborhood pages exist (GD3) and say "The rundown for this neighborhood is being written."
-- **Left:** three phases: the hub with the 15 launch neighborhoods, four relocation articles, and the other ten neighborhoods.
+- **Left:** one phase in three slices: the hub with the 15 launch neighborhoods, four relocation articles, and the other ten neighborhoods.
 - **Waits on you:** someone who lives (or lived) in each launch neighborhood to read its page, counsel's read of one article, and publishing ([[#Your steps]]). No open question.
 
 # Where this content lives
@@ -359,7 +359,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C2 *(command)* Slice 1: `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: all 16 pages, their headings, length, tier and links.
 - C3 *(judge, hard)* Nothing is claimed that its source doesn't say. A reader who didn't write the pages compares every factual sentence with its excerpt in `content_evidence`: each has a claim, the excerpt supports the whole claim, and the excerpt comes from the source named.
 - C4 *(judge, hard)* Nothing is faked. No page reports a visit, a feeling, a phone call or a reader's approval that didn't happen, and everything the phase couldn't confirm is in `needs_a_person` rather than on a page.
-- C5 *(judge, hard)* Slice 1 and 3: Every rent is a dated range with its sources named, and every station and travel time is dated and from the transit agency.
+- C5 *(judge, hard)* Slices 1 and 3: Every rent is a dated range with its sources named, and every station and travel time is dated and from the transit agency.
 - C6 *(judge)* Slice 1: The Eastside pages read as first-class: none frames the Eastside as lesser, outside or other.
 - C7 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
 - C8 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*ContentPages*:*ContentRules*` passes. The tests cover: the four articles, their length, tier, required words and links, and the hub's links to them.

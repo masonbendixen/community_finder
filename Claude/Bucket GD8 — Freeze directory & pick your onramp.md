@@ -37,7 +37,7 @@ From [[Brainstorming on the website]] Pillar 4:
 # Status
 
 - **Built:** the organization directory, the series pages and the `freeze` section these build on (GD3). Nothing of this bucket's own.
-- **Left:** Phase 1, the chooser, which can start once the slot works (`PL5 1`). Phase 1, twelve pages, which waits for GD4's rows.
+- **Left:** one phase: the chooser, then twelve pages. It waits for GD4's rows.
 - **Waits on Mason:** nothing before the build. Afterwards: read and publish the twelve drafts, and find people who've been for the "Your first time" notes.
 
 # Where this content lives
@@ -62,7 +62,7 @@ Every page starts as a file, `server/communityfinder_server/data/content/freeze/
 
 # Design pin-downs
 
-- **The chooser never links to a page that isn't there.** It reads which `freeze` pages are published and offers a directory link in place of a missing one. So Phase 1 can ship before Phase 1, and pages can be published one at a time.
+- **The chooser never links to a page that isn't there.** It reads which `freeze` pages are published and offers a directory link in place of a missing one. So pages can be published one at a time.
 - **What an onramp page says**, 250–500 words:
 	1. **Who this is for**, in one line;
 	2. **Two or three matched recurring groups**, each with what they do, when, where and how to start, linking the organization's page;

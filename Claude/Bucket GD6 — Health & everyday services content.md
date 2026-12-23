@@ -33,7 +33,7 @@ From [[Brainstorming on the website]] Pillar 2.3–2.4 and Appendix E:
 # Status
 
 - **Built:** nothing here yet. The article pages, the Health section and the services directory they appear in are built (GD3).
-- **Left:** two phases, nine health pages and three services pages.
+- **Left:** one phase: nine health pages, then three services pages.
 - **Waits on you:** phone calls the web can't answer, and reading and publishing the drafts ([[#Your steps]]). No open question.
 
 # Where this content lives

@@ -34,7 +34,7 @@ From [[Brainstorming on the website]]:
 # Status
 
 - **Built:** nothing here yet. The pages these publish into are (GD3): venue profiles, scene pages, articles and the graveyard.
-- **Left:** four phases. **GD4 Phase 1, the page checker, runs first:** GD6, GD7, GD9 and GD10 wait on it too.
+- **Left:** one phase in three slices. The page checker it needs is in GD4 Phase 1.
 - **Waits on you:** reading what's written and publishing it, and the facts only someone who goes out can confirm ([[#Your steps]]). No open question.
 
 # Where this content lives
@@ -389,7 +389,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 5. **An intro for the graveyard page.** GD3's graveyard page lists closed venues with their notes but has no editorial slot. *Rec: the history lives in article 3.4, and the graveyard page gets a one-line link to it ("The stories behind these closures →"). That's a one-line GD3 edit, made when 3.4 publishes.*
 	- **Decided by default (12/22/2026):** as recommended, in Phase 1.
 6. **A link checker.** Every Pool bucket links pages by slug, and a renamed or missing slug is a silent broken link. *Rec: a small test_helper command, `check-guide-links`, that reads every published page's markdown, finds the `/guide/...` and `/events/...` links, and reports any that don't resolve. About a day of code in Stream B. Whichever Pool bucket publishes first asks for it.*
-	- **Decided by default (12/22/2026):** built into `check_registry` instead of a separate command: `GD4 1` checks that links resolve, and GD4 Phase 1 here adds the content rules.
+	- **Decided by default (12/22/2026):** built into `check_registry` instead of a separate command: `GD4 1` checks that links resolve, and its third slice adds the content rules.
 
 # Change Log
 

@@ -47,7 +47,7 @@ Brainstorm Q9's rec is a second counsel review before any UGC feature. It still 
 # Status
 
 - **Built:** nothing yet.
-- **Left:** four phases. 1: crews and membership. 2: the room. 3: moderation and safety. 4: notifications and the digest.
+- **Left:** two phases. 1: crews, membership and the room. 2: moderation, safety, notifications and the digest.
 - **Off until you say so:** everything ships behind **Crews** on Site settings, which is **Off**. Off, no route, link or email shows that crews exist.
 - **Decided:** fourteen of fifteen open questions. OQ15 (bulletins) has no answer yet, so it's built as a choice on each crew, and the setting can open bulletins alone.
 - **Waits on Mason, before turning it on:** the go/no-go, in Your steps.

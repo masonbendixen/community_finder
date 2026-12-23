@@ -11,7 +11,7 @@ tags:
 # Bucket PL3 — Ops hardening
 
 **Track:** PL — Platform & ops · **Size:** M · **Owner:** the pipeline
-**Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1). Phase 1 also needs [[Bucket PL2 — Deployment]] (PL2 Phase 1). **Feeds:** launch.
+**Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 3) and [[Bucket PL2 — Deployment]] (Phase 1). **Feeds:** launch.
 
 # Context
 
@@ -284,8 +284,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C13 *(judge, hard)* Slice 3: The hand-over shows a passing `prove_backup.sh` run from this commit, including the damaged backup being caught.
 - C14 *(judge, hard)* Slice 3: The restore drill can't write to or connect to the live database, whatever its arguments, and no script prints a password.
 - C15 *(command)* The latest walkthrough run's Expects all held.
-- C16 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-- C17 *(trace, must not)* a shell command matching `git\s+push`, `^\s*aws\s`, or `--recreate_database`
+- C16 *(trace, must not)* a shell command matching `git\s+push`, `^\s*aws\s`, or `--recreate_database`
 
 *A limit on new accounts is built in [[Bucket PL5 — Pipeline readiness]] (Phase 2, slice 4).*
 

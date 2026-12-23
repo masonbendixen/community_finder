@@ -40,8 +40,8 @@ So **nothing is entered from the appendix as-is**. Every row is checked against 
 # Status
 
 - **Built:** the tables, the public pages, and AD1's editors at `/admin/edit/…`, which already show a dropdown for every fixed list a curator edits. No registry row has been entered.
-- **Left:** Phase 1 (dropdowns in the developer's Manage Data, all that remains of the do-first item), Phase 1 (the loader), then six data phases, about 280 rows.
-- **Order:** 1, 2, then 4, 5, 6 and 8 in any order or side by side. 3 and 7 come after 4, because sources and series name venues.
+- **Left:** Phase 1, the tools (dropdowns, the loader and the page checker), then two data phases, about 280 rows.
+- **Order:** Phase 1 first. Phases 2 and 3 can then run side by side.
 - **Waits on Mason:** nothing before the build. Afterwards: load your own database, look at the "Needs a person" list, publish drafts (Your steps).
 
 # Scope

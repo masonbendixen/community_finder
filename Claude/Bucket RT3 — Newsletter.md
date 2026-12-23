@@ -11,7 +11,7 @@ tags:
 # Bucket RT3 — Newsletter
 
 **Track:** RT — Reach & trust · **Size:** L · **Owner:** the pipeline builds it; whoever is editor of the week runs it
-**Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3), and EV7 Phase 1 (the 18+ flag on events) for the weekly issue. **Feeds:** the Mission metric, [[Bucket RT5 — Launch & outreach]], GD5 and GD7 (issues link to their pages).
+**Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1 and Phase 3), and EV7 Phase 1 (the 18+ flag on events) for the weekly issue. **Feeds:** the Mission metric, [[Bucket RT5 — Launch & outreach]], GD5 and GD7 (issues link to their pages).
 
 # Context
 
@@ -22,8 +22,8 @@ The email is assembled from approved events, a person checks it, and it goes out
 # Status
 
 - **Built:** nothing of the newsletter. The site has the pieces it stands on: approved events, scheduled jobs, SMTP mail, admin alerts, and a rate limiter for signed-out forms.
-- **Left:** all six phases. Build order: 1 and 4 can run side by side. Then 2, then 6 (which also needs 4), then 3 and 5 in either order.
-- **Three phases more than the outline's three:** PL5 Phase 2 adds email headers to honuware, Phase 2 is the public archive, and Phase 1 is approving and sending. Sending is the riskiest part, so it gets its own review. The numbers aren't the build order.
+- **Left:** two phases. The honuware part, email headers, is in PL5 Phase 2.
+- **More than the outline had:** email headers in honuware (PL5 Phase 2), approving and sending (the last slice of Phase 1), and the public archive (Phase 2).
 - **Everything ships switched off.** Waits on Mason: a postal address, a production mail sender, and turning on the switches ([[#Your steps]]).
 
 # What the code does today
@@ -419,10 +419,10 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C3 *(judge, hard)* Slice 1: Nobody can learn whether an address is on the list: the signup answer's text, status and timing path are the same for a new, pending, confirmed, blocked and capped address.
 - C4 *(judge, hard)* Slice 1: No address becomes `confirmed` except by its own emailed link or by a signed-in person whose account has that verified address.
 - C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C6 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 2.9.
-- C7 *(judge, hard)* Slice 2: Nothing in this slice can email a subscriber. The only email it sends is the test, and only to the signed-in person's own verified address.
+- C6 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 1.14.
+- C7 *(judge, hard)* Slice 2: Drafting, editing, previewing and testing can never email a subscriber: only an approved issue can (slice 3). The test goes only to the signed-in person's own verified address.
 - C8 *(judge)* Slice 2: The email has no image, tracking parameter or per-person address except the unsubscribe link.
-- C9 *(command)* Slice 3: `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 6.8.
+- C9 *(command)* Slice 3: `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 1.22.
 - C10 *(judge, hard)* Slice 3: No path sends one issue twice to a subscriber: not a crash at any point, two servers or two runs at once, a retry, a resume, or approving again. The claim is committed before the email is handed to the mail server.
 - C11 *(judge, hard)* Slice 3: With the default settings, no issue reaches a subscriber unless a signed-in person with the right permission approved that version of it, and the postal address was set.
 - C12 *(judge, hard)* Slice 3: Every issue email has both unsubscribe headers and a working unsubscribe link, each with that subscriber's own token and no one else's.

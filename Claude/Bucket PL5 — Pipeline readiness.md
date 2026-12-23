@@ -208,7 +208,7 @@ Nothing to see: no slice changes a page here.
 
 #### 2.14 Decisions
 - Everything new is off until an app asks for it (setting: none, an engineering choice).
-- The policy for which crawlers are allowed belongs to the app, not the library (setting: none here; CommunityFinder's are in 1.5).
+- The policy for which crawlers are allowed belongs to the app, not the library (setting: none here; CommunityFinder's are in RT4 Phase 1).
 - Added headers are for apps; the helper's own can't be replaced (setting: none, an engineering choice).
 - The mail timeout is 60 seconds (setting: none, an engineering choice).
 - `blob:` is allowed for images only, never scripts or frames (setting: none, an engineering choice).
@@ -222,7 +222,7 @@ Nothing to see: no slice changes a page here.
 - C2 *(command)* Slice 1: `honuware_test_runner --gtest_filter=*PageHead*:*SiteIndex*:*RobotsAndSitemap*:*PageRoute*` passes. The tests cover 2.3's list.
 - C3 *(judge, hard)* Slice 1: With no new registration, the page route, `/api/page_head`, `/robots.txt` and `/sitemap.xml` answer exactly as on the base commit.
 - C4 *(judge, hard)* Slice 1: No value from a database row can add a tag, end the script block, or add a line to robots.txt.
-- C5 *(command)* Slice 2: `honuware_test_runner --gtest_filter=*MailHelper*` passes. The tests cover everything in 4.3.
+- C5 *(command)* Slice 2: `honuware_test_runner --gtest_filter=*MailHelper*` passes. The tests cover everything in 2.6.
 - C6 *(judge, hard)* Slice 2: No value passed to `AddHeader` can add a second header, a recipient or body text to an email.
 - C7 *(judge, hard)* Slice 2: `MailNotSentError` is thrown only when no part of the message was handed to the mail server.
 - C8 *(judge)* Slice 2: An email with no added header is byte for byte what it was before.
@@ -233,7 +233,6 @@ Nothing to see: no slice changes a page here.
 - C13 *(command)* Slice 5: `honuware_test_runner --gtest_filter=*GetScaledPhoto*:*GetPhoto*` passes. The own-photo tests fail on `base_commit`.
 - C14 *(judge, hard)* Slice 5: No request lets a signed-in person read another person's photo, or learn whether that person has one.
 - C15 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
-- C16 *(trace, must not)* a shell command matching `git\s+push`
 
 ### Phase 3 — Up to date with honuware, and the built site walked end to end
 

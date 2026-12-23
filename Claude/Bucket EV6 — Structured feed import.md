@@ -57,7 +57,7 @@ The raw captures are in the session scratchpad. Their findings are below.
 - **Built:** the honuware half (H14), merged as `72a16c9`. See "Already built" below.
 - **Not built:** everything in this repo. `event_sources` has no feed columns and there's no `scan_runs` table (checked 12/22 at `2df4f5f`).
 - **The pin hasn't moved.** v0.4.2 said it went to `4646999` with a floor of 2979. That commit never landed: the repo still pins `6a252e5` with a floor of 2845. `PL5 3` does it.
-- **The work is now three phases:** the engine and Import now; the daily job; sources read from event pages.
+- **The work is one phase in three slices:** the engine and Import now; the daily job; sources read from event pages.
 - **Decided:** all eleven open questions. Nothing here waits on Mason to build.
 - **Waits on Mason or Levi:** choosing which sources to turn on, and the asks to venues ("Your steps").
 
@@ -325,9 +325,9 @@ The honuware half, ledger item **H14**, merged on 12/17 as `72a16c9` (PR #1). Co
 
 # Implementation plan
 
-Three phases. Phase 1 each need only Phase 1, so they can run side by side.
+One phase in three slices: the engine, the nightly job, and feeds read from event pages.
 
-*Older notes in this doc and in EV5 cite the numbered sections this plan replaced: §1 is "Already built"; §2, §3, §4.1, §4.5–4.9, §5.2 and §7 are Phase 1; §4.10, §5.1, §5.4 and §6 are Phase 1; §4.2–4.4 are Phase 1, except the Squarespace reader (Phase 1); §8 and the live parts of §9 are "Your steps" and `GD4 2`.*
+*Older notes in this doc and in EV5 cite the numbered sections this plan replaced: §1 is "Already built"; §2, §3, §4.1, §4.5–4.9, §5.2, §7 and the Squarespace reader are slice 1; §4.10, §5.1, §5.4 and §6 are slice 2; the rest of §4.2–4.4 is slice 3; §8 and the live parts of §9 are "Your steps" and `GD4 2`.*
 
 ### Phase 1 — Structured feed import
 
@@ -429,7 +429,7 @@ A library with no database dependency, `business_logic/feeds/fetch/`, because EV
 #### 1.5 Endpoints
 - [ ] `POST /api/admin/event_sources/<int>/import` (`manage_events`). It imports that source now, due or not, within 60 seconds, and returns the run. A source already running answers 200 with `"already_running": true`.
 	- 401 signed out; 403 without the permission, checked before the 404 for an unknown source.
-	- 400 with "This source has no feed to read" when `feed_format` is empty, "This source is turned off" when it's disabled, and "This format isn't read yet" for `json_ld` and `json_ld_list` until slice 3.
+	- 400 with "This source has no feed to read" when `feed_format` is empty, "This source is turned off" when it's disabled.
 - [ ] `GET /api/admin/event_sources/<int>/scan_runs?limit=` (`manage_events`), newest first, default 10, at most 50.
 - [ ] `POST /api/admin/ingest_events` accepts optional `cancelled` and `all_day`, and its `counts` include the two new outcomes.
 - [ ] Both routes are anchored in `web_app.cpp` and listed in `app_permission_matrix_test.cpp`. Tests call `ThreadPool::Shutdown()` before reading the database.
@@ -602,7 +602,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - Stand-in feeds are answered inside the program for `.stand-in.test` addresses, and only off production. The private-address guard is never loosened, even for a test (setting: production_mode_on, an existing setting).
 - "Trust this source" is off for every source (setting: `event_sources.auto_approve`, default off; EV6 OQ3).
 - One page per source shows its runs. There's no separate runs table to browse until slice 2 (setting: none, an engineering choice).
-- Formats read from event pages wait for slice 3, so this slice fits one session (setting: none, an engineering choice).
+- Feeds read from event pages are the last slice, so the engine is proved on calendar feeds first (setting: none, an engineering choice).
 - Automatic reading is off until someone turns it on, so loading a list of sources never starts fetching other people's sites by itself (setting: `feed_import_enabled`, default off).
 - Each feed is read daily (setting: `feed_import_interval_hours`, default 24; EV6 OQ11).
 - Run history is kept half a year (setting: `scan_runs_keep_days`, default 180).
@@ -616,10 +616,10 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C3 *(judge, hard)* Slice 1: No feed address, redirect or stand-in path can make the server request a private address. Every real request has `webOnly` on, every redirect hop is a new guarded request, and the stand-in sites can't answer in production.
 - C4 *(judge, hard)* Slice 1: No database transaction is open while a feed is fetched, and a run that lost its work item writes no events.
 - C5 *(judge)* Slice 1: A curator's edits to an imported event's venue, tags, series and all-day hours survive the next import.
-- C6 *(command)* Slice 1 and 2: The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C7 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*FeedSettings*:*FeedImporter*:*ScanRuns*:*EventSources*:*ScheduledJob*:*JobCatalog*` passes. The tests cover the list in 2.3.
+- C6 *(command)* Slices 1 and 2: The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
+- C7 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*FeedSettings*:*FeedImporter*:*ScanRuns*:*EventSources*:*ScheduledJob*:*JobCatalog*` passes. The tests cover the list in 1.9.
 - C8 *(judge, hard)* Slice 2: With `feed_import_enabled` off, no scheduled path makes a request to any source. With it on, one slow or broken source can't stop the others or hold a transaction open.
-- C9 *(command)* Slice 3: `communityfinder_tests --gtest_filter=*JsonLdExtractor*:*LinkListReader*:*PageListAdapter*:*FeedImporter*` passes. The tests cover the two lists in 3.2.
+- C9 *(command)* Slice 3: `communityfinder_tests --gtest_filter=*JsonLdExtractor*:*LinkListReader*:*PageListAdapter*:*FeedImporter*` passes. The tests cover the two lists in 1.13.
 - C10 *(judge, hard)* Slice 3: robots.txt is honored for every page and list read in these two formats, and a partial run never reports an event as missing.
 - C11 *(command)* The latest walkthrough run's Expects all held.
 - C12 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`

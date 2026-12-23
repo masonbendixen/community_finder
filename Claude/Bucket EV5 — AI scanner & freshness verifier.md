@@ -495,7 +495,7 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 
 # Implementation plan
 
-Four phases. Phase 1 and Phase 2 each build on Phase 1 and not on each other. All of it is built and walked with a stand-in model and stand-in pages: no API key, no internet and no cost.
+Two phases, the second building on the first. All of it is built and walked with a stand-in model and stand-in pages: no API key, no internet and no cost.
 
 *Older notes cite the numbered sections this plan replaced: §1 (H16) is no longer needed; §2–§9 are spread over Phase 1; §10 and the manual loop of §11 are "Your steps".*
 
@@ -724,7 +724,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C4 *(judge, hard)* Slice 1: The worker can't spend past the monthly limit, through retries, timeouts or a long pass, and the API key never reaches the server, the database, a log line or an error message.
 - C5 *(judge)* Slice 1: The stand-in model and pages can't run in production mode, and the scanner's account can do nothing but fetch work and post results.
 - C6 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
-- C7 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*Freshness*:*ListingCheck*:*ListingVerification*:*NewsMonitor*:*Finding*:*ScheduledJob*` passes. The tests cover all seven tables at each cadence's edge, and the lists in 1.10 and 2.4.
+- C7 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*Freshness*:*ListingCheck*:*ListingVerification*:*NewsMonitor*:*Finding*:*ScheduledJob*` passes. The tests cover all seven tables at each cadence's edge, and the lists in 1.10 and 1.11.
 - C8 *(judge, hard)* Slice 2: With `scanner_enabled` off, the due list, **Mark verified** and the reminder work for all seven tables, guide pages and venue profiles included, and nothing is fetched.
 - C9 *(judge, hard)* Slice 2: At the default setting, only a person's click ever moves `last_verified_at_us`, and no listing's status changes without **Accept**.
 - C10 *(command)* The latest walkthrough run's Expects all held.

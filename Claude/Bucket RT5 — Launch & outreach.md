@@ -23,7 +23,7 @@ Implements [[Initial Project Implementation Outline]] bucket RT5 and milestone M
 # Status
 
 - **Built:** nothing of the kit. The pages it points at exist: venue and organization profiles, the 18+ gate, and "Listings you manage" for people with an approved claim.
-- **Left:** RT4 Phase 1, which can be built any time after PL5 Phase 1.
+- **Left:** one thing to build, the listing kit, which is now the last slice of RT4 Phase 1.
 - **The messages below are first drafts** for Mason to change. None has been sent.
 - **Waits on Mason:** everything in [[#Your steps]]. Nothing there blocks the build.
 
@@ -31,7 +31,7 @@ Implements [[Initial Project Implementation Outline]] bucket RT5 and milestone M
 
 Checked against the source on 12/22/2026.
 
-- **QR codes:** nothing can make one. honuware has no QR code, and no package in `ui/package.json` does either. RT4 Phase 1 adds one small package (1.7).
+- **QR codes:** nothing can make one. honuware has no QR code, and no package in `ui/package.json` does either. RT4 Phase 1 adds one small package.
 - **Page addresses:** an organization's page is `/guide/orgs/<slug>`. A venue's is `/guide/venues/<slug>`, and `/guide/venues/by-id/<id>` leads there even after the slug changes. `Feedback::ListingTargetHelper::PublicPath` returns both kinds.
 - **Services, health ones included,** have no page of their own. They all share `/guide/services`.
 - **The badge's look:** the site's name comes from `/api/site_info`, "CommunityFinder" today. The kit reads it, so it says "Beyond the Freeze" once that name is set.

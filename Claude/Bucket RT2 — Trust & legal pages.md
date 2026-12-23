@@ -10,7 +10,7 @@ tags:
 
 # Bucket RT2 — Trust & legal pages
 
-**Track:** RT — Reach & trust · **Size:** M–L · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3). **Feeds:** launch (outline M3), CM2, CM4, RT3 and GD10, which all wait on these pages or on the counsel review.
+**Track:** RT — Reach & trust · **Size:** M–L · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1 and Phase 3). **Feeds:** launch (outline M3), CM2, CM4, RT3 and GD10, which all wait on these pages or on the counsel review.
 
 # Context
 
@@ -24,7 +24,7 @@ This bucket adds six pages an administrator can edit, a record of who agreed to 
 
 - **Built already:** accounts, submissions, reports, claims, and the cleanup jobs the privacy text describes.
 - **Not in any honuware version:** account deletion, a data download, or a way to make a person anonymous. I looked in the pinned `6a252e5`, in `master` at `29ad0cc`, in Knotty Yoga and in `@honuware/ui`. What newer honuware does have is person merge, whose way of finding every column that points at a person is the pattern for Phase 1.
-- **Left:** two phases.
+- **Left:** one phase in two slices.
 - **Waits on Mason:** reading and publishing the texts, the counsel review, and turning on **Ask members to agree to the terms**. The build waits on none of them. See [[#Your steps]].
 
 # Scope

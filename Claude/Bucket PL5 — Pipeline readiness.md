@@ -416,20 +416,20 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 The eight cloud hosts hold only Knotty Yoga's slots, so CommunityFinder runs at most two items at once, on your machine. After this, a host can hold a CommunityFinder slot beside or in place of a Knotty Yoga one. It's worth building only if more than two CommunityFinder items will be waiting at once before 1/3.
 
 #### 4.1 Set-up
-- [ ] `cloud/setup.sh` takes the app from the slot path (`wt/ky/f`, `wt/cf/f`) and picks that app's build image, volume name, test program and program list. `knottyyoga` is no longer written into `BUILD_IMAGE`, the volume name or the warm-up build.
-- [ ] A host can hold slots of both apps. One warm-up runs per slot, and Conan's cache is shared.
-- [ ] `wst cloudProvision` writes `slots` for Knotty Yoga as today, and never removes a slot added to the note by hand.
-- [ ] `wst cloudSetup --host cloud-K` works on a host already set up: it adds what's missing and leaves the existing slots alone.
+- [x] `cloud/setup.sh` takes the app from the slot path (`wt/ky/f`, `wt/cf/f`) and picks that app's build image, volume name, test program and program list. `knottyyoga` is no longer written into `BUILD_IMAGE`, the volume name or the warm-up build. *As built 12/23/2026: as planned; a repo it doesn't know gets no warm-up build, and it says so (`f6f9037`).*
+- [x] A host can hold slots of both apps. One warm-up runs per slot, and Conan's cache is shared. *As built 12/23/2026: as planned; each app's warm-up has its own log (`f6f9037`).*
+- [x] `wst cloudProvision` writes `slots` for Knotty Yoga as today, and never removes a slot added to the note by hand. *As built 12/23/2026: nothing to change: it only ever writes `slots` in a new note. A test holds it to that, for a replaced machine too (`f282e00`).*
+- [x] `wst cloudSetup --host cloud-K` works on a host already set up: it adds what's missing and leaves the existing slots alone. *As built 12/23/2026: as planned: when the note names a slot the host hasn't, only that slot is made, pushed to and warmed. A slot whose warm-up never finished counts as missing. With nothing missing, it does the whole set-up again, as before (`f6f9037`, `f282e00`).*
 
 #### 4.2 The kernel
-- [ ] Find every place that assumes a cloud slot is Knotty Yoga's: letters, clone paths, images (`cloud_images`), pushes. Make each read the repo note and the host note.
-- [ ] A host note reading `slots: knottyyoga=f, communityfinder=f, server_components=f` gives a CommunityFinder item that host's slot. Two items never share one slot letter's `server_components` clone at the same time.
-- [ ] The cost cap, the idle stop and `use: first` behave as before.
-- [ ] The CommunityFinder repo note's template gains `cloud_images: communityfinder_build:latest=server/docker/Dockerfile`.
-- [ ] Tests: set-up for a CommunityFinder slot, for both on one host, and for a second run; and dispatch to each app's slot.
+- [x] Find every place that assumes a cloud slot is Knotty Yoga's: letters, clone paths, images (`cloud_images`), pushes. Make each read the repo note and the host note. *As built 12/23/2026: the build image, volume and warm-up in `setup.sh` were the only ones; letters, clone paths, `cloud_images` and pushes already came from the notes. One bug found: a local slot's gate with only a bat script failed once a host named its repo; it now runs here (`286771f`).*
+- [x] A host note reading `slots: knottyyoga=f, communityfinder=f, server_components=f` gives a CommunityFinder item that host's slot. Two items never share one slot letter's `server_components` clone at the same time. *As built 12/23/2026: nothing to change, and now tested: a letter is one claim whatever the repo, so items of the two apps, or one of `server_components` itself, never hold it together (`286771f`).*
+- [x] The cost cap, the idle stop and `use: first` behave as before. *As built 12/23/2026: unchanged; the cap, `use: off` and `use: first` are tested for a CommunityFinder item (`286771f`).*
+- [x] The CommunityFinder repo note's template gains `cloud_images: communityfinder_build:latest=server/docker/Dockerfile`. *As built 12/23/2026: as planned. It also gained an `sh` block for `cf-linux` and `cf-ui-linux`, without which a host can't run them (`286771f`). The vault's own note needs both copied in: step 1 of the README's steps.*
+- [x] Tests: set-up for a CommunityFinder slot, for both on one host, and for a second run; and dispatch to each app's slot. *As built 12/23/2026: as planned, in `cloud-setup.test.ts`, `cloud.test.ts` and `cloud-slots.test.ts`.*
 
 #### 4.3 Documents
-- [ ] `cloud/README.md`: how to add a CommunityFinder slot to a host, in numbered steps a person can follow.
+- [x] `cloud/README.md`: how to add a CommunityFinder slot to a host, in numbered steps a person can follow. *As built 12/23/2026: as planned: *Adding a CommunityFinder slot to a host*, six steps (`286771f`).*
 
 #### 4.4 Walkthrough
 Nothing to see: the change is command-line tooling with no page, and running it for real needs the AWS account, which no session may use.

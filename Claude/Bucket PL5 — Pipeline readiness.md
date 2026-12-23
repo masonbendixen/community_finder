@@ -45,31 +45,31 @@ This bucket closes the gaps, brings the libraries up to date, and has the pipeli
 A slot can make a blank CommunityFinder database, serve the site on its own ports, load the sample data, and be driven by Playwright. Your own checkout keeps working exactly as it does now: port 4201, the server on 18081. This is the first CommunityFinder item, so its walkthrough is also the proof that the pipeline works here.
 
 #### 1.1 The database helper
-- [ ] Add `--install_schema` to `database_helper/main.cpp`, copied from Knotty Yoga's `RunInstallSchema`: it installs the schema and seed into the existing database named by `HONUWARE_DB_NAME`, and never drops or creates a database.
-- [ ] It refuses a database that has any table in the `public` schema, exits 1, and says to use `--migrate`. With `--force` and `HONUWARE_ALLOW_DESTRUCTIVE=1` it installs over it. `--force` without that variable is refused.
-- [ ] It can't be combined with `--recreate_database` or `--migrate`; the usage text lists it, and the README's troubleshooting line quoting that text is updated.
-- [ ] Every migration already in `BuildAllMigrations()` is safe to run right after it: `--install_schema` then `--migrate` exits 0.
-- [ ] Tests: the refusal on a database with tables, the empty-database check, and the flag combinations, in the style of Knotty Yoga's own.
+- [x] Add `--install_schema` to `database_helper/main.cpp`, copied from Knotty Yoga's `RunInstallSchema`: it installs the schema and seed into the existing database named by `HONUWARE_DB_NAME`, and never drops or creates a database. *As built 12/23/2026: as planned, in `install_schema.cpp` so the tests can run it; the check and the install share one transaction (`3f1d835`).*
+- [x] It refuses a database that has any table in the `public` schema, exits 1, and says to use `--migrate`. With `--force` and `HONUWARE_ALLOW_DESTRUCTIVE=1` it installs over it. `--force` without that variable is refused. *As built 12/23/2026: as planned; `--force` without the variable is refused on an empty database too (`3f1d835`).*
+- [x] It can't be combined with `--recreate_database` or `--migrate`; the usage text lists it, and the README's troubleshooting line quoting that text is updated. *As built 12/23/2026: as planned (`3f1d835`, the README in `c79b9ac`). `--force` with anything but `--install_schema` is refused as well.*
+- [x] Every migration already in `BuildAllMigrations()` is safe to run right after it: `--install_schema` then `--migrate` exits 0. *As built 12/23/2026: all 7 are safe, nothing to change; a test runs them after an install, and the real program did on the slot's database (`3f1d835`).*
+- [x] Tests: the refusal on a database with tables, the empty-database check, and the flag combinations, in the style of Knotty Yoga's own. *As built 12/23/2026: 9 tests, `InstallSchemaTest` and `InstallSchemaFlagsTest` (`3f1d835`).*
 
 #### 1.2 The test helper
-- [ ] Add a `populate_sample_data` command that calls the same `PopulateSampleData` as the database helper, prints the same report, and needs `HONUWARE_ALLOW_DESTRUCTIVE=1` unless the database's name starts with `stream_`.
-- [ ] Move the report's printing out of `database_helper/main.cpp` so both programs share it.
-- [ ] Tests: the command is registered, it adds the sample events once, and a second run adds none.
+- [x] Add a `populate_sample_data` command that calls the same `PopulateSampleData` as the database helper, prints the same report, and needs `HONUWARE_ALLOW_DESTRUCTIVE=1` unless the database's name starts with `stream_`. *As built 12/23/2026: as planned (`d8a0aa7`). Also `set_secret`, copied from Knotty Yoga: making a slot's database ends by pointing its mail at the slot's mail catcher with it, and failed without it.*
+- [x] Move the report's printing out of `database_helper/main.cpp` so both programs share it. *As built 12/23/2026: `PrintSampleDataReport`, beside `PopulateSampleData`, with the choice of reviewer (`3f1d835`).*
+- [x] Tests: the command is registered, it adds the sample events once, and a second run adds none. *As built 12/23/2026: those, and the refusal outside a `stream_` database (`d8a0aa7`).*
 
 #### 1.3 The UI's stream settings
-- [ ] Port `tools/stream-settings.cjs`, `tools/serve.cjs` and their tests from Knotty Yoga's `ui`. The defaults here are ng serve 4201, walkthrough 4301, server `http://127.0.0.1:18081`.
-- [ ] Replace `src/proxy.conf.json` with `src/proxy.conf.cjs`, which reads those settings. It proxies `/api`, `/robots.txt`, `/sitemap.xml` and `/manifest.webmanifest`.
-- [ ] `package.json` gains `serve:stream` and `test:tools`. `npm start` still serves the offline demo on 4201.
-- [ ] A `stream.json` that isn't valid, or that has a bad port, stops `serve:stream` with a message. It never falls back to your own server.
-- [ ] Tests (`npm run test:tools`): no `stream.json`, a slot's `stream.json`, a bad port, invalid JSON.
+- [x] Port `tools/stream-settings.cjs`, `tools/serve.cjs` and their tests from Knotty Yoga's `ui`. The defaults here are ng serve 4201, walkthrough 4301, server `http://127.0.0.1:18081`. *As built 12/23/2026: as planned (`b81b48a`).*
+- [x] Replace `src/proxy.conf.json` with `src/proxy.conf.cjs`, which reads those settings. It proxies `/api`, `/robots.txt`, `/sitemap.xml` and `/manifest.webmanifest`. *As built 12/23/2026: as planned (`b81b48a`).*
+- [x] `package.json` gains `serve:stream` and `test:tools`. `npm start` still serves the offline demo on 4201. *As built 12/23/2026: as planned (`b81b48a`).*
+- [x] A `stream.json` that isn't valid, or that has a bad port, stops `serve:stream` with a message. It never falls back to your own server. *As built 12/23/2026: as planned; a port left out stops it too, where Knotty Yoga's would use your own server's (`b81b48a`).*
+- [x] Tests (`npm run test:tools`): no `stream.json`, a slot's `stream.json`, a bad port, invalid JSON. *As built 12/23/2026: those and more, 12 tests (`b81b48a`).*
 
 #### 1.4 Playwright
-- [ ] Add `@playwright/test` and `@axe-core/playwright` to `ui`'s dev dependencies, at Knotty Yoga's versions (1.63.0 and 4.14.1 on 12/22), with the lock file. `node_modules/playwright/index.mjs` must exist after `npm ci`, since the walkthrough kit loads it from there.
-- [ ] The vitest run ignores Playwright files. The unit test count doesn't drop.
+- [x] Add `@playwright/test` and `@axe-core/playwright` to `ui`'s dev dependencies, at Knotty Yoga's versions (1.63.0 and 4.14.1 on 12/22), with the lock file. `node_modules/playwright/index.mjs` must exist after `npm ci`, since the walkthrough kit loads it from there. *As built 12/23/2026: 1.63.0 and 4.14.1; the file is there after a clean `npm ci` (`538deb9`).*
+- [x] The vitest run ignores Playwright files. The unit test count doesn't drop. *As built 12/23/2026: nothing to change: `ng test` only looks for specs under `src`. 846 tests, as before.*
 
 #### 1.5 Documents
-- [ ] `CLAUDE.md`: a short *In a slot* section: the database, `serve:stream`, the sample data command, and where the walkthrough script goes.
-- [ ] `README.md`: `--install_schema` beside the other database helper commands.
+- [x] `CLAUDE.md`: a short *In a slot* section: the database, `serve:stream`, the sample data command, and where the walkthrough script goes. *As built 12/23/2026: as planned (`c79b9ac`).*
+- [x] `README.md`: `--install_schema` beside the other database helper commands. *As built 12/23/2026: as planned, under step 7 (`c79b9ac`).*
 
 #### 1.6 Walkthrough
 On a blank slot database, signed out, then as the first seeded administrator. Before starting, run the test helper's `populate_sample_data`.

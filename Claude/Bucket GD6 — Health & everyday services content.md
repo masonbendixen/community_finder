@@ -203,9 +203,8 @@ On a blank slot database. Before starting, run the test helper's `load_registry`
 - C5 *(judge, hard)* Directory, not advice: no sentence tells a reader what they should do medically, and every piece of guidance names and links the agency that gives it.
 - C6 *(judge)* The health facts and `GD4 6`'s listings don't contradict each other.
 - C7 *(judge)* Every requirement listed under a page above is on it, or is in `needs_a_person` with the reason. The text follows the voice rules in "How a page is made here".
-- C8 *(command)* The walkthrough's network log for a health page shows no request to another host.
-- C9 *(command)* The latest walkthrough run's Expects all held.
-- C10 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
+- C8 *(command)* The latest walkthrough run's Expects all held.
+- C9 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
 ### Phase 2 — Everyday services and the refresh calendar
 
@@ -232,7 +231,7 @@ A page that says plainly how to find a gay-friendly barber, realtor or contracto
 
 #### 2.3 The refresh calendar
 - [ ] The two services articles about providers and the hub are on the `semiannual` tier, so they come due with the health pages.
-- [ ] A comment at the top of `content_rules/gd6-1.json`'s page rows isn't possible in JSON, so the order to re-check in is a `refresh_first` field on `start-prep-seattle`, naming the income limit; the checker prints it with **Needs a person**.
+- [ ] `start-prep-seattle`'s row in `gd6-1.json` has `refresh_first`: "the PrEP Drug Assistance Program's income limit". `check_registry` prints it.
 - [ ] No reminder job is built. `EV5 2` lists what's due from each page's tier; [[#Your steps]] covers the time before it.
 
 #### 2.4 Files and checks

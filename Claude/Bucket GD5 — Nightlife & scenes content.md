@@ -387,7 +387,7 @@ On a blank slot database. Before starting, run the test helper's `load_registry`
 `check_registry` (from `GD4 2`) already refuses a page with bad front matter, a missing source or a dead link. This phase makes it also check what a page must contain and that its facts are backed by an excerpt, so a content phase can be tested by a program. **It runs before Phases 1 to 3**, and before any phase of GD6, GD7, GD9 or GD10. Pages with no rules row still load and pass; the checker lists them.
 
 #### 4.1 The two files
-- [ ] `content_rules/<item>.json`, one file per phase so two items never edit the same one. `pages` rows: `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `words` (`min`, `max`), `headings`, `must_say`, `must_not_say`, `must_link`, `must_not_link`, `wants_links`, `allow_words`. `profiles` rows: `slug`, `words`, `short_because`, `must_say`, `must_not_say`. Only `slug` and `words` are required.
+- [ ] `content_rules/<item>.json`, one file per phase so two items never edit the same one. `pages` rows: `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `words` (`min`, `max`), `headings`, `must_say`, `must_not_say`, `must_link`, `must_not_link`, `wants_links`, `allow_words`, `not_a_bar` (used by Phase 3), `refresh_first` (what to re-check first). `profiles` rows: `slug`, `words`, `short_because`, `must_say`, `must_not_say`. Only `slug` and `words` are required.
 - [ ] `content_evidence/<slug>.json`, and `venue-<slug>.json` for a profile: `claims` (`text`, `source`, `read_on`, `excerpt`) and `needs_a_person` (`what`, `who`, `how`).
 - [ ] An unknown field, a wrong type or invalid JSON is an error naming the file and the field.
 - [ ] `load_registry` ignores both folders: nothing in them reaches a database.
@@ -397,7 +397,7 @@ Each failure names the page, the rule and the line. All failures are reported, n
 - [ ] A rules row whose page or profile doesn't exist fails.
 - [ ] Section, `adult`, tier and scene tags equal the row's.
 - [ ] Word count is within range. Headings, link addresses and front matter aren't counted.
-- [ ] Every heading in `headings` is there, in that order. Every `must_say` is in the body; no `must_not_say` is (both ignore case).
+- [ ] Every heading in `headings` is there, in that order. Every `must_say` is in the body; no `must_not_say` is (both ignore case and match whole words).
 - [ ] Every `must_link` is linked; no `must_not_link` is.
 - [ ] No image, no raw HTML, and every outside link starts with `https://` or `http://`.
 - [ ] These words fail unless `allow_words` lists them: newest, recently, currently, best, notorious, vibrant, "hidden gem", "must-visit", iconic.
@@ -411,7 +411,7 @@ Each failure names the page, the rule and the line. All failures are reported, n
 - [ ] `needs_a_person` entries have all three fields filled.
 
 #### 4.4 The command's report
-- [ ] After its errors, `check_registry` prints three lists: **Needs a person** (page, what, who, how), **Links waiting for a page that now exists** (from `wants_links`), and **Pages with no rules**. None of the three changes its exit code; an error does.
+- [ ] After its errors, `check_registry` prints four lists: **Needs a person** (page, what, who, how), **Re-check first** (page and its `refresh_first`), **Links waiting for a page that now exists** (from `wants_links`), and **Pages with no rules**. None of the four changes its exit code; an error does.
 
 #### 4.5 Tests
 - [ ] `content_rules_test.cpp` (`ContentRulesTest`): a passing page, and one failing case for each rule in 4.1 to 4.3, on small pages written in the test.

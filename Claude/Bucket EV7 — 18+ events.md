@@ -198,7 +198,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 **Part A: off, so nobody sees it**
 - A1. In the signed-out window, open `/events` and look two weeks ahead.
   - Expect: "Rope Basics Workshop" isn't there, and nothing says that anything is hidden.
-- A2. In Mason's window, open `/admin/events`, find "Rope Basics Workshop" with the search, and open its page.
+- A2. In Mason's window, open `/admin/events`, choose **Edit Event**, find "Rope Basics Workshop" with the search, pick it, and click **View page**.
   - Expect: Its page opens for Mason, with an **18+** badge.
 - A3. Copy that address into the signed-out window.
   - Expect: The page says the event wasn't found.
@@ -207,7 +207,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
   - Expect: The card says it's saved.
 - B2. In the signed-out window, reload `/events`.
   - Expect: "Rope Basics Workshop" still isn't listed, and a line says "18+ events are hidden."
-- B3. Open `/events/calendar` and the home page.
+- B3. Open `/events/calendar`, at the month two weeks from now, and the home page.
   - Expect: Neither shows "Rope Basics Workshop".
 - B4. Open the event's address again.
   - Expect: A page says this event is for people 18 and older, with **I'm 18 or older** and **Take me back**.
@@ -217,9 +217,9 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - B6. Open the address again and click **I'm 18 or older**.
   - Expect: The event's page opens, with **Add to calendar**.
 **Part C: marking things 18+**
-- C1. In Mason's window, open `/admin/edit/series`, open "Bear Happy Hour", tick **This is an 18+ series**, and save. In a new signed-out private window, open `/events/series`.
+- C1. In Mason's window, open `/admin/edit/series`, open "Bear Happy Hour", tick **This is an 18+ series**, and click **Save changes**. In a new signed-out private window, open `/events/series`.
   - Expect: "Bear Happy Hour" isn't listed.
-- C2. In Mason's window, open `/events/submit` and send an event for next week with **This is an 18+ event** ticked. Then open `/admin/events`.
+- C2. In Mason's window, open `/events/submit`. Fill in the title "Leather Social Mixer", a date next week at 7:00 PM, **Somewhere else** with "The back room at Pike Hall", and a description; tick **This is an 18+ event** and the box saying it's accurate; click **Send for review**. Then open `/admin/events`.
   - Expect: It's waiting for review with an **18+** badge.
 - C3. Approve it, and reload `/events` in the signed-out window.
   - Expect: It isn't listed.
@@ -234,7 +234,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
   - Expect: "Rope Basics Workshop" isn't listed. "18+ events are hidden." has a **Show them** link.
 - E2. Click **Show them**, and tick **I'm 18 or older and want to see 18+ events**.
   - Expect: The card says "Saved" and explains what's stored.
-- E3. Open `/events`, then `/events/calendar`.
+- E3. Open `/events`, then `/events/calendar` at the month two weeks from now.
   - Expect: Both show "Rope Basics Workshop" with an **18+** badge.
 - E4. Open it.
   - Expect: Its page opens with no question first.

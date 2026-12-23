@@ -248,32 +248,48 @@ Build the slices in this order, and commit each once its own tests pass:
 CommunityFinder builds on honuware's current `master` and `@honuware/ui` 0.8.0. Members see one change: the show-password buttons read properly to a screen reader. Payments and Google or Microsoft sign-in arrive switched off.
 
 #### 3.1 The pin
-- [ ] `GIT_TAG` in `server/communityfinder_server/CMakeLists.txt` names the newest commit on honuware's `master` when the item is built, and no older than `29ad0cc`. The build is against the pin, not a local checkout.
-- [ ] Fix whatever the 58 or more commits break. A test expecting an old answer changes only if honuware's own commit says that answer changed; the hand-over lists each one.
-- [ ] If the honuware half of [[Bucket AD1 — Curator tools, Manage Data for developers]] (PL5 Phase 2) has merged, the pin includes it.
-- [ ] Raise the floor in `server/docker/build_and_test.sh` to the new count less 10, with the usual dated comment line.
+- [ ] `GIT_TAG` in `server/communityfinder_server/CMakeLists.txt` names the newest commit on honuware's `master` when the item is built, and no older than `29ad0cc`. The build is against the pin, not a local checkout. *Not ticked, 12/23/2026: `GIT_TAG` still names `6a252e5`. PL5 2's honuware branch hasn't merged, so this was built and gated on that branch (`c574c72`, which includes `29ad0cc`), and the merge moves the pin.*
+- [x] Fix whatever the 58 or more commits break. A test expecting an old answer changes only if honuware's own commit says that answer changed; the hand-over lists each one. *As built 12/23/2026: nothing in the app stopped building and no test's expected answer changed. The app's layering check now lists honuware's five new components (payments, Stripe, PayPal, Authorize.Net, Claude).*
+- [x] If the honuware half of [[Bucket AD1 — Curator tools, Manage Data for developers]] (PL5 Phase 2) has merged, the pin includes it. *As built 12/23/2026: the branch it was built on includes `6908d29` (AD1's `manage_data`) and all of PL5 2.*
+- [x] Raise the floor in `server/docker/build_and_test.sh` to the new count less 10, with the usual dated comment line. *As built 12/23/2026: 3818 tests on Linux, floor 3808.*
 
 #### 3.2 What the new version needs from the app
-- [ ] The permission matrix and the public-route list cover every new framework route, each public one with its reason.
-- [ ] Payments, provider sign-in and person merge stay off or unreachable to members. With no keys set, no page shows a payment form or a **Continue with Google** button.
-- [ ] Every app column that points at a person is safe under honuware's person merge: read how Knotty Yoga's `app_person_merge_rules.cpp` does it, add this app's rules where the default handling is wrong, and add the coverage test that fails when a new person column has no rule. `listing_claims` needs one for certain: it has partial unique indexes on a person column, and without a rule honuware refuses the whole merge.
-- [ ] honuware's new migrations run on a database made at the old pin. `--migrate` exits 0, and running it again changes nothing.
-- [ ] The web manifest's name comes from the site's own settings.
+- [x] The permission matrix and the public-route list cover every new framework route, each public one with its reason. *As built 12/23/2026: honuware's own rows and public list, each with its reason, cover its new routes in this app too, and the census passes over every route the server has. This phase adds no app route, so the app's own lists didn't change.*
+- [x] Payments, provider sign-in and person merge stay off or unreachable to members. With no keys set, no page shows a payment form or a **Continue with Google** button. *As built 12/23/2026: a test at the seeded settings finds no provider offered and no payment key; a spec finds no **Continue with** on either account page; a member asking for a merge got 403 on the live server.*
+- [x] Every app column that points at a person is safe under honuware's person merge: read how Knotty Yoga's `app_person_merge_rules.cpp` does it, add this app's rules where the default handling is wrong, and add the coverage test that fails when a new person column has no rule. `listing_claims` needs one for certain: it has partial unique indexes on a person column, and without a rule honuware refuses the whole merge. *As built 12/23/2026: `listing_claims` has a rule; the scheduler's account and the admin's own are refused. The test lists every person column, plain ids too, with why a merge treats it right. `event_submissions.submitted_by_person_id` is a plain id the merge can't see, so reads of it follow honuware's merge record and the kept account has the submissions.*
+- [x] honuware's new migrations run on a database made at the old pin. `--migrate` exits 0, and running it again changes nothing. *As built 12/23/2026: on a database made and filled by the old pin's own programs: the first `--migrate` applied 10 and exited 0, the second skipped 10, exited 0 and changed nothing. The columns and indexes then match a new database's.*
+- [x] The web manifest's name comes from the site's own settings. *As built 12/23/2026: `mail_sender_name`, the site's display name, with a test that renames it. `index.html` now links the manifest.*
 
 #### 3.3 The UI library
-- [ ] `@honuware/ui` is exactly `0.8.0` in `package.json` and the lock file. The access service gains whatever `ServerAccess` members it now requires, with mocks and specs.
+- [x] `@honuware/ui` is exactly `0.8.0` in `package.json` and the lock file. The access service gains whatever `ServerAccess` members it now requires, with mocks and specs. *As built 12/23/2026: it requires no new `ServerAccess` member, so there was nothing to add; a spec covers the show-password button.*
 
 #### Slice 2 — The built site, walked end to end
 The hand checks still open in eight built buckets become one recorded walkthrough. It covers events, submissions, jobs, the guide, feedback and photos. Small bugs it finds are fixed here, each with a test; anything larger is filed as a finding.
 
 #### 3.4 Preparation
-- [ ] Read the open manual items: EV1 7.4, EV2 4.4, EV3 7.4, EV4 8.4, CM1 7.4, CM3 7.4 and 16.4, GD2 6.3, GD3 4.3. Each has its steps in its own doc. List in the hand-over which walkthrough step covers which item, and anything not covered.
-- [ ] Correct the labels in 3.6 against the running site. The Expects' meaning stays.
-- [ ] Where a step needs a state that's slow to reach by hand (a past event, a job run), use an existing test helper command. Add one, with its test, only if none exists.
+- [x] Read the open manual items: EV1 7.4, EV2 4.4, EV3 7.4, EV4 8.4, CM1 7.4, CM3 7.4 and 16.4, GD2 6.3, GD3 4.3. Each has its steps in its own doc. List in the hand-over which walkthrough step covers which item, and anything not covered. *As built 12/23/2026: the list is under **What the walkthrough covers** below, and in the hand-over.*
+- [x] Correct the labels in 3.6 against the running site. The Expects' meaning stays. *As built 12/23/2026: every step was rehearsed on the running site; the meanings stay.*
+- [x] Where a step needs a state that's slow to reach by hand (a past event, a job run), use an existing test helper command. Add one, with its test, only if none exists. *As built 12/23/2026: `create-event --past` and `run-job` were enough.*
+
+**What the walkthrough covers** (3.4, 12/23/2026)
+
+| Item | Steps | Not covered, and why |
+|---|---|---|
+| EV1 7.4 | D1 to D3 | `ingest-demo` run twice: a command with nothing to see, and it has its own tests |
+| EV2 4.4 | D1 to D6, I1 | The offline demo, the tonight, weekend and series pages: left out to keep the run short. Subscribing in a real calendar app and Google's Rich Results test: both need a public address |
+| EV3 7.4 | E1 to E4 (register, confirm, submit, approve, email) | Three dates with mixed decisions, withdrawing, the limits and pausing: left out to keep the run short; each has tests |
+| EV4 8.4 | F1, F2 (the archive job) | The minute-by-minute scheduler, expiring and the alert digest: they passed by hand on 11/3. The real email: a slot may send none |
+| CM1 7.4 | H2 to H4 (report, queue, resolve) | Claims, the two curators, the email paces, photo removal and the signed-out switch: walked at both sizes on 12/5 |
+| CM3 7.4 | H1 (main photo and gallery) | Adding, ordering and removing photos, pressing play, the link preview and photo removal: left out to keep the run short; the preview needs a public address |
+| CM3 16.4 | H1 (sample data with photos), B1 (the Edit Event list) | Flyers, words on gallery photos, curators who aren't administrators, video stills and the old-database warning: left out to keep the run short |
+| GD2 6.3 | G1 to G4 | Scene tags and links on a profile: left out to keep the run short |
+| GD3 4.3 | G1 to G5, I1 | The offline demo, scenes, organizations, neighborhoods and declining the 18+ question: left out to keep the run short |
+
+Those eight items stay open in their own docs for what the third column names.
 
 #### 3.5 Fixes
-- [ ] Fix each small bug found (one screen or one endpoint, no schema change), with a test that fails without the fix.
-- [ ] Record each larger one with `wst recordFinding`.
+- [x] Fix each small bug found (one screen or one endpoint, no schema change), with a test that fails without the fix. *As built 12/23/2026: one: registering led to the login page and said nothing about the email to open. It now leads to `/check-email`, with a spec that registers and lands there.*
+- [x] Record each larger one with `wst recordFinding`. *As built 12/23/2026: one: a member who forgets their password has no way to reset it.*
 
 #### 3.6 Walkthrough
 One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.
@@ -286,15 +302,15 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
   - Expect: There's no **Continue with Google** and no **Continue with Microsoft**.
 - A2. Open `/register` and make an account for a new person.
   - Expect: The page says to check your email.
-- A3. In the mail sink, open the verification email's link.
-  - Expect: The page says the account is verified.
+- A3. In the mail sink, open the verification email's link (on the slot's own address: the email names port 4201).
+  - Expect: A message says the email is verified, on the login page.
 - A4. Sign in as that person.
   - Expect: The header shows the signed-in menu.
 **Part B: administration still works**
-- B1. In a second window, sign in as the first seeded administrator and open `/admin/events`.
+- B1. In a second window, sign in as the first seeded administrator and open `/admin/events`, then its **Edit Event** tab.
   - Expect: The review page lists events.
-- B2. Open **Venues** from the dashboard, open one, change its description and save.
-  - Expect: The new description shows in the list or on the venue's page.
+- B2. Open **Venues** from the dashboard, open `Driftwood Hall`, change its description and save.
+  - Expect: The new description shows on the venue's page in the guide.
 **Part C: at phone size (390×844)**
 - C1. Open `/login`.
   - Expect: The whole form fits with no sideways scrolling.
@@ -302,51 +318,51 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 **Slice 2: The built site, walked end to end.** On a blank slot database, with no sample data until Part H. Two windows: the administrator's and Robin's, a new member. The scheduler runs in Part F.
 
 **Part D: an event, from entry to calendar (EV1, EV2)**
-- D1. In the administrator's window, open **Venues** from the dashboard and add a venue named `Test Hall`.
+- D1. In the administrator's window, open **Venues** from the dashboard and use **Add venue** to add `Test Hall`.
   - Expect: `Test Hall` is in the list.
 - D2. Open `/admin/events` and add an event named `Friday Social` at `Test Hall`, tomorrow, 7:00 PM to 9:00 PM. Save it.
   - Expect: `Friday Social` is listed.
-- D3. Approve it if it's waiting for review, then open `/events` signed out.
+- D3. It's under **Waiting for review**: press **Approve**, then open `/events` signed out.
   - Expect: `Friday Social` is under tomorrow's date.
 - D4. Open `/events/calendar`.
   - Expect: `Friday Social` is on tomorrow's square.
 - D5. Open the home page.
   - Expect: The events strip shows `Friday Social`.
-- D6. Open the event and use its add-to-calendar link.
+- D6. Open the event and use **Add to calendar**.
   - Expect: A calendar file for `Friday Social` downloads.
 **Part E: a member's submission (EV3)**
-- E1. In Robin's window, register, verify from the mail sink, and sign in. Open `/events/submit`, fill in an event named `Robin's Potluck` for next week, and send it.
+- E1. In Robin's window, register, verify from the mail sink, and sign in. Open `/events/submit`, fill in an event named `Robin's Potluck` for next week at **Somewhere else**, `Cal Anderson Park`, tick **This is accurate…**, and press **Send for review**.
   - Expect: The page says it's waiting for review.
 - E2. In the administrator's window, open `/admin/events` and approve `Robin's Potluck`.
   - Expect: It leaves the review queue.
 - E3. In Robin's window, open `/account/submissions`.
-  - Expect: `Robin's Potluck` is shown as approved.
+  - Expect: `Robin's Potluck` is shown as **Listed**, which is how an approved event reads.
 - E4. Look in the mail sink.
   - Expect: Robin has an email about the decision.
 **Part F: the jobs (EV4)**
-- F1. With the test helper, make an event that ended two days ago, then run the archive job.
+- F1. With the test helper, make an event that ended two days ago, then run the archive job (`create-event --past --starts_in_hours=48 --status=approved`, then `run-job --name=archive_past_events`).
   - Expect: The event isn't on `/events`.
-- F2. Open the calendar and turn on **Show past events**.
+- F2. Open the calendar, on the month that day is in, and turn on **Show past events**.
   - Expect: The ended event shows.
 **Part G: the guide (GD2, GD3)**
-- G1. In the administrator's window, add a guide profile for `Test Hall` and publish it.
+- G1. In the administrator's window, open **Guide**, then **Venue profiles**, and add one for `Test Hall`. A profile has no draft: saving it publishes it.
   - Expect: `/guide/venues` lists `Test Hall`.
-- G2. Set `Test Hall` to closed, with a closure note.
+- G2. Give the profile a **Closure note**, then set the venue's **Status** to **Closed** under **Venues**.
   - Expect: `/guide/graveyard` lists `Test Hall` with the note.
-- G3. Add a guide page as a draft, and open its address signed out.
+- G3. Add a guide page, leaving **Draft** ticked and ticking **Mark verified now**, and open its address signed out.
   - Expect: The page isn't shown.
-- G4. Publish it, and open its address again.
+- G4. Publish it (untick **Draft** and set **Goes public** to yesterday), and open its address again.
   - Expect: The page shows, with its verified line.
-- G5. Mark a venue profile 18+ and open it signed out.
+- G5. Mark the venue profile **18+** and open it signed out.
   - Expect: The 18+ question shows before any of the profile's text.
 **Part H: feedback and photos (CM1, CM3)**
-- H1. Run the test helper's `populate_sample_data`, then open a sample event with a gallery.
+- H1. Run the test helper's `populate_sample_data`, then open `Queer Craft Fair`.
   - Expect: The main photo and the gallery show.
-- H2. Signed out, use the report link on that event and send a message.
+- H2. Signed out, use **Something wrong or out of date? Tell us** on that event and send a message.
   - Expect: The page thanks you.
 - H3. In the administrator's window, open `/admin/feedback`.
   - Expect: The report is in the queue.
-- H4. Mark it done.
+- H4. Press **Resolve**, then **Resolve it**, and open the page again (the card stays, marked **Done**, until then).
   - Expect: It leaves the open list.
 **Part I: at phone size (390×844)**
 - I1. Open `/events`, `/events/calendar`, `/guide` and the sample event in turn.

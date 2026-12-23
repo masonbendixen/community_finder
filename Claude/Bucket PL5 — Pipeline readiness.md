@@ -273,17 +273,17 @@ The hand checks still open in eight built buckets become one recorded walkthroug
 
 **What the walkthrough covers** (3.4, 12/23/2026)
 
-| Item | Steps | Not covered, and why |
+| Item | Steps, and what they exercise | Not covered, and why |
 |---|---|---|
-| EV1 7.4 | D1 to D3 | `ingest-demo` run twice: a command with nothing to see, and it has its own tests |
-| EV2 4.4 | D1 to D6, I1 | The offline demo, the tonight, weekend and series pages: left out to keep the run short. Subscribing in a real calendar app and Google's Rich Results test: both need a public address |
-| EV3 7.4 | E1 to E4 (register, confirm, submit, approve, email) | Three dates with mixed decisions, withdrawing, the limits and pausing: left out to keep the run short; each has tests |
-| EV4 8.4 | F1, F2 (the archive job) | The minute-by-minute scheduler, expiring and the alert digest: they passed by hand on 11/3. The real email: a slot may send none |
-| CM1 7.4 | H2 to H4 (report, queue, resolve) | Claims, the two curators, the email paces, photo removal and the signed-out switch: walked at both sizes on 12/5 |
-| CM3 7.4 | H1 (main photo and gallery) | Adding, ordering and removing photos, pressing play, the link preview and photo removal: left out to keep the run short; the preview needs a public address |
-| CM3 16.4 | H1 (sample data with photos), B1 (the Edit Event list) | Flyers, words on gallery photos, curators who aren't administrators, video stills and the old-database warning: left out to keep the run short |
-| GD2 6.3 | G1 to G4 | Scene tags and links on a profile: left out to keep the run short |
-| GD3 4.3 | G1 to G5, I1 | The offline demo, scenes, organizations, neighborhoods and declining the 18+ question: left out to keep the run short |
+| EV1 7.4 | D1 to D3: a venue and an event entered by hand, approved, and listed | `ingest-demo` run twice, and with changes: a command with nothing to see, and it passed by hand on 10/28 |
+| EV2 4.4 | D2 to D5: entered, approved, then on the list, the calendar and the home page. D6: its own page, and the calendar file | The offline demo and the tonight, weekend and series pages: left out to keep the run short. The page's meta and OG tags: they're in the page's source, not on the screen. Subscribing in a real calendar app and Google's Rich Results test: both need a public address |
+| EV3 7.4 | E1: register, confirm, submit. E2 to E4: approve, **Listed**, and the email, all for one date | The form refusing an account before its email is confirmed, three dates grouped with the badge, a rejection with a message, one email for a mix, withdrawing, the pending limit and its setting, and pausing: left out to keep the run short; the server's side of each has tests |
+| EV4 8.4 | F1 and F2: the archive job, run once, and the archived event on the calendar | The helper calling the jobs each minute, a pending event expiring, and the digest: they passed by hand on 11/3. The archived event's own page saying "This event has passed": left out to keep the run short, and it has a spec. The real email: a slot may send none |
+| CM1 7.4 | H2 to H4: a signed-out report on an event, in the queue, then resolved | Reporting a venue closed with a date, **mark verified** changing the venue's month, a tip, a health listing staying out of **Your contributions**, claiming an organization and a series, each curator seeing only their own items, the email paces, a photo-removal request, and turning signed-out reports off: left out to keep the run short; Claude ran all of them at both sizes on 12/5 |
+| CM3 7.4 | H1: an event page with a main photo and a gallery (step 3, in part) | Adding the photos and a YouTube link, reordering and removing, the list's thumbnail, a series date with no photo of its own, pressing play, and the removal request: left out to keep the run short. The shared-link preview: it needs a public address |
+| CM3 16.4 | H1: new sample data showing photos and a gallery | The Edit Event list and its search (B1 only opens the tab), a gallery photo's words, a flyer added, replaced and removed, a removal request reaching each inbox, a curator who isn't an administrator, a guide curator, the video and its still on an event and a series, a Vimeo video, and the sample data's video: left out to keep the run short. The old-database warning: it's in the server's log, and needs an old database |
+| GD2 6.3 | G1: a venue's profile, live. G2: closed, with its note, in the graveyard. G3 and G4: a draft hidden, then published | Scene tags, a link, and the joined answer with its freshness fields: left out to keep the run short |
+| GD3 4.3 | B2: an open venue's page. G1 to G4: a profile and a page made by hand, then the graveyard and the article. G5: the 18+ question shows | The offline demo, scenes, organizations by kind, a neighborhood, a closed venue's own page, and the 18+ question's two answers (yes letting the visitor in, no turning them away): left out to keep the run short. The **Verified** month from a `verify-listing` run: G4's comes from **Mark verified now** instead |
 
 Those nine items stay open in their own docs for what the third column names.
 

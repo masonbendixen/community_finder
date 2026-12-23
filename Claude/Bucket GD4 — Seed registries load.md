@@ -311,7 +311,7 @@ Each failure names the page, the rule and the line. All failures are reported, n
 - [x] Section, `adult`, tier and scene tags equal the row's. *As built:* each is compared only when the row gives it.
 - [x] Word count is within range. Headings, link addresses and front matter aren't counted. *As built:* as planned. A profile's words are `crowd_vibe` and `closure_note` together.
 - [x] Every heading in `headings` is there, in that order. Every `must_say` is in the body; no `must_not_say` is (both ignore case and match whole words). *As built:* as planned.
-- [x] Every `must_link` is linked; no `must_not_link` is. *As built:* as planned. An address with no path means any page of that site; `must_not_link` also covers everything under the address.
+- [x] Every `must_link` is linked; no `must_not_link` is. *As built:* as planned. An address with no path means any page of that site; `must_not_link` also covers everything under the address, and one that names a page that isn't there is an error.
 - [x] No image, no raw HTML, and every outside link starts with `https://` or `http://`. *As built:* as planned. Links must be written inline, since a separate address line would hide which paragraph links where.
 - [x] These words fail unless `allow_words` lists them: newest, recently, currently, best, notorious, vibrant, "hidden gem", "must-visit", iconic. *As built:* as planned; the title counts, and so do profiles.
 - [x] A paragraph, list item or table row with a dollar amount, a percentage or a clock time has a date (`Month YYYY`, `M/YYYY` or `M/D/YYYY`) in it, in the line that introduces its list, or in its table's heading. *As built:* as planned. The line can be a paragraph or a heading right above the list, or the item it's nested in.
@@ -328,7 +328,7 @@ Each failure names the page, the rule and the line. All failures are reported, n
 - [x] After its errors, `check_registry` prints four lists: **Needs a person** (page, what, who, how), **Re-check first** (page and its `refresh_first`), **Links waiting for a page that now exists** (from `wants_links`), and **Pages with no rules**. None of the four changes its exit code; an error does. *As built:* as planned; an empty list prints "none".
 
 #### 1.15 Tests
-- [x] `content_rules_test.cpp` (`ContentRulesTest`): a passing page, and one failing case for each rule in 1.11 to 1.13, on small pages written in the test. *As built:* as planned, 26 tests, with `content_blocks_test.cpp` for the Markdown and fact reading under them.
+- [x] `content_rules_test.cpp` (`ContentRulesTest`): a passing page, and one failing case for each rule in 1.11 to 1.13, on small pages written in the test. *As built:* as planned, 27 tests, with `content_blocks_test.cpp` for the Markdown and fact reading under them.
 - [x] `content_pages_test.cpp` (`ContentPagesTest.EveryShippedPagePassesItsRules`): runs the checker over the real `data/` folder and prints every failure. With no rules files yet it passes and says it checked 0 pages. *As built:* as planned.
 - [x] `ContentPagesTest.EveryRulesRowHasAPage` and `ContentPagesTest.NoContentLoadsFromTheRulesFolders`. *As built:* as planned.
 

@@ -15,8 +15,8 @@ tags:
 **Needs:** EV1, GD2, GD3 and AD1 (all built) · PL5's slot (its first phase) for every walkthrough.
 
 **Feeds:**
-- milestones **M1** ("GD4a seeded": Phase 2) and **M2** ("GD4b seeded": Phase 2 and Phase 2);
-- the content buckets (GD5–GD10), whose pages load through Phase 2 and link to these rows by slug;
+- milestones **M1** ("GD4a seeded": Phase 2) and **M2** ("GD4b seeded": Phase 2 and Phase 3);
+- the content buckets (GD5–GD10), whose pages load through Phase 1 and link to these rows by slug;
 - EV5 and EV6, which work from the `event_sources` registry.
 
 # Context
@@ -71,7 +71,7 @@ So **nothing is entered from the appendix as-is**. Every row is checked against 
 - **The 18+ flag:** set on adult venues' profiles (Steamworks, Club Z), sex-positive orgs (Pan Eros, per GD2 OQ11 (b)) and the Denny Blaine and Howell places.
 - **Health flag:** true for every service kind except `everyday-service`, and false there.
 
-**The research rule (Phase 2 and Phase 2, and every content bucket)**
+**The research rule (Phase 2 and Phase 3, and every content bucket)**
 1. The build session reads the web. A row is `verified_on` a date only if a **primary source** was read that day and is listed in `sources`: the place's own site or social account, its provider, or its own calendar. An own-site page counts as proof that it's operating when it shows activity from the last 60 days or current hours. For a closure: a news report (CHS, SGN, The Stranger) or the business's own announcement.
 2. Every fact entered (address, URL, meeting cadence, kind) is checked against that source, not the appendix.
 3. What can't be confirmed is left out (`left_out`, with the reason), or entered as `unverified` when it clearly exists but its details can't be confirmed. Both go in the item's hand-over under **Needs a person**.
@@ -148,7 +148,7 @@ A developer editing a row in Manage Data picks a status, kind or cadence from a 
 One command fills a database from files in the repo: listings, event sources, series and links as JSON, and guide pages as Markdown drafts. Another checks the files without a database. A row that's already there is never overwritten. Everything GD4 to GD10 write goes through this, so the file format below is a contract: later phases may add keys, never change one. There is no setting; nothing runs unless someone runs the command.
 
 #### 1.4 Where the files are
-- [ ] `server/communityfinder_server/data/registry/*.json` and `server/communityfinder_server/data/content/{section}/{slug}.md`. Every `.json` in `registry` is read, in name order; a reference may point to a row in another file. The checker and the loader ignore every other folder in `data`, `content_rules` and `content_evidence` included: `slice 3` adds those two and extends the checker to read them. Nothing in them ever reaches a database.
+- [ ] `server/communityfinder_server/data/registry/*.json` and `server/communityfinder_server/data/content/{section}/{slug}.md`. Every `.json` in `registry` is read, in name order; a reference may point to a row in another file. The checker and the loader ignore every other folder in `data`, `content_rules` and `content_evidence` included: slice 3 adds those two and extends the checker to read them. Nothing in them ever reaches a database.
 - [ ] A CMake target, `communityfinder_data`, replaces the `data` folder beside each of `communityfinder_database_helper`, `communityfinder_test_helper` and `communityfinder_tests` on every build, so an edited or deleted file never leaves a stale copy. The three programs depend on it. It is not a post-build step, which would run only when a program relinks.
 - [ ] A made-up fixture, `server/communityfinder_server/test/registry_fixture/good` and `…/bad`, each with its own `registry` and `content` folders, copied the same way beside the test helper and the tests as `registry_fixture`. Every name in it starts "Example". It never ships in a release.
 - [ ] `.gitattributes` pins the data folder's `.json` and `.md` files to LF, and the reader accepts CRLF and a UTF-8 byte order mark. A body is stored with LF.
@@ -232,7 +232,7 @@ One command fills a database from files in the repo: listings, event sources, se
 
 #### 1.7 The checker
 - [ ] New `business_logic/registry/`: `registry_files.h/.cpp` (reads a folder into plain structs), `registry_checker.h/.cpp` (`CheckRegistry(files, vocabulary, databaseInfo, today) → std::vector<RegistryProblem>`), `front_matter.h/.cpp`, `registry_loader.h/.cpp`. None needs a database but the loader.
-- [ ] It is built to be extended: `slice 3` adds page rules beside it, in the same list of problems, and its four lists after them. It reports **every** problem, not the first, one per line: `registry/venues.json venues[3] example-tavern: neighborhood "cap-hill" isn't a neighborhood slug`. A page's line is `content/freeze/x.md:7: …`.
+- [ ] It is built to be extended: slice 3 adds page rules beside it, in the same list of problems, and its four lists after them. It reports **every** problem, not the first, one per line: `registry/venues.json venues[3] example-tavern: neighborhood "cap-hill" isn't a neighborhood slug`. A page's line is `content/freeze/x.md:7: …`.
 - [ ] It checks the shape in 1.5 and 1.6, and:
   - every fixed-list value against `DbSchema::FixedLists` (slice 1), so it can't disagree with the database;
   - vocabulary slugs against the seeded lists, which move from `create_app_tables.cpp`'s private arrays to a function both use, `SeededVocabulary()`;
@@ -297,15 +297,15 @@ One command fills a database from files in the repo: listings, event sources, se
 - [ ] Test helper tests: both commands are registered, `load_registry --folder` fills the test database, and a bad folder returns 1.
 
 #### Slice 3 — The page checker
-`check_registry` (from `slice 2`) already refuses a page with bad front matter, a missing source or a dead link. This phase makes it also check what a page must contain and that its facts are backed by an excerpt, so a content phase can be tested by a program. **It runs before Phase 1**, and before any phase of GD6, GD7, GD9 or GD10. Pages with no rules row still load and pass; the checker lists them.
+`check_registry` (from slice 2) already refuses a page with bad front matter, a missing source or a dead link. This slice makes it also check what a page must contain and that its facts are backed by an excerpt, so a content phase can be tested by a program. **It runs before GD5 Phase 1**, and before any phase of GD6, GD7, GD9 or GD10. Pages with no rules row still load and pass; the checker lists them.
 
 #### 1.11 The two files
-- [ ] `content_rules/<item>.json`, one file per phase so two items never edit the same one. `pages` rows: `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `words` (`min`, `max`), `headings`, `must_say`, `must_not_say`, `must_link`, `must_not_link`, `wants_links`, `allow_words`, `not_a_bar` (used by Phase 1), `refresh_first` (what to re-check first). `profiles` rows: `slug`, `words`, `short_because`, `must_say`, `must_not_say`. Only `slug` and `words` are required.
+- [ ] `content_rules/<item>.json`, one file per phase so two items never edit the same one. `pages` rows: `slug`, `section`, `adult`, `volatility_tier`, `scene_tags`, `words` (`min`, `max`), `headings`, `must_say`, `must_not_say`, `must_link`, `must_not_link`, `wants_links`, `allow_words`, `not_a_bar` (used by GD5 Phase 1), `refresh_first` (what to re-check first). `profiles` rows: `slug`, `words`, `short_because`, `must_say`, `must_not_say`. Only `slug` and `words` are required.
 - [ ] `content_evidence/<slug>.json`, and `venue-<slug>.json` for a profile: `claims` (`text`, `source`, `read_on`, `excerpt`) and `needs_a_person` (`what`, `who`, `how`).
 - [ ] An unknown field, a wrong type or invalid JSON is an error naming the file and the field.
 - [ ] `load_registry` ignores both folders: nothing in them reaches a database.
 
-#### 1.12 The rules (`content_rules.{h,cpp}`, beside `slice 2`'s checker)
+#### 1.12 The rules (`content_rules.{h,cpp}`, beside slice 2's checker)
 Each failure names the page, the rule and the line. All failures are reported, not only the first.
 - [ ] A rules row whose page or profile doesn't exist fails.
 - [ ] Section, `adult`, tier and scene tags equal the row's.
@@ -722,7 +722,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
   - Expect: Event sources: 0 added.
 **Part G: the three series**
 - G1. Open `/events/series`.
-  - Expect: Each series this phase entered is listed with its cadence.
+  - Expect: Each series this slice entered is listed with its cadence.
 **Part H: at phone size (390×844)**
 - H1. Open `/admin/edit/event-sources`.
   - Expect: The names and kinds fit with no sideways scrolling.
@@ -779,7 +779,7 @@ Build the slices in this order, and commit each once its own tests pass:
 3. Recovery, faith, social, Eastside and Pride organizations
 
 #### Slice 1 — Organizations and places
-About 57 organizations people can join (leagues, arts, community and support, and the parenting, faith and 40+ groups GD9 names) and five places. After it loads, `/guide/orgs` answers "what can I join?" for sports and the arts. Recovery, professional, most social, Eastside and Pride groups are Phase 8.
+About 57 organizations people can join (leagues, arts, community and support, and the parenting, faith and 40+ groups GD9 names) and five places. After it loads, `/guide/orgs` answers "what can I join?" for sports and the arts. Recovery, professional, most social, Eastside and Pride groups are slice 3.
 
 #### 3.1 The research and the file
 - [ ] Every row below is in `data/registry/organizations.json`, under `organizations`, or in that file's `left_out` with its reason. The slugs are fixed: if a place has a new name, keep the slug here and use the new `name`.
@@ -866,7 +866,7 @@ About 57 organizations people can join (leagues, arts, community and support, an
 - [ ] `RegistryDataTest.SeattleCounselingServiceIsClosed`: it is entered, `closed`, with a closure note.
 
 #### Slice 2 — Services and scene links
-The health and care directory, 21 listings, and the links that say where each scene talks. After it loads, `/guide/services` is real and each scene page can show **Where this scene talks**. Venues' and organizations' own links come with their rows in slice 1 and Phase 2 and 8.
+The health and care directory, 21 listings, and the links that say where each scene talks. After it loads, `/guide/services` is real and each scene page can show **Where this scene talks**. Venues' and organizations' own links come with their rows in slices 1 and 3 and Phase 2.
 
 #### 3.8 The research and the file
 - [ ] Every row below is in `data/registry/services.json`, under `services`, or in that file's `left_out` with its reason. The slugs are fixed: if a place has a new name, keep the slug here and use the new `name`.
@@ -1056,14 +1056,14 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 2. **Read each hand-over's "Needs a person" list.** These are the rows a web page couldn't settle: a phone call, a visit, or someone you know. Correct them at `/admin/edit/…` (**Mark verified now**), and tell the next session so the file gets the fix too.
 3. **Read the venue profiles before you load them on the live site** (`data/registry/venues.json`, listed in Phase 2's hand-over). Venue profiles, like every listing, have no draft state, so a load puts them on the site at once. Say what you'd change about any bar you know at sign-off. On the live site, do this after `PL2`'s first deploy, and never load sample data there.
 4. **Enter Knotty Yoga when it opens to the public**, by the same rules as everyone else (OQ7).
-5. **When the last phase is loaded on the live site**, tick the outline's rows "GD4a done" (Phase 2) and "GD4b done" (Phase 2 and Phase 2).
+5. **When the last phase is loaded on the live site**, tick the outline's rows "GD4a done" (Phase 2) and "GD4b done" (Phase 2 and Phase 3).
 
 # Open Questions
 
 *(None is waiting on you. Each was unanswered, so its recommendation is taken as the decision, 12/22/2026. Write under any of them to overrule it.)*
 
 1. **Type it all in by hand, or load it from files?** The outline says "via admin CRUD," which works, but this is roughly 250 rows, and the editor is one form per row. The alternative is a small loader: the rows live in JSON files in the repo, the database helper adds any whose slug isn't there yet, and nothing existing is ever overwritten. Its upsides: entries get reviewed like code, a fresh database can be refilled in seconds, and several batches can be prepared at once without stepping on each other. Its downsides: a day of code, and two places a row could be edited. The fix for that is "files for the first load, the admin editor after that." *Rec: build the loader. Hand entry stays fine for one-off additions.*
-	- **Decided by default (12/22/2026):** as recommended. It's Phase 2, and it carries the content buckets' pages too.
+	- **Decided by default (12/22/2026):** as recommended. It's Phase 1, and it carries the content buckets' pages too.
 2. **Who enters venue rows?** `venues` is Stream A's table, but every guide venue needs a venue row plus a profile, and the editor shows them together. *Rec: Stream B enters venues together with their profiles. Stream A's sources then pick from the list. Contract 2 is about who edits which code files, not who types data.*
 	- **Decided by default (12/22/2026):** a venue and its profile are one row in the file (Phase 2), and sources and series come after.
 3. **Seed the recurring-series skeleton now?** The outline's GD4a mentions only the ~40 sources. But scene pages and the series index are empty until series exist, and Appendix C already lists about 35 regular nights. *Rec: yes. Each series is verified like any listing, so the stale ones get dropped, not entered.*

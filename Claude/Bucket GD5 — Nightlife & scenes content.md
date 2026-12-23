@@ -164,7 +164,7 @@ Every venue in the guide says whose crowd it is, when to go and what to know fir
 #### 1.3 Files and checks
 - [ ] `content_rules/gd5-1.json` holds a `profiles` row for each venue above, with its word range. Neighbours' and Great American Casino's old domains are in `must_not_say` (both were taken over by gambling sites).
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### Slice 2 — Scene intros
@@ -216,7 +216,7 @@ Each of the eleven scenes opens with a real introduction above its lists: what t
 - [ ] `leather` has the 18+ paragraph and no other 18+ link. The three link-out pages name every curator listed for them above, each as a link.
 - [ ] `wants_links`: `jock` → `/guide/pages/onramp-sporty`; `sober` → `/guide/pages/onramp-sober` and `/guide/pages/new-to-sober`; `elders` → `/guide/pages/onramp-40-plus`. Each is a link already if its page exists.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### Slice 3 — Nightlife articles and "where this scene talks"
@@ -255,7 +255,7 @@ Four articles: which bar is for which crowd, drag, a first night out on Capitol 
 - [ ] `first-night-out-capitol-hill` states the last train as a dated fact from Sound Transit's own page, or leaves the time out.
 - [ ] `wants_links`: `first-night-out-capitol-hill` → `/guide/neighborhoods/capitol-hill`.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### 1.11 Walkthrough

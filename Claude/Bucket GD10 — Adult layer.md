@@ -192,7 +192,7 @@ While it's off, or not yet known:
 - [ ] `refresh_first` on both beach pages: "Parks notices and the appeal, every month".
 - [ ] `wants_links`: `adult-etiquette-safety-law` → `/guide/pages/start-prep-seattle`, `/guide/pages/doxypep-seattle`, `/guide/pages/sti-testing-seattle`; `adult-seattle` → `/guide/pages/bathhouses-seattle`, `/guide/pages/leather-kink-seattle`, `/guide/pages/new-to-sexual-exploration`, `/guide/pages/new-to-kink`.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### Slice 2 — Bathhouses, orgs, leather and kink
@@ -243,7 +243,7 @@ The two bathhouses get factual profiles and an article for a first visit. Naturi
 - [ ] A test asserts that no page or listing marked `adult` has a photo in the registry.
 - [ ] The hub now links both articles.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### 1.11 Walkthrough

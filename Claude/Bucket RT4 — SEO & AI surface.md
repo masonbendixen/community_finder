@@ -10,7 +10,7 @@ tags:
 
 # Bucket RT4 — SEO & AI surface
 
-**Track:** RT — Reach & trust · **Size:** M · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1) and 2. **Feeds:** launch (outline M3), RT3 (its archive joins the sitemap), PL2 (which turns the page route on in production).
+**Track:** RT — Reach & trust · **Size:** M · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3). **Feeds:** launch (outline M3), RT3 (its archive joins the sitemap), PL2 (which turns the page route on in production).
 
 # Context
 
@@ -24,7 +24,7 @@ honuware already has most of the server's half: it can fill in each page's title
 - **Built already here:** events and series set their own title, preview tags and event data in the browser. Guide pages set only a title.
 - **Missing in honuware:** a canonical link, `noindex`, structured data, site-verification tags, a "not found" answer, and rules for one crawler at a time.
 - **Already done, though the outline lists it:** the offline demo data left the production build in CM3 on 11/18.
-- **Left:** four phases. **Build Phase 4 first:** it's the honuware half of Phase 1, and it's numbered last so other docs' references stay right.
+- **Left:** four phases. **Build PL5 Phase 2 first:** it's the honuware half of Phase 1, and it's numbered last so other docs' references stay right.
 - **Waits on Mason:** the search consoles, after launch. See [[#Your steps]].
 
 # Scope
@@ -120,7 +120,7 @@ Every public page tells search engines, link previews and assistants what it is.
 - [ ] The offline demo answers `page_head` from its mock.
 
 #### Slice 2 — A smaller first download
-The site opens faster, most of all on a phone. The first download was 922,947 bytes before compression in the production build of 12/7, against a 500 kB warning that has been ignored since October. This phase gets it to 800 kB or less and makes going over that a failed build. Nothing a person can do changes.
+The site opens faster, most of all on a phone. The first download was 922,947 bytes before compression in the production build of 12/7, against a 500 kB warning that has been ignored since October. This slice gets it to 800 kB or less and makes going over that a failed build. Nothing a person can do changes.
 
 #### 1.7 Measure
 - [ ] `ui/tools/bundle/report.mjs` reads the build's stats file and prints the initial total, each initial file, and the ten largest packages inside them. The hand-over has its output before and after.
@@ -134,7 +134,7 @@ The site opens faster, most of all on a phone. The first download was 922,947 by
 - [ ] If the total is still over 800 kB, the report names what's left and why it can't move. The phase isn't done until the total is under.
 
 #### 1.9 Keep it
-- [ ] `angular.json`'s production budget for the initial download: error at 800 kB, warning at 25 kB above what this phase reached (or 800 kB if that's lower). A production build has no budget warning.
+- [ ] `angular.json`'s production budget for the initial download: error at 800 kB, warning at 25 kB above what this slice reached (or 800 kB if that's lower). A production build has no budget warning.
 - [ ] `ui/tools/bundle/check-production.mjs` fails if a production build holds demo code. It looks for the demo sign-in's and the mocks' own strings, and `npm run test:tools` runs its tests against a small good and a small bad folder.
 - [ ] `ui/tools/bundle/check-production.mjs` also fails if one of 1.8's banned packages is in an initial file.
 
@@ -150,7 +150,7 @@ A link to the site shows a picture wherever it's shared. A page with its own pho
 - [ ] `PageContent::ShareImageFor`, used by the page tags: the page's own public photo at 1200×630 through `/api/get_scaled_photo/<table>/<id>/1200/630`, then the event's series' photo, then its venue's, then the card for its kind.
 - [ ] Check what that address gives for a tall photo and for one smaller than 1200×630. If it distorts either, use the card instead, and test the rule.
 - [ ] A photo is used only if a signed-out visitor could already see it. A photo that was taken down stops being used at once. An 18+ page gets none, and an 18+ venue's photo is never borrowed for an event.
-- [ ] The head gains `og:image:width`, `og:image:height` and `og:image:alt`. The alt text is the photo's own when it has one, otherwise the card's words. If Phase 4 didn't include those three tags, leave them out and say so.
+- [ ] The head gains `og:image:width`, `og:image:height` and `og:image:alt`. The alt text is the photo's own when it has one, otherwise the card's words. If PL5 Phase 2 didn't include those three tags, leave them out and say so.
 - [ ] Setting `share_image_url` (default blank): an administrator's own picture in place of the `site` card. It's on the **Search and AI** card, and must start with `https://` or `/api/site_asset/`.
 - [ ] Tests `ShareImageTest`: each step of the order; a removed photo; an 18+ page, venue and series; the setting; a bad setting value.
 

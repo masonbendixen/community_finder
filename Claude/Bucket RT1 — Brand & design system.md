@@ -10,7 +10,7 @@ tags:
 
 # Bucket RT1 — Brand & design system
 
-**Track:** RT — Reach & trust · **Size:** L · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1 and Phase 2), and one npm release (see [[#Your steps]]). **Feeds:** RT2, RT3 and RT4 (they use the look), PL2 (needs a brand to launch with).
+**Track:** RT — Reach & trust · **Size:** L · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3), and one npm release (see [[#Your steps]]). **Feeds:** RT2, RT3 and RT4 (they use the look), PL2 (needs a brand to launch with).
 
 # Context
 
@@ -25,7 +25,7 @@ This bucket moves the browser half into `@honuware/ui`, turns it on here, and se
 - **Built already, at the honuware pin `6a252e5`:** the token list (`site_theme_tokens`), the content list (`site_content_slots`), `site_fonts` and `site_assets`, `/api/site_info`, and the endpoints under `/api/manage/site_theme` and `/api/manage/site_fonts`.
 - **Not built:** any browser theming in `@honuware/ui`; the look itself; the home page and shell in that look; accessibility checks.
 - **Left:** four phases. Phase 1 can start now.
-- **Waits on Mason:** the `v0.9.0` tag between Phases 1 and 2, and a look at the result after Phase 2. See [[#Your steps]].
+- **Waits on Mason:** the `v0.9.0` tag between Phase 1 and Phase 2, and a look at the result after Phase 2. See [[#Your steps]].
 
 # Scope
 
@@ -210,7 +210,7 @@ Build the slices in this order, and commit each once its own tests pass:
 3. The restyle, page by page
 
 #### Slice 1 — CommunityFinder takes the theme
-An administrator opens **Site look** or **Fonts** from the admin dashboard, changes a color, a font or the home page's words, and the site shows it at once. The look can be saved as a folder and loaded again. The site looks the same as before until someone changes a value. This phase needs `@honuware/ui` 0.9.0 on npm. A session can't put it there, so queue this only after the tag in [[#Your steps]].
+An administrator opens **Site look** or **Fonts** from the admin dashboard, changes a color, a font or the home page's words, and the site shows it at once. The look can be saved as a folder and loaded again. The site looks the same as before until someone changes a value. This slice needs `@honuware/ui` 0.9.0 on npm. A session can't put it there, so queue this only after the tag in [[#Your steps]].
 
 #### 2.1 The library
 - [ ] First, `npm view @honuware/ui@0.9.0 version` answers `0.9.0`. If it doesn't, stop and say the tag is missing. Don't use a local tarball.

@@ -10,7 +10,7 @@ tags:
 
 # Bucket RT2 — Trust & legal pages
 
-**Track:** RT — Reach & trust · **Size:** M–L · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1) and 2. **Feeds:** launch (outline M3), CM2, CM4, RT3 and GD10, which all wait on these pages or on the counsel review.
+**Track:** RT — Reach & trust · **Size:** M–L · **Stream:** C · **Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3). **Feeds:** launch (outline M3), CM2, CM4, RT3 and GD10, which all wait on these pages or on the counsel review.
 
 # Context
 

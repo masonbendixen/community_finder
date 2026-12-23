@@ -164,7 +164,7 @@ Someone who needs a test, PrEP, a therapist or a doctor finds one page that says
 - [ ] Facts in these pages agree with `GD4 3`'s listings (address, phone, hours). Where they differ, the provider's page read that day wins, the registry row is corrected, and the hand-over says so.
 - [ ] `must_link`: the hub links all eight articles and `/guide/services`; each article links the hub.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### Slice 2 — Everyday services and the refresh calendar
@@ -203,7 +203,7 @@ A page that says plainly how to find a gay-friendly barber, realtor or contracto
 
 - [ ] `gay-friendly-services` must say "members, not reviews" and link GSBA's directory and `/guide/services`. All three have `must_not_say`: "our pick", "top", "highest rated".
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### 1.8 Walkthrough

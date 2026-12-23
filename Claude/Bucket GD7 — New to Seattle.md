@@ -185,7 +185,7 @@ The notes are 7/31 research to check, not text to copy. July and August rent fig
 - [ ] The hub links `/guide/neighborhoods` and every launch rundown at `/guide/neighborhoods/<slug>`.
 - [ ] The hub's `wants_links`: `/guide/pages/first-90-days`, `/guide/pages/getting-around-seattle`, `/guide/pages/moving-because-of-your-state`, `/guide/pages/eastside-honestly`, `/guide/pages/beat-the-freeze`.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### Slice 2 — Relocation articles
@@ -232,7 +232,7 @@ Four articles: your first 90 days, getting around, moving here because of your s
 - [ ] `moving-because-of-your-state` has `must_say` "not legal advice", and `must_link` Ingersoll, Lavender Rights Project and the King County Trans Resource & Referral Guide.
 - [ ] The hub now links all four. `wants_links`: `first-90-days` → `/guide/pages/sexual-health-seattle`, `/guide/pages/sti-testing-seattle`, `/guide/pages/start-prep-seattle`, `/guide/pages/affirming-primary-care-seattle`, `/guide/pages/beat-the-freeze`; `eastside-honestly` → `/guide/pages/onramp-eastside`.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### Slice 3 — The other ten neighborhoods
@@ -281,7 +281,7 @@ The notes are 7/31 research to check.
 
 - [ ] Every row lists the five headings.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### 1.11 Walkthrough
@@ -381,7 +381,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 *(None is waiting on you. Each was unanswered, so its recommendation is taken as the decision, 12/22/2026. Write under any of them to overrule it.)*
 
 1. **How many neighborhoods at launch?** There are 25 neighborhood slugs. Writing all of them well before launch is a lot, and a thin rundown is worse than none. *Rec: launch with the 14 in §2.1–2.2: Seattle's queer-relevant core plus all six Eastside cities, since the Eastside is the differentiator. The second wave follows. The empty pages still list what's there.*
-	- **Decided by default (12/22/2026):** as recommended: the launch set first, which is 15 pages (nine in Seattle and all six Eastside cities; the count of 14 took Ballard and Fremont as one). The other ten are Phase 3.
+	- **Decided by default (12/22/2026):** as recommended: the launch set first, which is 15 pages (nine in Seattle and all six Eastside cities; the count of 14 took Ballard and Fremont as one). The other ten are Phase 1.
 2. **Where rent numbers come from.** Listing aggregators disagree by about ±$300, and rents move. *Rec: two or three named aggregators, shown as a range, dated, refreshed quarterly. Never a single "average rent" number.*
 	- **Decided by default (12/22/2026):** as recommended: two or three named aggregators, a dated range, never a single number.
 3. **Tacoma.** It's a real second scene but out of v1 scope (brainstorm Q5). *Rec: one line in the hub ("Tacoma has its own scene, worth the trip on the Sounder"), and no pages until Tacoma is its own community.*

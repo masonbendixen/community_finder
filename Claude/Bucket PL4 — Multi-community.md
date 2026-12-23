@@ -12,7 +12,7 @@ tags:
 
 **Track:** PL — Platform & ops · **Size:** M · **Owner:** the pipeline
 **State:** **parked.** Its phases go last in line, after everything in every other bucket.
-**Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1 and Phase 1), and [[Bucket PL2 — Deployment]]. **Feeds:** a second community's site.
+**Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3), and [[Bucket PL2 — Deployment]]. **Feeds:** a second community's site.
 
 # Context
 
@@ -69,14 +69,14 @@ One running server answers for two communities, each from its own database, and 
 
 #### 1.1 State shared by mistake
 - [ ] The three process-wide limiters key on the site as well as the visitor: `SharedSignedOutReportLimiter`, `SharedMemberReportLimiter` and `SharedPhotoRemovalRateLimiter`. Today, member 12 of one site would use up member 12's reports on another, and one site's flood would close every site's forms.
-- [ ] The same for any limiter [[Bucket PL3 — Ops hardening]] (slice 1) added.
+- [ ] The same for any limiter [[Bucket PL3 — Ops hardening]] (PL3 Phase 1) added.
 - [ ] Read every `static`, singleton and startup-time value in `server/communityfinder_server/src`. The hand-over lists each one as safe to share, or fixed here. Anything read from settings is read per request, from that request's site.
 - [ ] Every endpoint and job gets its database, secrets and mail from the request. None uses the server's own, or `App::kDatabaseName`. A test fails if an endpoint file names that constant.
 - [ ] Work done after a response, such as queued email, keeps the site it started with.
 
 #### 1.2 Startup
 - [ ] Control mode with `HONUWARE_DB_NAME` set stops the server with a message naming both.
-- [ ] Production checks ([[Bucket PL2 — Deployment]] (slice 1)) run for every active site. One site failing them is logged and isn't served; the others are. No healthy site at all stops the server.
+- [ ] Production checks ([[Bucket PL2 — Deployment]] (PL2 Phase 1)) run for every active site. One site failing them is logged and isn't served; the others are. No healthy site at all stops the server.
 - [ ] Startup logs the mode and how many sites are active, not their names.
 
 #### 1.3 Tests
@@ -129,7 +129,7 @@ One scheduler runs each community's jobs against that community, and picks up a 
 - [ ] In fixed mode the job list is identical to today's.
 
 #### 1.9 Backups
-- [ ] `backup.sh` ([[Bucket PL3 — Ops hardening]] (slice 1)) backs up every active site and the control database, one file each. One failing doesn't stop the rest, and each result is recorded on its own site. If PL3 1 hasn't merged, skip this and say so in the hand-over.
+- [ ] `backup.sh` ([[Bucket PL3 — Ops hardening]] (PL3 Phase 1)) backs up every active site and the control database, one file each. One failing doesn't stop the rest, and each result is recorded on its own site. If PL3 1 hasn't merged, skip this and say so in the hand-over.
 
 #### 1.10 Tests
 - [ ] In `communityfinder_job_catalog_test.cpp`: two sites give twice the jobs, each with its own header; fixed mode's list is unchanged; a suspended site has none; adding a site changes the list; the same sites in another order don't.

@@ -164,7 +164,7 @@ Build the slices in this order, and commit each once its own tests pass:
 2. The other five lanes
 
 #### Slice 1 — "Start where you are" and the first five lanes
-The guide home gets a **New to…** tile. Behind it a hub asks "what just changed for you?" and leads to a page for each answer. This phase writes the hub and five lanes: newly out later in life, new to a big gay community, newly single, new to non-monogamy, and new to being sober. All six load as drafts.
+The guide home gets a **New to…** tile. Behind it a hub asks "what just changed for you?" and leads to a page for each answer. This slice writes the hub and five lanes: newly out later in life, new to a big gay community, newly single, new to non-monogamy, and new to being sober. All six load as drafts.
 
 #### 1.1 The way in (UI)
 - [ ] The guide home's **Sections** gain a **New to…** tile, after **New to Seattle**, linking `/guide/sections/new-to`. It goes to the section and not to the hub, so it works before the hub is published. (Today there is no such tile.)
@@ -175,8 +175,8 @@ The guide home gets a **New to…** tile. Behind it a hub asks "what just change
 #### 1.2 The hub
 - [ ] **The hub page**, tier `annual`:
 	- one line on the idea: everyone here started somewhere;
-	- an entry for each mainstream lane, as a heading or list item: who it's for, then "Read →". The five below now; `slice 2` adds the rest;
-	- the young lane's entry goes **last**, worded for a young reader and pointing to the pointer page (`slice 2` adds it);
+	- an entry for each mainstream lane, as a heading or list item: who it's for, then "Read →". The five below now; slice 2 adds the rest;
+	- the young lane's entry goes **last**, worded for a young reader and pointing to the pointer page (slice 2 adds it);
 	- one plain line: "Two more lanes, sexual exploration and kink, are in the 18+ section →", linking `/guide/sections/adult`. It's a paragraph of its own, so `GD10 1`'s switch can hide it. There are no adult entries on this page (OQ3);
 	- "Just want to meet people? Pick an onramp →" (GD8's chooser) and "New to Seattle? →" (GD7).
 
@@ -215,7 +215,7 @@ Each follows "What a lane page says" above. The times, prices and names here are
 	- **You'll still see:** Seattle Counseling Service (closed 5/6/2022) and the SAGE elder hotline (ended 2023).
 	- **Related:** `new-to-out-later`, `onramp-40-plus`.
 - [ ] **New to non-monogamy** (`new-to-non-monogamy`). Mainstream guide content, handled matter-of-factly: it's common among gay men, nobody here will judge it, and nobody here will push it either.
-	- **Not yet researched:** the 11/1 pass didn't cover this lane, so this phase runs a short research pass first.
+	- **Not yet researched:** the 11/1 pass didn't cover this lane, so this slice runs a short research pass first.
 	- **What it covers:**
 		- the words in plain terms (open, monogamish, poly);
 		- that agreements and talking come first, through link-outs to well-regarded resources picked at drafting rather than our own how-to;
@@ -250,7 +250,7 @@ Each follows "What a lane page says" above. The times, prices and names here are
 - [ ] The rows in "Rows these lanes need" exist in `registry/`, or are listed in the hand-over as unconfirmed.
 - [ ] `wants_links`: the hub → `/guide/onramp` and `/guide/pages/new-to-seattle`; `new-to-gay-community` → `/guide/pages/beat-the-freeze`, `/guide/pages/first-90-days`, `/guide/pages/sexual-health-seattle`; `new-to-out-later` and `new-to-single` → `/guide/pages/onramp-40-plus`; `new-to-sober` → `/guide/pages/onramp-sober`; `new-to-non-monogamy` → `/guide/pages/start-prep-seattle`.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### Slice 2 — The other five lanes
@@ -348,7 +348,7 @@ Newly non-religious, new to gay parenting, the two 18+ lanes (sexual exploration
 - [ ] `new-to-non-religious` names the old Muslim Alliance domain in words only: a test asserts it's never a link.
 - [ ] `wants_links`: `new-to-sexual-exploration` → `/guide/pages/start-prep-seattle`, `/guide/pages/doxypep-seattle`, `/guide/pages/sti-testing-seattle`.
 - [ ] Each page has its evidence file, and the front matter's `sources` lists every address the evidence uses.
-- [ ] Every link resolves. Each page this phase adds is linked from the pages that list it under `wants_links`, and what this phase's own pages still wait for is listed there.
+- [ ] Every link resolves. Each page this slice adds is linked from the pages that list it under `wants_links`, and what this slice's own pages still wait for is listed there.
 - [ ] The hand-over lists every `needs_a_person` entry, grouped by who can answer, one line each.
 
 #### 1.8 Walkthrough

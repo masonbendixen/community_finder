@@ -11,7 +11,7 @@ tags:
 # Bucket PL2 — Deployment
 
 **Track:** PL — Platform & ops · **Size:** M–L · **Owner:** the pipeline for the phases, Mason for the runbook
-**Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1) and 2. **Feeds:** launch; [[Bucket PL3 — Ops hardening]] (Phase 1); [[Bucket PL4 — Multi-community]].
+**Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3). **Feeds:** launch; [[Bucket PL3 — Ops hardening]] (PL3 Phase 1); [[Bucket PL4 — Multi-community]].
 
 # Context
 
@@ -40,9 +40,9 @@ The phases build and prove everything on a local machine, in containers. None of
 - the operator runbook.
 
 **Out:**
-- **`--install_schema`:** [[Bucket PL5 — Pipeline readiness]] (Phase 1) adds it. Phase 1 here gives it a production form.
-- **`--load_registry`:** [[Bucket GD4 — Seed registries load]] (Phase 1) adds it. The image carries its files, and the runbook runs it.
-- **Backups, the restore drill and alerts:** [[Bucket PL3 — Ops hardening]] (Phase 1).
+- **`--install_schema`:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1) adds it. Phase 1 here gives it a production form.
+- **`--load_registry`:** [[Bucket GD4 — Seed registries load]] (GD4 Phase 1) adds it. The image carries its files, and the runbook runs it.
+- **Backups, the restore drill and alerts:** [[Bucket PL3 — Ops hardening]] (PL3 Phase 1).
 - **More than one site:** [[Bucket PL4 — Multi-community]]. This is one server in fixed tenant mode.
 - **Titles, link previews and structured data:** [[Bucket RT4 — SEO & AI surface]].
 - **Deploying from CI.** Releases are run by hand from the scripts. [[Bucket PL1 — CI + branch protection]] only tests.
@@ -105,7 +105,7 @@ Read these first, in `C:\Users\mason\source\repos\knottyyoga`: `server/knottyyog
 	- **builder:** `gcc:14.2.0`, with the same pinned CMake version and SHA-256 as `server/docker/Dockerfile`, Conan 2, and a BuildKit cache mount for Conan's packages;
 	- **runtime:** `debian:bookworm-slim`, with `libgssapi-krb5-2` and `ca-certificates`. It must be the Debian release the builder is based on. Knotty Yoga first used Ubuntu 22.04, and every program died on a missing glibc version.
 - [ ] `package/build_linux_release.sh`, run inside the builder, builds only the three shipped programs, stages them with the libraries they need, strips them, and sets their library path to `$ORIGIN/../lib`.
-- [ ] The image holds `/opt/communityfinder/` with `bin/`, `lib/`, `certs/`, `data/` and `VERSION`. `data/` is the registry and content folder that [[Bucket GD4 — Seed registries load]] (slice 2) reads:
+- [ ] The image holds `/opt/communityfinder/` with `bin/`, `lib/`, `certs/`, `data/` and `VERSION`. `data/` is the registry and content folder that [[Bucket GD4 — Seed registries load]] (GD4 Phase 1) reads:
 	- it sits where the programs look for it by default: beside them, as the CMake build puts it;
 	- if the repo has no `data/` folder yet, the build says so and carries on;
 	- if the folder exists and any file in it is missing from the image, the build fails.
@@ -182,7 +182,7 @@ Development is unchanged: `--install_schema` on its own, `--recreate_database` a
 - [ ] If the setting can't be read because of an error other than a missing database or table, the command is refused too.
 
 #### 1.13 Pages from the server
-- [ ] `main.cpp` sets the page shell from `HONUWARE_SHELL_URL`, as Knotty Yoga's does. Unset, there's no page route. If [[Bucket RT4 — SEO & AI surface]] (slice 2) has merged, this and the next box are already done; check them.
+- [ ] `main.cpp` sets the page shell from `HONUWARE_SHELL_URL`, as Knotty Yoga's does. Unset, there's no page route. If [[Bucket RT4 — SEO & AI surface]] (RT4 Phase 1) has merged, this and the next box are already done; check them.
 - [ ] `ui/src/index.html` has exactly one `<!-- site-head -->` … `<!-- /site-head -->` block in its head, holding the title. `build_ui_release.sh` fails a bundle without exactly one.
 - [ ] Fraunces, Inter and Material Icons are bundled from npm packages. The built files name neither `fonts.googleapis.com` nor `fonts.gstatic.com`. The same weights are used as today, and icons still show as icons. If [[Bucket RT1 — Brand & design system]] has already bundled them, only check this.
 - [ ] `optimization.styles.inlineCritical` is `false` in the production build, because the default writes an inline `onload` handler that the policy blocks.

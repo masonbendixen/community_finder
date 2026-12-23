@@ -11,7 +11,7 @@ tags:
 # Bucket RT3 — Newsletter
 
 **Track:** RT — Reach & trust · **Size:** L · **Owner:** the pipeline builds it; whoever is editor of the week runs it
-**Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1 and Phase 2), and EV7 Phase 1 (the 18+ flag on events) for the weekly issue. **Feeds:** the Mission metric, [[Bucket RT5 — Launch & outreach]], GD5 and GD7 (issues link to their pages).
+**Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1 and PL5 Phase 3), and EV7 Phase 1 (the 18+ flag on events) for the weekly issue. **Feeds:** the Mission metric, [[Bucket RT5 — Launch & outreach]], GD5 and GD7 (issues link to their pages).
 
 # Context
 
@@ -78,7 +78,7 @@ Build the slices in this order, and commit each once its own tests pass:
 3. Approving an issue and sending it
 
 #### Slice 1 — Sign up, confirm, unsubscribe
-A visitor can ask for the weekly email from the home page, the footer or their account, confirm it from their inbox, and leave with one click. Admins see the list and download it. The switch is **Take newsletter signups** on Site settings, off by default. No issue is sent in this phase.
+A visitor can ask for the weekly email from the home page, the footer or their account, confirm it from their inbox, and leave with one click. Admins see the list and download it. The switch is **Take newsletter signups** on Site settings, off by default. No issue is sent in this slice.
 
 #### 1.1 Schema
 - [ ] New table `newsletter_subscribers`:
@@ -164,10 +164,10 @@ A visitor can ask for the weekly email from the home page, the footer or their a
 - [ ] vitest specs: the component open, closed, answered and refused; both token pages; the account card; the settings card; the admin list.
 
 #### Slice 2 — This Week in Gay Seattle, drafted and edited
-Each week the site drafts an issue from the coming week's approved events. A curator reorders it, drops and adds events, writes an intro, previews it and sends themselves a test. **Nothing in this phase can email a subscriber:** approving and sending are Phase 6. The weekly draft's switch is **Draft an issue every week**, off by default. A curator can start a draft by hand at any time.
+Each week the site drafts an issue from the coming week's approved events. A curator reorders it, drops and adds events, writes an intro, previews it and sends themselves a test. **Nothing in this slice can email a subscriber:** approving and sending are slice 3. The weekly draft's switch is **Draft an issue every week**, off by default. A curator can start a draft by hand at any time.
 
 #### 1.6 Schema
-- [ ] `newsletter_issues`: `id`; `slug` (unique: the send date in Seattle, `2027-01-07`); `status`, one of `draft`, `skipped`, `approved`, `sending`, `paused`, `sent`, by a check constraint, default `draft`; `subject`; `intro` (default empty); `send_at_us`; `covers_from_us` and `covers_to_us`; `created_us`, `updated_us`. This phase only ever sets `draft` and `skipped`; the rest are there so Phase 6 needn't change the constraint.
+- [ ] `newsletter_issues`: `id`; `slug` (unique: the send date in Seattle, `2027-01-07`); `status`, one of `draft`, `skipped`, `approved`, `sending`, `paused`, `sent`, by a check constraint, default `draft`; `subject`; `intro` (default empty); `send_at_us`; `covers_from_us` and `covers_to_us`; `created_us`, `updated_us`. This slice only ever sets `draft` and `skipped`; the rest are there so slice 3 needn't change the constraint.
 - [ ] `newsletter_issue_items`: `id`, `issue_id` (foreign key), `event_id` (a plain id, not a foreign key, because honuware's foreign keys cascade and deleting an event would rewrite a sent issue), `position`, and `note` (up to 300 characters). Unique on `(issue_id, event_id)`.
 - [ ] Neither is in the admin tables or the generic reads. One app migration creates both, and running it twice changes nothing.
 
@@ -406,7 +406,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - The weekly draft is off until someone turns it on (setting: Draft an issue every week, default off).
 - The issue is meant for Thursday at 8 AM Seattle time (setting: Send on and Send at, default Thursday 8 AM).
 - 18+ events stay out (setting: Include 18+ events, default off).
-- The test goes through honuware's mail as it is, without the unsubscribe headers, so this phase doesn't wait for PL5 Phase 2 (setting: none, an engineering choice).
+- The test goes through honuware's mail as it is, without the unsubscribe headers, so this slice doesn't wait for PL5 Phase 2 (setting: none, an engineering choice).
 - Sending has its own switch, apart from drafting (setting: Send approved issues, default off).
 - An admin approves (setting: Curators may approve an issue, default off).
 - 400 emails a day fits under a personal Gmail account's limit of 500 (setting: Most emails in 24 hours, default 400).
@@ -420,7 +420,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C4 *(judge, hard)* Slice 1: No address becomes `confirmed` except by its own emailed link or by a signed-in person whose account has that verified address.
 - C5 *(command)* The permission matrix and route census tests pass with the new routes listed: `communityfinder_tests --gtest_filter=*RouteCensus*:*PublicRoutes*` passes
 - C6 *(command)* Slice 2: `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 2.9.
-- C7 *(judge, hard)* Slice 2: Nothing in this phase can email a subscriber. The only email it sends is the test, and only to the signed-in person's own verified address.
+- C7 *(judge, hard)* Slice 2: Nothing in this slice can email a subscriber. The only email it sends is the test, and only to the signed-in person's own verified address.
 - C8 *(judge)* Slice 2: The email has no image, tracking parameter or per-person address except the unsubscribe link.
 - C9 *(command)* Slice 3: `communityfinder_tests --gtest_filter=*Newsletter*` passes. The tests cover everything in 6.8.
 - C10 *(judge, hard)* Slice 3: No path sends one issue twice to a subscriber: not a crash at any point, two servers or two runs at once, a retry, a resume, or approving again. The claim is committed before the email is handed to the mail server.
@@ -496,7 +496,7 @@ Anyone can read the issues that have gone out, at `/newsletter`, and sign up fro
 
 #### 2.9 Search engines
 - [ ] Both pages set their title, description and canonical address with `PageMeta`. An issue's description is the start of its intro, or its dates when there's no intro.
-- [ ] If the app already registers its sitemap and page heads with honuware (`Branding::RegisterSiteIndex` and `RegisterPageTagsLookup`, RT4 Phase 1), `/newsletter` and each issue in the archive are added to both. Hidden issues and a switched-off archive are in neither. If RT4 Phase 1 hasn't merged, this phase registers nothing, and the hand-over says the archive still has to be added there.
+- [ ] If the app already registers its sitemap and page heads with honuware (`Branding::RegisterSiteIndex` and `RegisterPageTagsLookup`, RT4 Phase 1), `/newsletter` and each issue in the archive are added to both. Hidden issues and a switched-off archive are in neither. If RT4 Phase 1 hasn't merged, this slice registers nothing, and the hand-over says the archive still has to be added there.
 
 #### 2.10 Walkthrough
 One recorded run, slice by slice. Go on with the same database, unless a slice's first line asks for a blank one.

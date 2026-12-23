@@ -26,7 +26,7 @@ Implements [[Initial Project Implementation Outline]] Phase 0.4 / bucket PL1 and
 # Status
 
 - **Built:** nothing yet; the repo has no `.github` folder (checked 12/22).
-- **Changed since August:** the pipeline merges and pushes `master` itself after Mason's sign-off, and honuware's own CI moved to nightly runs. Both are folded into Phase 1 and Your steps, which win over anything older in this doc.
+- **Changed since August:** the pipeline merges and pushes `master` itself after Mason's sign-off, and honuware's own CI moved to nightly runs. Both are folded into PL2 Phase 1 and Your steps, which win over anything older in this doc.
 - **Stale numbers:** the floor is 2845 now (2940 tests on 12/14), not about 1500.
 - **Waits on Mason:** three short steps after PL2 Phase 1 merges.
 

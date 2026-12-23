@@ -495,9 +495,9 @@ The sources disagree on some prices, and several are vendor or aggregator blogs.
 
 # Implementation plan
 
-Four phases. Phase 1 and Phase 1 each build on Phase 1 and not on each other. All of it is built and walked with a stand-in model and stand-in pages: no API key, no internet and no cost.
+Four phases. Phase 1 and Phase 2 each build on Phase 1 and not on each other. All of it is built and walked with a stand-in model and stand-in pages: no API key, no internet and no cost.
 
-*Older notes cite the numbered sections this plan replaced: §1 (H16) is no longer needed; §2–§9 are spread over Phases 1 and 2; §10 and the manual loop of §11 are "Your steps".*
+*Older notes cite the numbered sections this plan replaced: §1 (H16) is no longer needed; §2–§9 are spread over Phase 1; §10 and the manual loop of §11 are "Your steps".*
 
 ### Phase 1 — The scanner, its review queue, and checking listings
 
@@ -563,7 +563,7 @@ A separate program reads the event pages that have no feed, has a small Claude m
 
 #### 1.5 The worker (`src/scanner/`)
 - [ ] A library, `communityfinder_scanner_lib`, that never links the database. It links EV6's fetch library, honuware's foundation and `honuware_scheduler`, and is registered in `honuware_layering.cmake`.
-- [ ] `ModelClient`, an interface: system text, page text, a JSON schema, the model and effort in; the reply's text, stop reason and token counts out. Two backends in this phase:
+- [ ] `ModelClient`, an interface: system text, page text, a JSON schema, the model and effort in; the reply's text, stop reason and token counts out. Two backends in this slice:
 	- `ClaudeModelClient`, over honuware's `Http::HttpClient` (pin-downs 5 and 6);
 	- `StandInModelClient`: replies compiled into the program, chosen by the page's address. It costs nothing, reports made-up token counts, and refuses to start when the site is in production mode.
 - [ ] The price table, in one file with the date it was checked: `claude-haiku-5-5`, `claude-sonnet-5-6` and `claude-opus-5-6`. An unknown model is refused, since its cost can't be counted.

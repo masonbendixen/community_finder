@@ -792,7 +792,7 @@ This is milestone M5's go/no-go. **None of it blocks the build. All of it comes 
 			- CM1's queue in use;
 			- mail set up (§1.5).
 
-			Phase 1 opens comments, member posting and looking-for-group, under the full §1 (groups and hours). Most of the build is phase 1: tables, membership, posts, reactions, email, the digest and admin. Phase 1 is mainly comments, member posting and LFG.
+			Phase 2 opens comments, member posting and looking-for-group, under the full §1 (groups and hours). Most of the build is phase 1: tables, membership, posts, reactions, email, the digest and admin. Phase 2 is mainly comments, member posting and LFG.
 	- *Alternative:* the third kind, but in one phase, behind the full §1 gate.
 	- *Alternative:* not now. Stewards-only announcement crews already cover a league's news, and posters can come later.
 	- **What the build does meanwhile (12/22):** the recommendation, as a choice on each crew. All three kinds are built, and **Crews** on Site settings has **Bulletins only** between **Off** and **All crews**. So "two phases", "one phase" and "not now" are all just which position you pick, and when.

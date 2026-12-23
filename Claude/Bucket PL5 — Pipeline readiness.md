@@ -142,7 +142,7 @@ An app on honuware can give a page a canonical link, keep it out of search, answ
 - [ ] The comments in the headers say what an app registers, with a short example.
 
 #### Slice 2 — Email headers and safe retries in honuware
-An app can add its own headers to an email, such as `List-Unsubscribe`, and can tell "nothing was sent" from "it may have been sent". Existing emails don't change. Phase 1 needs this, so build it early.
+An app can add its own headers to an email, such as `List-Unsubscribe`, and can tell "nothing was sent" from "it may have been sent". Existing emails don't change. RT3 Phase 1 needs this, so build it early.
 
 #### 2.4 Headers
 - [ ] `MailMessage::AddHeader(name, value)` and `GetHeaders()`, in order. The test helper's `operator==` compares them.
@@ -160,7 +160,7 @@ An app can add its own headers to an email, such as `List-Unsubscribe`, and can 
 - [ ] `util/mail/CLAUDE.md` explains the headers, the new error, and that only `MailNotSentError` is safe to retry.
 
 #### Slice 3 — Uploads and videos under the production policy
-In production mode honuware sends a content-security-policy that blocks two things CommunityFinder has. It blocks every JPEG or PNG upload: `@honuware/ui`'s `prepare-image-for-upload.ts` loads the chosen file through a `blob:` address, and `img-src` allows only `'self' data:`. It also blocks the video players, since an app can only add sources by claiming to be a payment processor. This phase fixes both in the library. Knotty Yoga gets the upload fix too.
+In production mode honuware sends a content-security-policy that blocks two things CommunityFinder has. It blocks every JPEG or PNG upload: `@honuware/ui`'s `prepare-image-for-upload.ts` loads the chosen file through a `blob:` address, and `img-src` allows only `'self' data:`. It also blocks the video players, since an app can only add sources by claiming to be a payment processor. This slice fixes both in the library. Knotty Yoga gets the upload fix too.
 
 #### 2.7 The policy
 - [ ] `img-src` becomes `'self' data: blob:`, both with and without a payment processor. The comment says why: `blob:` images are made by the page itself from a file the person picked.
@@ -200,9 +200,9 @@ Today a member or curator who uploads a photo never sees it in the header, and e
 
 #### 2.13 Walkthrough
 Nothing to see: no slice changes a page here.
-- Slice 1: honuware has no site of its own. Phase 1 walks this in CommunityFinder.
-- Slice 2: this is a library change with no page. Phase 1's walkthrough sends the first email that uses it.
-- Slice 3: honuware has no pages of its own. Phase 1 proves both in a browser.
+- Slice 1: honuware has no site of its own. RT4 Phase 1 walks this in CommunityFinder.
+- Slice 2: this is a library change with no page. RT3 Phase 1's walkthrough sends the first email that uses it.
+- Slice 3: honuware has no pages of its own. PL2 Phase 1 proves both in a browser.
 - Slice 4: honuware has no pages of its own, and a person registering normally sees no change.
 - Slice 5: the change is in the library, which has no pages. CommunityFinder's next pin shows it.
 
@@ -251,7 +251,7 @@ CommunityFinder builds on honuware's current `master` and `@honuware/ui` 0.8.0. 
 #### 3.1 The pin
 - [ ] `GIT_TAG` in `server/communityfinder_server/CMakeLists.txt` names the newest commit on honuware's `master` when the item is built, and no older than `29ad0cc`. The build is against the pin, not a local checkout.
 - [ ] Fix whatever the 58 or more commits break. A test expecting an old answer changes only if honuware's own commit says that answer changed; the hand-over lists each one.
-- [ ] If the honuware half of [[Bucket AD1 — Curator tools, Manage Data for developers]] (slice 1) has merged, the pin includes it.
+- [ ] If the honuware half of [[Bucket AD1 — Curator tools, Manage Data for developers]] (PL5 Phase 2) has merged, the pin includes it.
 - [ ] Raise the floor in `server/docker/build_and_test.sh` to the new count less 10, with the usual dated comment line.
 
 #### 3.2 What the new version needs from the app

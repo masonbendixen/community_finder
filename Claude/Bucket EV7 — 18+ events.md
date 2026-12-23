@@ -287,7 +287,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 
 # Open Questions
 
-None. The one EV6 left for this bucket, whether a saved setting reverses GD3 OQ1, is settled in pin-down 1 from Mason's own answer. If you read it differently, say so there: Phase 1 is right either way, and only Phase 2 would change.
+None. The one EV6 left for this bucket, whether a saved setting reverses GD3 OQ1, is settled in pin-down 1 from Mason's own answer. If you read it differently, say so there: Phase 1 is right either way, and only Phase 1 would change.
 
 # Change Log
 

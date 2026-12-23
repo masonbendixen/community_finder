@@ -11,7 +11,7 @@ tags:
 # Bucket PL3 — Ops hardening
 
 **Track:** PL — Platform & ops · **Size:** M · **Owner:** the pipeline
-**Needs:** [[Bucket PL5 — Pipeline readiness]] (Phase 1). Phase 1 also needs [[Bucket PL2 — Deployment]] (Phase 1). **Feeds:** launch.
+**Needs:** [[Bucket PL5 — Pipeline readiness]] (PL5 Phase 1). Phase 1 also needs [[Bucket PL2 — Deployment]] (PL2 Phase 1). **Feeds:** launch.
 
 # Context
 
@@ -45,7 +45,7 @@ Much of it exists already, in honuware or from CM1 and EV4. The phases fill the 
 - **A web application firewall.** CloudFront's free plan includes a basic one.
 - **Any analytics service,** cookie or unique-visitor count.
 - **Setting up AWS:** [[Bucket PL2 — Deployment]]'s Your steps.
-- **The privacy page's text:** [[Bucket RT2 — Trust & legal pages]]. The words Phase 2 needs are in pin-down 4.
+- **The privacy page's text:** [[Bucket RT2 — Trust & legal pages]]. The words Phase 1 needs are in pin-down 4.
 
 # Design pin-downs
 

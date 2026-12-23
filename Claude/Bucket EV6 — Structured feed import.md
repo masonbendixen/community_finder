@@ -327,7 +327,7 @@ The honuware half, ledger item **H14**, merged on 12/17 as `72a16c9` (PR #1). Co
 
 Three phases. Phase 1 each need only Phase 1, so they can run side by side.
 
-*Older notes in this doc and in EV5 cite the numbered sections this plan replaced: §1 is "Already built"; §2, §3, §4.1, §4.5–4.9, §5.2 and §7 are Phase 1; §4.10, §5.1, §5.4 and §6 are Phase 2; §4.2–4.4 are Phase 3, except the Squarespace reader (Phase 1); §8 and the live parts of §9 are "Your steps" and `GD4 2`.*
+*Older notes in this doc and in EV5 cite the numbered sections this plan replaced: §1 is "Already built"; §2, §3, §4.1, §4.5–4.9, §5.2 and §7 are Phase 1; §4.10, §5.1, §5.4 and §6 are Phase 1; §4.2–4.4 are Phase 1, except the Squarespace reader (Phase 1); §8 and the live parts of §9 are "Your steps" and `GD4 2`.*
 
 ### Phase 1 — Structured feed import
 
@@ -602,7 +602,7 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - Stand-in feeds are answered inside the program for `.stand-in.test` addresses, and only off production. The private-address guard is never loosened, even for a test (setting: production_mode_on, an existing setting).
 - "Trust this source" is off for every source (setting: `event_sources.auto_approve`, default off; EV6 OQ3).
 - One page per source shows its runs. There's no separate runs table to browse until slice 2 (setting: none, an engineering choice).
-- Formats read from event pages wait for slice 3, so this phase fits one session (setting: none, an engineering choice).
+- Formats read from event pages wait for slice 3, so this slice fits one session (setting: none, an engineering choice).
 - Automatic reading is off until someone turns it on, so loading a list of sources never starts fetching other people's sites by itself (setting: `feed_import_enabled`, default off).
 - Each feed is read daily (setting: `feed_import_interval_hours`, default 24; EV6 OQ11).
 - Run history is kept half a year (setting: `scan_runs_keep_days`, default 180).

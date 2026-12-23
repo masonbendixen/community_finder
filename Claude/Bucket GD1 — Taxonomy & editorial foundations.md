@@ -176,24 +176,26 @@ Field-by-field render contracts so GD2 payloads and GD3 components agree. Every 
 *(No code — checkboxes are review/lock steps. Edit the sections inline, then check.)*
 
 ### 1. Vocabularies
-- [ ] 1.1 Category list (§1) reviewed + locked (seed of 12 per Q4a; candidates list agreed as admin-add-later)
-- [ ] 1.2 Scene-tag list (§2) reviewed + locked — incl. the `coverage` posture column and the three `link_out` tags (OQ2/OQ3)
-- [ ] 1.3 Neighborhood list (§3) reviewed + locked — incl. accepting the draft-time addition of the `neighborhoods` vocabulary itself (OQ1)
+
+*(12/22/2026: this list is closed because the work moved past it. EV1, GD2 and GD3 are built from these lists, so the ticked ones are locked in fact; the unticked ones say what is and isn't on record. Changing one now is an ordinary edit: the vocabularies are admin-editable.)*
+- [x] 1.1 Category list (§1) reviewed + locked (seed of 12 per Q4a; candidates list agreed as admin-add-later)
+- [x] 1.2 Scene-tag list (§2) reviewed + locked — incl. the `coverage` posture column and the three `link_out` tags (OQ2/OQ3)
+- [x] 1.3 Neighborhood list (§3) reviewed + locked — incl. accepting the draft-time addition of the `neighborhoods` vocabulary itself (OQ1)
 
 ### 2. Conventions
-- [ ] 2.1 Listing types + field matrix (§4) locked — GD2 DDL and GD3 templates build from this verbatim
-- [ ] 2.2 Freshness convention (§5) locked — status enum, `last_verified_at` semantics, tiers + defaults (Contract 3 becomes "as defined in GD1 §5")
-- [ ] 2.3 Slug conventions locked (kebab-case, stable-forever, rename = cross-stream ping)
+- [x] 2.1 Listing types + field matrix (§4) locked — GD2 DDL and GD3 templates build from this verbatim
+- [x] 2.2 Freshness convention (§5) locked — status enum, `last_verified_at` semantics, tiers + defaults (Contract 3 becomes "as defined in GD1 §5")
+- [x] 2.3 Slug conventions locked (kebab-case, stable-forever, rename = cross-stream ping)
 
 ### 3. Editorial foundations
-- [ ] 3.1 Voice & style one-pager (§6) reviewed + locked
-- [ ] 3.2 Page templates (§7) reviewed + locked (GD3 consumes; Stream A consumes the series-page + freshness-footer contracts)
-- [ ] 3.3 Listing-policy draft (§8) reviewed — goes to RT2 for the counsel pass as-is
+- 3.1 Voice & style one-pager (§6) reviewed + locked *(Closed 12/22: no record that you reviewed it; the content phases follow it as written.)*
+- [x] 3.2 Page templates (§7) reviewed + locked (GD3 consumes; Stream A consumes the series-page + freshness-footer contracts)
+- 3.3 Listing-policy draft (§8) reviewed — goes to RT2 for the counsel pass as-is *(Closed 12/22: no record that you reviewed it; RT2 Phase 1 turns it into the site's listing policy, which you read before it's published.)*
 
 ### 4. Hand-off
-- [ ] 4.1 Stream A owner (Levi) acknowledged: EV1 creates `categories`/`scene_tags`/`neighborhoods` from §1–§3 verbatim; series-page + freshness-footer contracts noted
-- [ ] 4.2 Stream B owner (Mason) acknowledged: GD2 tables per §4, freshness columns per §5
-- [ ] 4.3 Outline updated: Phase 0.2 checked off; Contract 1 annotated "values pinned in GD1; tables land in EV1 Slice 1"
+- 4.1 Stream A owner (Levi) acknowledged: EV1 creates `categories`/`scene_tags`/`neighborhoods` from §1–§3 verbatim; series-page + freshness-footer contracts noted *(Closed 12/22: no record of an acknowledgement; EV1 built the tables from it.)*
+- 4.2 Stream B owner (Mason) acknowledged: GD2 tables per §4, freshness columns per §5 *(Closed 12/22: no record of an acknowledgement; GD2 built the tables from it.)*
+- [x] 4.3 Outline updated: Phase 0.2 checked off; Contract 1 annotated "values pinned in GD1; tables land in EV1 Slice 1"
 
 # Gates
 

@@ -230,13 +230,15 @@ Split during execution (2026-07-25): **14 endpoints are framework-clean and move
 - [x] **⇑ bump-point (all of 0.2, mostly done 2026-07-25):** [Mason] committed + pushed the 0.2 changes on top of `fc3ba91` → honuware SHA **`ce022da`** ("The rest of phase 0", CI-assumed-green). [Claude] re-pinned knottyyoga `GIT_TAG` `fc3ba91`→`ce022da` and **verified the pinned build** (fresh GitHub clone, no override): **4609 tests green + `knottyyoga_the_server` + `knottyyoga_helper` build**. **PENDING [Mason]: commit the knottyyoga working tree** — it holds the 0.3 knotty changes *and* the 0.2 knotty changes *and* the `GIT_TAG` re-pin (`ce022da` now carries both 0.2 and 0.3 honuware-side, since 0.2 was pushed on top of the 0.3 commit `fc3ba91`).
 
 ### 0.3 Scheduler engine → `honuware_scheduler` (H9) **[hw + knottyyoga gate]** — needed by Phase 12
+
+> **12/22/2026:** Built, as [[Bucket EV4 — Scheduled jobs]]. The list below is the August design, kept for its reasoning; it is not work left to do.
 - [x] `components/scheduler/` foundation-only side target; move `scheduled_job` / `api_client` / `job_scheduler` / `scheduler` + tests; knottyyoga's `knotty_yoga_scheduler` consumes it (catalog + main stay app-side). Gate + re-pin.
   - **DONE (co-dev green, 2026-07-24).** New `honuware_scheduler` component (foundation-only side branch, mirrors square) in `components/scheduler/scheduler/`; 3 engine tests → `honuware_tests`. knottyyoga's empty `knotty_yoga_scheduler` target deleted; `knotty_yoga_tests` + `knottyyoga_helper` repointed to `honuware_scheduler`; only 2 app includes needed the `scheduler/` prefix (`knottyyoga_job_catalog.h`, `main.cpp`); app-superset layering DAG updated. **Gates:** honuware standalone **1430** (+55 engine tests now covered standalone) `[honuware] OK`; knottyyoga co-dev **4609** (unchanged — engine tests moved bags within the exe) `[knottyyoga] OK`; `knottyyoga_helper` builds+links clean.
   - **⇑ bump-point (mostly done, 2026-07-24):** (1) ✅ [Mason] pushed `server_components` → honuware CI green → SHA **`fc3ba91`** ("Phase 0 — Cross-repo prerequisites in honuware"). (2) ✅ [Claude] re-pinned knottyyoga `GIT_TAG` `8df437d`→`fc3ba91` and **verified the pinned-SHA build** on the `knottyyoga-linux-build-pinned` volume (fresh GitHub clone, no override): **4609 tests green + `knottyyoga_helper` built**. (3) **PENDING [Mason]:** Windows build/test, then commit the knottyyoga side (all 0.3 app-side edits + the `GIT_TAG` re-pin are uncommitted in the working tree; server_components is already committed + pushed at `fc3ba91`).
 
 ### 0.4 Docs & hygiene (H6/H7, trailing)
 - [x] **honuware README new-consumer checklist (2026-07-26).** An 8-step "New-consumer checklist" section added to `server_components/README.md`, distilled from the H2/H8/H9 extraction: pin+link (side-branch rules for square/scheduler), compose the framework+app `DatabaseInfo`, bootstrap via `CreateFrameworkTables`/`PopulateFrameworkTables` + name-based role/permission refs (+ the enum-metadata gap + scheduler service account), register+**anchor** endpoints (volatile-anchor/-O2 gotcha), the `WebApp::SetService` seams (`PostRegisterHook`/`PublicPhotoTables`), secrets (`HONUWARE_SECRET_KEY` dev fallback), the test harness (**your own** test-DB name + the "harness doesn't run the seed" gotcha), and the co-dev gate. Doc-only ⇒ no gate; rides the 0.1 honuware push.
-- [ ] **Deferred (reasoned):** (a) **legacy `kTestDatabaseName = "test_knottyyoga"`** (in honuware `components/testing/.../global_database_test_support.h`) → **CF bootstrap (Phase 1.2)**: removing the branded default from shared testing code is a generalization best validated by the *second* consumer supplying its own test-DB name, and it re-gates both suites — not worth a blind rename at the tail of the 0.1 session. (b) **CMake-comment brand scrub** (10 lines across 7 files naming `knotty_yoga_*` targets) → marginal; the comments document real extraction state (which test doubles are still app-side). (c) **shared Conan requirements mechanism** → optional (plan), pick up if a concrete duplication pain appears.
+- **Deferred (reasoned):** (a) **legacy `kTestDatabaseName = "test_knottyyoga"`** (in honuware `components/testing/.../global_database_test_support.h`) → **CF bootstrap (Phase 1.2)**: removing the branded default from shared testing code is a generalization best validated by the *second* consumer supplying its own test-DB name, and it re-gates both suites — not worth a blind rename at the tail of the 0.1 session. (b) **CMake-comment brand scrub** (10 lines across 7 files naming `knotty_yoga_*` targets) → marginal; the comments document real extraction state (which test doubles are still app-side). (c) **shared Conan requirements mechanism** → optional (plan), pick up if a concrete duplication pain appears.
 
 ## Phase 1 — Repo & dev-environment bootstrap
 
@@ -379,51 +381,63 @@ Runbook (co-dev split: Claude writes the files, Mason does every git write):
 
 ## Phase 10 — Events domain, server (the product starts)
 
+> **12/22/2026:** Built, as [[Bucket EV1 — Events domain, server]]. The list below is the August design, kept for its reasoning; it is not work left to do.
+
 *(D4 schema. knottyyoga's CLAUDE.md "Adding a New Database Table" registration checklist — db_schema pair, make_database_info, CreateTables, admin_top_level/nested_tables, admin_table_permissions, column data info, friendly names, display templates, CMakeLists — applies to every table here; forgetting the allowed/nested-tables step is the classic CRUD-endpoint 403.)*
 
 ### 10.1 db_schema + seed
-- [ ] `venues`, `event_sources`, `events`, `event_categories` + `event_category_assignments` (Q4a; seed categories: bar, pride, volunteer, sports, theatre, protest — plus suggested starters music, drag, nightlife, arts, community, outdoors; all admin-editable) with `Create*Indexes` (events: `(status, starts_at)`, `UNIQUE(source_id, external_key)`); `make_app_tables` FK order venues → event_sources → events; `create_database` app half: DDL order, allowed_tables, admin metadata, `manage_events` permission + role wiring, dev seed data. Schema tests per house pattern.
+- `venues`, `event_sources`, `events`, `event_categories` + `event_category_assignments` (Q4a; seed categories: bar, pride, volunteer, sports, theatre, protest — plus suggested starters music, drag, nightlife, arts, community, outdoors; all admin-editable) with `Create*Indexes` (events: `(status, starts_at)`, `UNIQUE(source_id, external_key)`); `make_app_tables` FK order venues → event_sources → events; `create_database` app half: DDL order, allowed_tables, admin metadata, `manage_events` permission + role wiring, dev seed data. Schema tests per house pattern.
 
 ### 10.2 table_helpers
-- [ ] `Venues`, `EventSources`, `Events` (ctor takes `DatabaseHelper`, methods take `Transaction&`, `KeyValueTable` at boundaries): `GetEventsInRange(from, to, status)`, `GetBySourceAndExternalKey`, `GetPendingEvents`. Tests each.
+- `Venues`, `EventSources`, `Events` (ctor takes `DatabaseHelper`, methods take `Transaction&`, `KeyValueTable` at boundaries): `GetEventsInRange(from, to, status)`, `GetBySourceAndExternalKey`, `GetPendingEvents`. Tests each.
 
 ### 10.3 business_logic/events
-- [ ] `EventHelper`: `IngestEvents(batch)` — per-item upsert on `(source_id, external_key)` (insert as `pending`+`scanned`; re-scan policy Q4c, adopted-by-default: minor fields update silently, date/venue changes revert to `pending`); `Approve/Reject`; visibility rule (public = approved ∧ ¬archived). Tests: idempotent re-ingestion, transitions, visibility.
+- `EventHelper`: `IngestEvents(batch)` — per-item upsert on `(source_id, external_key)` (insert as `pending`+`scanned`; re-scan policy Q4c, adopted-by-default: minor fields update silently, date/venue changes revert to `pending`); `Approve/Reject`; visibility rule (public = approved ∧ ¬archived). Tests: idempotent re-ingestion, transitions, visibility.
 
 ### 10.4 endpoints
-- [ ] Public `GET /api/events/upcoming?from&to` (approved only, range-clamped, venue joined) + `GET /api/event?id`; admin `POST /api/admin/ingest_events` (`manage_events`-gated batch; per-item created/updated/unchanged). Anchors (volatile) + HTTP tests; one end-to-end event-photo test via `table_item_photos`.
+- Public `GET /api/events/upcoming?from&to` (approved only, range-clamped, venue joined) + `GET /api/event?id`; admin `POST /api/admin/ingest_events` (`manage_events`-gated batch; per-item created/updated/unchanged). Anchors (volatile) + HTTP tests; one end-to-end event-photo test via `table_item_photos`.
 - **Phase gate:** a CRUD-entered event → approved (status edit) → appears in `/api/events/upcoming`; ingestion idempotent; suite green.
 
 ## Phase 11 — Public events UI
 
-- [ ] `CommunityAccess` events methods (+ mocks with seeded fake events — the offline demo); home = upcoming list grouped by day (venue + photo); a simple month calendar view; event detail page; category filter (Q4a). Specs throughout.
+> **12/22/2026:** Built, as [[Bucket EV2 — Events public UI]]. The list below is the August design, kept for its reasoning; it is not work left to do.
+
+- `CommunityAccess` events methods (+ mocks with seeded fake events — the offline demo); home = upcoming list grouped by day (venue + photo); a simple month calendar view; event detail page; category filter (Q4a). Specs throughout.
 - **Phase gate:** the full manual loop in the browser: enter (admin CRUD) → approve → see it on the public page and calendar — no scanner needed.
 
 ## Phase 12 — Scheduled-jobs process (*needs 0.3/H9*)
 
-- [ ] `scheduler/communityfinder_job_catalog.{h,cpp}`: `BuildCommunityFinderJobs(target, intervals)` — `archive_past_events`, `notify_admin_alerts`, the generic hygiene jobs mirrored from knottyyoga's catalog (Q12 — e.g. token cleanup via `TokenCleanupHelper`), + a **disabled-by-default** `run_event_scan` placeholder; validation + password resolution mirroring knottyyoga's catalog; catalog tests.
-- [ ] The admin endpoints behind them (`archive_past_events` logic + the admin-alerts digest — per the H8 note these may ride the extraction or be app-authored) + tests.
-- [ ] `scheduler/main.cpp` (ABSL flags; `server_url` default `http://localhost:18081`; `SCHEDULER_SERVICE_ACCOUNT_PASSWORD`), linking `honuware_scheduler`.
+> **12/22/2026:** Built, as [[Bucket EV4 — Scheduled jobs]]. The list below is the August design, kept for its reasoning; it is not work left to do.
+
+- `scheduler/communityfinder_job_catalog.{h,cpp}`: `BuildCommunityFinderJobs(target, intervals)` — `archive_past_events`, `notify_admin_alerts`, the generic hygiene jobs mirrored from knottyyoga's catalog (Q12 — e.g. token cleanup via `TokenCleanupHelper`), + a **disabled-by-default** `run_event_scan` placeholder; validation + password resolution mirroring knottyyoga's catalog; catalog tests.
+- The admin endpoints behind them (`archive_past_events` logic + the admin-alerts digest — per the H8 note these may ride the extraction or be app-authored) + tests.
+- `scheduler/main.cpp` (ABSL flags; `server_url` default `http://localhost:18081`; `SCHEDULER_SERVICE_ACCOUNT_PASSWORD`), linking `honuware_scheduler`.
 - **Phase gate:** `communityfinder_helper` authenticates as the service account and runs the archive job on its interval.
 
 ## Phase 13 — AI event scanner (design on arrival; Q5)
+
+> **12/22/2026:** Replaced by [[Bucket EV5 — AI scanner & freshness verifier]], after [[Bucket EV6 — Structured feed import]]. The list below is the August design, kept for its reasoning; it is not work left to do.
 
 Sketch unchanged: per-source scan → Claude (web fetch/search tools + structured outputs producing `[{title, starts_at, ends_at?, description, url, external_key, …}]`) → `POST /api/admin/ingest_events` → events land `pending` → admin approves in the CRUD UI. At this point add: `scan_runs` audit table, `event_sources.scan_hints` usage, `run_event_scan` job enablement. Follow-ups: cross-source dedup, image capture, geo. Architecture is already decided (D5: **separate worker process**); the call left for this phase is the worker's language/SDK — Python (official Anthropic SDK, ML-class synergy) vs C++ (comfort + performance, raw HTTPS) — plus where it runs once deployed (host cron vs Managed Agents).
 
 ## Phase 14 — Multi-community enablement (D8)
 
-- [ ] Local proof: `--create_tenant` a second community (site_key, db_name, display_name) → run the server with `HONUWARE_TENANT_MODE=control` → requests with each `X-Honuware-Site`: isolated events/users, distinct `/api/site_info` branding. (honuware's tenancy tests gate the mechanics; this is CF-level verification.)
-- [ ] **Site meta as DB fields** (your ask, beyond site_info's three): app secret keys (`site_tagline`, `site_about_html`, `site_contact_email`, `site_social_links` JSON, `site_city_label`, … — Q8b, adopted-by-default) + defaults in `FillInAppSecretDefaults`; **`GET /api/site_meta`** app endpoint (public, cacheable, tenant-resolved) + tests; `SiteConfigService` merges site_info + site_meta.
-- [ ] **Admin editing of community info (Q8c — decided):** a `manage_site_meta`-gated Site-settings page + app endpoints writing the community's `config_secrets` meta keys through `SecretsHelper` (at-rest encryption preserved) and `tenants.display_name` through the control-DB helper; HTTP tests for both. (Until this lands, values are seeded via the database_helper.)
-- [ ] `database_helper` `--create_tenant` wired (ProvisionTenant + the composed create/populate callable) + control-mode `--migrate` (all active communities).
-- [ ] Scheduler control mode: catalog × active communities with per-community `X-Honuware-Site` headers (knottyyoga's `BuildMultiTenant…` pattern; `--tenant_refresh_interval`).
+> **12/22/2026:** Replaced by [[Bucket PL4 — Multi-community]]. The list below is the August design, kept for its reasoning; it is not work left to do.
+
+- Local proof: `--create_tenant` a second community (site_key, db_name, display_name) → run the server with `HONUWARE_TENANT_MODE=control` → requests with each `X-Honuware-Site`: isolated events/users, distinct `/api/site_info` branding. (honuware's tenancy tests gate the mechanics; this is CF-level verification.)
+- **Site meta as DB fields** (your ask, beyond site_info's three): app secret keys (`site_tagline`, `site_about_html`, `site_contact_email`, `site_social_links` JSON, `site_city_label`, … — Q8b, adopted-by-default) + defaults in `FillInAppSecretDefaults`; **`GET /api/site_meta`** app endpoint (public, cacheable, tenant-resolved) + tests; `SiteConfigService` merges site_info + site_meta.
+- **Admin editing of community info (Q8c — decided):** a `manage_site_meta`-gated Site-settings page + app endpoints writing the community's `config_secrets` meta keys through `SecretsHelper` (at-rest encryption preserved) and `tenants.display_name` through the control-DB helper; HTTP tests for both. (Until this lands, values are seeded via the database_helper.)
+- `database_helper` `--create_tenant` wired (ProvisionTenant + the composed create/populate callable) + control-mode `--migrate` (all active communities).
+- Scheduler control mode: catalog × active communities with per-community `X-Honuware-Site` headers (knottyyoga's `BuildMultiTenant…` pattern; `--tenant_refresh_interval`).
 - **Phase gate:** two communities served by one local server process and one SPA bundle, with distinct branding and fully isolated data.
 
 ## Phase 15 — CI & deployment
 
-- [ ] GitHub Actions: server job cloned from `server_components/.github/workflows/ci.yml` (gcc:14.2.0 container, postgres:13.1 service, Conan cache, test-count floor, `HONUWARE_DB_*`); ui job (npm ci, lint, headless tests, prod build). Branch protection from the start — collaborators are active day one (Q11); require the CI checks the moment they exist. (With three people committing, consider pulling these Actions jobs forward from this phase — the templates make it ~an hour.)
-- [ ] `package/`: Dockerfile + `build_linux_release.sh` adapted from knottyyoga (git present in the builder for the FetchContent clone; one image, all binaries, one `HONUWARE_VERSION`).
-- [ ] AWS per knottyyoga's `Deploying to AWS.md` conventions: EC2/ECS + RDS, S3 + CloudFront **per community** with `X-Honuware-Site` + shared `X-Origin-Secret` origin headers, ACM/Route 53; `server.env` with `HONUWARE_*` names; fixed mode while single-community, control mode when community #2 onboards (Q9).
+> **12/22/2026:** Replaced by [[Bucket PL1 — CI + branch protection]] and [[Bucket PL2 — Deployment]]. The list below is the August design, kept for its reasoning; it is not work left to do.
+
+- GitHub Actions: server job cloned from `server_components/.github/workflows/ci.yml` (gcc:14.2.0 container, postgres:13.1 service, Conan cache, test-count floor, `HONUWARE_DB_*`); ui job (npm ci, lint, headless tests, prod build). Branch protection from the start — collaborators are active day one (Q11); require the CI checks the moment they exist. (With three people committing, consider pulling these Actions jobs forward from this phase — the templates make it ~an hour.)
+- `package/`: Dockerfile + `build_linux_release.sh` adapted from knottyyoga (git present in the builder for the FetchContent clone; one image, all binaries, one `HONUWARE_VERSION`).
+- AWS per knottyyoga's `Deploying to AWS.md` conventions: EC2/ECS + RDS, S3 + CloudFront **per community** with `X-Honuware-Site` + shared `X-Origin-Secret` origin headers, ACM/Route 53; `server.env` with `HONUWARE_*` names; fixed mode while single-community, control mode when community #2 onboards (Q9).
 
 # Open Questions
 

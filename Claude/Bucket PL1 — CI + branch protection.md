@@ -3,8 +3,8 @@ fileClass: Project
 Category: Claude
 Status: Draft
 Authors: Claude (draft) · John-Michael (owner) · Mason Bendixen
-Last Updated: 8/12/2026
-Version: 0.1
+Last Updated: 12/22/2026
+Version: 0.2
 tags:
 ---
 
@@ -22,6 +22,13 @@ Implements [[Initial Project Implementation Outline]] Phase 0.4 / bucket PL1 and
 - `C:\Users\mason\source\repos\server_components\.github\workflows\ci.yml` — the server-job template (245 lines, heavily commented; the comments explain *why* each step is shaped the way it is — keep them in spirit).
 - `C:\Users\mason\source\repos\server_components\docker\build_and_test.sh` and CF's own `server/docker/build_and_test.sh` + `build_common.sh` — the local twins. **The conan flags in CI must stay identical to CF's docker scripts** (same `build_type`, same `compiler.cppstd`, same `--build=missing`); if they drift, CI and the local gate build different binaries and disagreements become undebuggable. CF's docker scripts are the source of truth at implementation time.
 - `C:\Users\mason\source\repos\honuware-web-components\.github\workflows\ci.yml` — the `verify` job there is the ui-job model (npm ci → lint → test → build); CF's version drops lint (not configured yet) and pack/publish (nothing is published).
+
+# Status
+
+- **Built:** nothing yet; the repo has no `.github` folder (checked 12/22).
+- **Changed since August:** the pipeline merges and pushes `master` itself after Mason's sign-off, and honuware's own CI moved to nightly runs. Both are folded into Phase 1 and Your steps, which win over anything older in this doc.
+- **Stale numbers:** the floor is 2845 now (2940 tests on 12/14), not about 1500.
+- **Waits on Mason:** three short steps after Phase 1 merges.
 
 # Scope
 
@@ -220,50 +227,67 @@ jobs:
         run: npx ng build --configuration development
 ```
 
-# Work items
+# Implementation plan
 
-### 1. Preflight
-- [ ] 1.1 **[Mason]** Confirm John-Michael has repo access with enough rights for `.github/` pushes (collaborator), and that an **admin** (Mason, or JM if made admin) is lined up for the Settings → Branches step (5.x).
-- [ ] 1.2 Measure the current suite count: one fresh run of `server/docker/build_and_test.sh` — note the `[==========] Running N tests` number (≈1517 expected). One `cd ui && npm test` run — note it passes locally on the Node version CI will use (22).
+### Phase 1 — GitHub runs the tests
 
-### 2. Server job
+**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: nothing
 
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: nothing
+GitHub Actions builds and tests the server and the UI on every pull request, every night, on tags and by hand. A push to `master` starts only a quick job that says so, as in honuware since 12/21: each push there is a merge that already passed the same tests on this machine.
 
-- [ ] 2.1 Create `.github/workflows/ci.yml` from the block above; diff every conan/cmake flag against `server/docker/build_common.sh` + `build_and_test.sh` and reconcile toward the docker scripts (they are the local gate; CI must be their twin).
-- [ ] 2.2 Set `MIN_EXPECTED_TESTS` to (1.2's measured N − ~10).
+#### 1.1 The workflow
+- [ ] `.github/workflows/ci.yml`, adapted from `server_components/.github/workflows/ci.yml` as it is now. The YAML in [[#The workflow (drop-in, then verify against the templates)]] is from August, so where they differ honuware's wins: the pinned CMake 4.4.3 download with its checksum, `--lockfile` if this repo has a `conan.lock`, and its triggers.
+- [ ] Triggers: `pull_request`, `schedule` (`0 11 * * *`, an hour after honuware's), `workflow_dispatch`, tags, and `push` to `master` for the quick job only. A newer run on the same branch cancels an older one.
+- [ ] Three jobs, whose names never change: `Push to master (full run is nightly)`, `Server build + tests (Linux)`, `UI build + tests`.
+- [ ] The server job's conan and cmake flags equal those in `server/docker/build_common.sh`. If they differ, the docker script is right.
+- [ ] `POSTGRES_DB` stays unset, with a comment saying why.
+- [ ] The UI job: Node 22, `npm ci`, `npm test`, then `ng build` for `local`, `development` and `production`. It also runs `test:tools` if that script exists.
+- [ ] `permissions: contents: read`, no secrets, and no step that publishes or deploys.
 
-### 3. UI job
+#### 1.2 One test floor
+- [ ] The floor lives in one place: the server job reads `MIN_EXPECTED_TESTS`'s default out of `server/docker/build_and_test.sh`, so the two can't drift. The job fails if it can't read a number, or if the run's count is missing.
+- [ ] `CLAUDE.md`, under testing: raise that floor to the actual count less 10 when a change adds tests.
 
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL1 2
+#### 1.3 Documents
+- [ ] README: a CI badge, and *How work lands*: the pipeline merges and pushes its own signed-off items; people open a pull request and merge when both checks are green; destructive database commands stay with people.
 
-- [ ] 3.1 The `ui` job as above. Verify `npm test` runs-once under `CI=true` (add `--watch=false` if not) and that both `ng build` configurations pass on a clean `npm ci` (no local node_modules assumptions).
+#### 1.4 Proof without GitHub
+- [ ] Parse the YAML in a test script, and check: the job names, the triggers, that only the quick job runs on a push, and that every conan and cmake flag in the server job appears in `build_common.sh`.
+- [ ] Run the server job's floor-reading and count-checking lines locally on a sample log: enough tests, too few, and no count line.
 
-### 4. Floor alignment + convention
+#### 1.5 Walkthrough
+Nothing to see: the change has no page. The first real run is on GitHub, after the push.
 
-**Touches:** repos: communityfinder · hot files: build_and_test.sh · migration: none · depends on: PL1 2
+#### 1.6 Decisions
+- The full run is nightly and on pull requests, not on every push (setting: the workflow's `on:` block).
+- The production UI build is in CI now; OQ4 had put it off to PL2 (setting: none, an engineering choice).
 
-- [ ] 4.1 Raise `server/docker/build_and_test.sh`'s floor (currently 1000) to the same value as CI's, so the local gate and CI agree. One-line change; note it in the PR description for the other streams.
-- [ ] 4.2 Add the standing rule to `CLAUDE.md` (one line under testing conventions): *"Raise MIN_EXPECTED_TESTS in BOTH build_and_test.sh and ci.yml to (actual − ~10) at every bucket exit."*
+**Done when** (agentic development plan, D17)
+- C1 *(command)* `wst getGateResults --commit HEAD --passed`
+- C2 *(command)* The workflow check script from 1.4 exits 0, and exits non-zero when a job is renamed or a conan flag is changed.
+- C3 *(judge, hard)* The server job would go red if the tests failed, if the count fell below the floor, or if no count was printed; no step hides a failure.
+- C4 *(judge)* The workflow has no secret, no write permission and no publish or deploy step.
+- C5 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
-### 5. Verification + protection
-- [ ] 5.1 Open the PR containing 2–4. `on: pull_request` runs both jobs on the PR itself — first server run is the slow cold-cache one (~60–90 min); confirm both green, then re-run (or push a trivial commit) to confirm the warm-cache time (~10–20 min).
-- [ ] 5.2 *(Optional but recommended)* Push a commit that deliberately breaks one C++ test and one vitest spec → confirm both jobs go red → revert. The arbiter has now been seen working.
-- [ ] 5.3 Merge. Both checks now exist on `master` (they must have run at least once to appear in the protection picker).
-- [ ] 5.4 **[Admin]** Settings → Branches → Add rule for `master`: ✅ Require a pull request before merging (approvals: **0** — OQ1) · ✅ Require status checks to pass, ✅ Require branches to be up to date, checks = `Server build + tests (Linux)` + `UI build + tests` · ✅ Do not allow bypassing the above settings (OQ2 — without this, every collaborator is an admin and the rule is advisory) · force pushes + deletions stay blocked (defaults).
-- [ ] 5.5 Verify with a scratch PR: checks show as **Required**, merge is blocked until green, direct push to `master` is rejected.
+# Your steps
 
-### 6. Documentation
+1. **After Phase 1 merges,** change the CommunityFinder repo note in Agent Work: under `## Git`, *What a push to `master` starts* becomes "GitHub Actions: only the quick push job; the full run is nightly, on pull requests, on tags and by hand". Until then the pipeline's CI step expects nothing.
+2. **Run it once by hand:** GitHub, Actions, CI, **Run workflow**. The first server run compiles every library, so expect 60 to 90 minutes. Later ones take 10 to 20.
+3. **Then protect `master`:** GitHub, Settings, Branches, **Add rule** for `master`:
+	- turn on **Require a pull request before merging**, with 0 approvals;
+	- turn on **Require status checks to pass**, and pick `Server build + tests (Linux)` and `UI build + tests`;
+	- leave **Do not allow bypassing the above settings** off, and force pushes and deletions blocked.
 
-**Touches:** repos: communityfinder · hot files: none · migration: none · depends on: PL1 3, PL1 4
-
-- [ ] 6.1 README: CI badge + a short "Contributing / how work lands" section — feature branches → PR → both checks green → merge (self-merge fine at 0 approvals); each stream owner still runs the local docker gate per slice; `--recreate_database` and other destructive DB ops stay human-run; the floor-raising rule.
-
-# Gates
-
-**Done =** a PR cannot merge with either job red; direct pushes to `master` bounce; `master` shows the green badge; docker + CI floors match; the convention lines exist in CLAUDE.md/README. (No docker-suite/ng-build gate of its own beyond the jobs themselves — this bucket ships the gate.)
+	The pipeline pushes `master` directly as you, an admin, after your sign-off. With bypassing disallowed, every one of its merges would be refused. Levi and John-Michael work through pull requests; if either is an admin on the repo, the rule is only advice to them.
 
 # Open Questions
+
+**All five are decided by default (12/22), and you can overrule any of them:**
+- OQ1: 0 approvals, as recommended.
+- OQ2: bypassing stays **allowed**, against the recommendation below. It was written before the pipeline pushed `master` for you.
+- OQ3: no cache of the honuware clone, as recommended.
+- OQ4: the production build is in CI now, since launch is close.
+- OQ5: a newer run cancels an older one, as recommended.
 
 *(Numbered; recommendations included so "agreed" suffices.)*
 
@@ -272,3 +296,8 @@ jobs:
 3. **Cache `build/_deps` (the honuware FetchContent clone)?** Saves a shallow-ish clone per run; adds cache-invalidation surface keyed on the pinned SHA. *Rec: skip now; revisit only if the clone step ever gets slow or flaky.*
 4. **Add `ng build --configuration production` to the ui job?** Nothing consumes a production bundle before deployment. *Rec: defer to PL2, where the real deploy artifact gets built.*
 5. **Keep `concurrency: cancel-in-progress`?** Cancels superseded runs on force-push/rapid pushes — cheaper queues, but a canceled cold-cache Conan build wastes its progress (the cache only saves on completed runs of the cache step — note `actions/cache` saves post-job regardless of later step failures, but not on cancellation). *Rec: keep it (matches the template); the cold build happens once.*
+
+# Change Log
+
+- **12/22/2026 (v0.2)** — The work items are now one pipeline phase plus Your steps. Protection fits the pipeline, which pushes `master` after sign-off; triggers follow honuware's 12/21 change; the five open questions are decided by default.
+- **8/12/2026 (v0.1)** — Drafted.

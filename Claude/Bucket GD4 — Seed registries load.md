@@ -344,7 +344,7 @@ No page to look at in slice 3.
   - Expect: **Kind**, **Status** and the re-check cadence are dropdowns, not text boxes.
 - A2. Open the **Kind** dropdown.
   - Expect: It lists eight kinds, from `sports-league` to `social-meetup`.
-- A3. Pick `club-hobby`, type a name and a slug, pick `open` and `annual`, and save.
+- A3. Pick `club-hobby`, type a name and a slug, pick `open` and `annual`, click **Create**, then open `/admin/tables/organizations`.
   - Expect: The new organization is in the table with the kind `club-hobby`.
 - A4. Open `/admin/tables/guide_links/new`.
   - Expect: The platform is a dropdown that includes `facebook-group`.
@@ -373,7 +373,7 @@ No page to look at in slice 3.
   - Expect: "Page not found".
 - E2. In Mason's window, sign in as the first seeded administrator and open the same address.
   - Expect: The page shows "Curator preview: this page isn't published."
-- E3. Open `/admin/edit/guide-pages`, open "Example page", uncheck **Draft**, set **Goes public** to yesterday at 10:00 AM, and click **Save changes**.
+- E3. Open `/admin/edit/guide-pages`, open "Example page", uncheck **Draft**, set **Goes public** to yesterday at 10:00 AM, click **Save changes**, then click **Guide pages** at the top to go back to the list.
   - Expect: The list shows the page as "Published".
 - E4. In the signed-out window, reload the page.
   - Expect: The page opens, with no preview banner.

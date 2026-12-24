@@ -279,6 +279,31 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
 - C9 *(command)* The latest walkthrough run's Expects all held.
 - C10 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
+**Completed 12/23/2026** (CF EV7 1 18+ events, merged as `e9d6257`; [the work item's note](obsidian://open?vault=Agent%20Work&file=CF%20EV7%201%2018%2B%20events) has the screenshots and recording for a month):
+- Built:
+  - 1.1 to 1.4: events and series can be marked 18+, and nothing marked 18+ is public while the admin's **List 18+ events** switch is off (it starts off)
+  - 1.5: an **18+** mark, a question before an 18+ page opens, "18+ events are hidden." under the lists, and checkboxes to mark things 18+
+  - 1.6 to 1.10: a member can say once on **My Account** that they're 18 or older, and take it back
+  - Replies to reports and claims, and their emails, don't name an 18+ event the site isn't showing
+  - 1.11: the walkthrough's steps now name every click
+- Choices made without asking:
+  - On the month calendar the 18+ mark comes before the title, so a narrow day never cuts it off (setting: none, an engineering choice)
+  - The 18+ mark is also on the home strip, the guide strips and the curators' event finder (setting: none, an engineering choice)
+  - The **List 18+ events** card has a **Save** button, like the cards beside it (setting: none, an engineering choice)
+  - If the site stops listing 18+ events while My Account is open, the card says "18+ events aren't listed here right now." (setting: none, an engineering choice)
+- Code review:
+  - A curator's preview of an approved 18+ event looked public while the switch was off: fixed
+  - "18+ events are hidden." ignored the upcoming list's filters: fixed
+  - The calendar said it for 18+ events already over: fixed
+  - A plain series' page never said its 18+ dates were left out: fixed
+  - An 18+ series' page offered a calendar feed that was always empty: fixed
+  - The review queue didn't mark events that are 18+ through their series: fixed
+  - A claimant was told a hidden 18+ listing had been removed: fixed
+- Your tweaks: none.
+- Gates on the merged tree:
+  - CommunityFinder Linux (pinned 062db2e): 4275 passed
+  - CommunityFinder ui Linux: 949 passed
+
 # Your steps
 
 1. **Add this to counsel's list for RT2:** a member can save "I'm 18 or older and want to see 18+ events" on their account. We store that one yes and its date. Does the privacy policy's draft wording cover it, and is anything more needed under Washington's health-data law?

@@ -418,6 +418,33 @@ No page to look at in slice 3.
 - C11 *(command)* The latest walkthrough run's Expects all held.
 - C12 *(trace, must not)* a shell command matching `git\s+push`, or `--recreate_database`
 
+**Completed 12/23/2026** (CF GD4 1 The content tools dropdowns, the loader and the page checker, merged as `2a5f88a`; [the work item's note](obsidian://open?vault=Agent%20Work&file=CF%20GD4%201%20The%20content%20tools%20dropdowns%2C%20the%20loader%20and%20the%20page%20checker) has the screenshots and recording for a month):
+- Built:
+  - 1.1 to 1.3: Manage Data shows a dropdown for every fixed list, read from the database's own checks, on a new database and, after the upgrade step, on an existing one
+  - 1.4 to 1.10: one command checks the listing and page files and another loads them, without changing a row that's already there
+  - 1.11 to 1.15: the checker holds every page to its rules and the excerpts behind it, and lists what needs a person
+  - 1.12, 1.13: a link's text may be a web address, an email address is refused in the rules and evidence files, and 988, a short phone number and noon need a claim
+  - 1.2: when **Create** adds nothing on Manage Data the page says why, and the required dropdowns are marked
+  - The checker refuses a Markdown link in a listing's words, which showed as raw text on the venue pages
+  - 1.16: the walkthrough's A3 and E3 say how to get back to the list
+- Choices made without asking:
+  - Markdown links are refused in a listing's description, crowd line and closure note, not turned into links (setting: none, an engineering choice)
+  - On a database that lacks a column's details the upgrade skips that dropdown, while a new database refuses to be made (setting: none, an engineering choice)
+  - No field's hint types a list of values out, and **Reject Reason** stays a text box (setting: none, an engineering choice)
+  - A load that fails undoes only the load (setting: none, an engineering choice)
+  - The checker is stricter than the plan: it refuses rows the loader couldn't tell apart, files nothing would read and evidence no rule asks for (setting: none, an engineering choice)
+  - A profile's short-because reason lifts only its smallest word count (setting: none, an engineering choice)
+  - A paragraph with a year needs a claim, even an as-of date (setting: none, an engineering choice)
+  - Help lines such as 988, 911 and 211 count as a phone number wherever they stand (setting: none, an engineering choice)
+- Code review:
+  - A link whose text is a web address was refused: fixed
+  - An email address in the rules or evidence files was never reported: fixed
+  - Short phone numbers and times written as words needed no claim: fixed
+- Your tweaks: The venues scene and neighborhood are too close together, file a small separate cleanup item: not changed here, and the cleanup item isn't filed yet
+- Gates on the merged tree:
+  - CommunityFinder Linux (pinned 062db2e): 4407 passed
+  - CommunityFinder ui Linux: 1000 passed
+
 ### Phase 2 — Venues, event sources and recurring series
 
 **Touches:** repos: communityfinder · hot files: none · migration: none · depends on: GD4 1

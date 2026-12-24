@@ -286,6 +286,8 @@ One recorded run, slice by slice. Go on with the same database, unless a slice's
   - 1.6 to 1.10: a member can say once on **My Account** that they're 18 or older, and take it back
   - Replies to reports and claims, and their emails, don't name an 18+ event the site isn't showing
   - 1.11: the walkthrough's steps now name every click
+  - Fixes from Break it: My submissions and the approval email no longer call a hidden 18+ date listed, and keyboard users keep their place at the gate and the My Account box
+  - Fix found by the walkthrough: on the month calendar a long title cut off the 18+ mark, which now comes before the title
 - Choices made without asking:
   - On the month calendar the 18+ mark comes before the title, so a narrow day never cuts it off (setting: none, an engineering choice)
   - The 18+ mark is also on the home strip, the guide strips and the curators' event finder (setting: none, an engineering choice)
